@@ -6,14 +6,14 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 
 | Métrica | Valor |
 |---------|-------|
-| **Total de specs** | 172 |
+| **Total de specs** | 173 |
 | **En draft** | 0 🟡 |
 | **Pending execution** | 0 🔵 |
 | **In progress** | 0 🟣 |
 | **Pending release** | 0 🟠 |
-| **Released** | 172 🟢 |
+| **Released** | 173 🟢 |
 | **Canceladas** | 0 ⚫ |
-| **Último ID usado** | SPEC-173 |
+| **Último ID usado** | SPEC-174 |
 
 ---
 
@@ -193,10 +193,11 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 | SPEC-171 | Mejorar legibilidad de la card de seguros en el detalle de vehículo | released | 2026-11-29 | Arquitecto de Specs (Paperclip) |
 | SPEC-172 | Release paralelo sin bloqueos por ramas ajenas y sesiones aisladas | released | 2026-11-29 | opencode |
 | SPEC-173 | Ajustar menú contextual de reportes de vivienda | released | 2026-11-29 | Arquitecto de Specs (Paperclip) |
+| SPEC-174 | Carrusel de adjuntos y filtros por conversión en reportes de vivienda | released | 2026-11-29 | Arquitecto de Specs (Paperclip) |
 
 ---
 
-Última actualización del tracker: 2026-11-29 — SPEC-173 released (menú contextual de reportes de vivienda: etiqueta corta «A reparación», filas de 44 px con texto a la izquierda, ancho por contenido con anclaje al lado con espacio y al borde inferior de la tarjeta de título, `cardMenuPosition` testeable y ARIA/Escape; app `v0.5.30` (workflow `46296071837`); merge `8982cc13`; bump `90c8559a`; MCP y Tailscale sin cambios; issue #176 cerrado). Release previo: SPEC-166 released (registro de dispositivos por vivienda: tab, alta con tipo propio desde el dropdown, atributos técnicos, capabilities declaradas, archivado/restauración y detalle de solo lectura; migración `0069_home_devices`; merge `8e4df74b`; sin `release.sh`, bump ni tag por instrucción del usuario; issue #168 cerrado). Release previo: SPEC-171 released (mejorar legibilidad de la card de seguros del detalle de vehículo: card en una columna con encabezado, chips en una línea, monto destacado, filas etiqueta→valor, aviso de destino como bloque y menú de alta junto al encabezado de grupo; tokens de tema y 44 px táctiles; verificación 360/390 px en oscuro/claro y es/en; merge `eea80e5b`; sin bump, tag ni `release.sh` por instrucción del usuario; issue #174 cerrado). Release previo: SPEC-172 released: release paralelo sin bloqueos por ramas ajenas y sesiones aisladas; merge `cc0d6788`; sin cambios de imagen (`release.sh`: «Nada para liberar»); issue #175 cerrado. Release previo: SPEC-170 released: editar un servicio conserva `webhook_uuid` y `automation_account_id`; app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado; MCP sin cambios. Release previo: SPEC-168 y SPEC-169 con app `v0.5.27` (workflow `46238035264`) y MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados. Contenedores del iHost pendientes de actualización.
+Última actualización del tracker: 2026-11-29 — SPEC-174 released (carrusel de adjuntos y filtros por conversión en reportes de vivienda: carrusel accesible sin autoplay con crop 3:2 generado en cliente y preview con fallback, tabs «Sin convertir»/«Convertidas» con contadores y estados vacíos, filtros `converted`/`include` y endpoint `/preview` autenticado; app `v0.5.31` (workflow `46317703591`); merge `f1737e22`; bump `195f0e10`; MCP y Tailscale sin cambios; issue #177 cerrado). Release previo: SPEC-173 released (menú contextual de reportes de vivienda: etiqueta corta «A reparación», filas de 44 px con texto a la izquierda, ancho por contenido con anclaje al lado con espacio y al borde inferior de la tarjeta de título, `cardMenuPosition` testeable y ARIA/Escape; app `v0.5.30` (workflow `46296071837`); merge `8982cc13`; bump `90c8559a`; MCP y Tailscale sin cambios; issue #176 cerrado). Release previo: SPEC-166 released (registro de dispositivos por vivienda: tab, alta con tipo propio desde el dropdown, atributos técnicos, capabilities declaradas, archivado/restauración y detalle de solo lectura; migración `0069_home_devices`; merge `8e4df74b`; sin `release.sh`, bump ni tag por instrucción del usuario; issue #168 cerrado). Release previo: SPEC-171 released (mejorar legibilidad de la card de seguros del detalle de vehículo: card en una columna con encabezado, chips en una línea, monto destacado, filas etiqueta→valor, aviso de destino como bloque y menú de alta junto al encabezado de grupo; tokens de tema y 44 px táctiles; verificación 360/390 px en oscuro/claro y es/en; merge `eea80e5b`; sin bump, tag ni `release.sh` por instrucción del usuario; issue #174 cerrado). Release previo: SPEC-172 released: release paralelo sin bloqueos por ramas ajenas y sesiones aisladas; merge `cc0d6788`; sin cambios de imagen (`release.sh`: «Nada para liberar»); issue #175 cerrado. Release previo: SPEC-170 released: editar un servicio conserva `webhook_uuid` y `automation_account_id`; app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado; MCP sin cambios. Release previo: SPEC-168 y SPEC-169 con app `v0.5.27` (workflow `46238035264`) y MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados. Contenedores del iHost pendientes de actualización.
 
 ## 🔄 Flujo de Estados
 
@@ -276,3 +277,5 @@ docs/specs/
 
 2026-11-29 — SPEC-171 released (mejorar legibilidad de la card de seguros del detalle de vehículo: card de una columna, filas etiqueta→valor con `<dl>`, chips y badges con tokens, aviso de destino como `role="note"`, encabezado de grupo con el menú de alta y área táctil de 44 px; verificación visual 360/390 px en oscuro/claro y es/en; merge `eea80e5b`; sin bump, tag ni `release.sh` por instrucción del usuario; issue #174 cerrado).
 2026-11-29 — SPEC-173 released (ajustar menú contextual de reportes de vivienda: etiqueta corta «A reparación» en una línea, filas de 44 px con texto e ícono a la izquierda, ancho por contenido acotado con anclaje al lado con espacio y al borde inferior de la tarjeta de título, función pura `cardMenuPosition` con tests y mejoras ARIA/Escape; app `v0.5.30`; workflow `46296071837`; merge `8982cc13`; bump `90c8559a`; issue #176 cerrado).
+
+2026-11-29 — SPEC-174 released (carrusel de adjuntos y filtros por conversión en reportes de vivienda: carrusel accesible sin autoplay con crop 3:2 generado en cliente y preview con fallback, tabs «Sin convertir»/«Convertidas» con contadores y estados vacíos, filtros `converted`/`include` y endpoint `/preview` autenticado; app `v0.5.31`; workflow `46317703591`; merge `f1737e22`; bump `195f0e10`; MCP y Tailscale sin cambios; issue #177 cerrado).
