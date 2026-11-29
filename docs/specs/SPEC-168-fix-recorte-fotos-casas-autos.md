@@ -1,7 +1,7 @@
 ---
 title: "Corregir recorte de fotos de casas y autos (fondo negro)"
 id: "SPEC-168"
-status: "pending_execution"
+status: "in_progress"
 author: "Arquitecto de Specs (opencode)"
 created: "2026-11-29"
 updated: "2026-11-29"
@@ -11,7 +11,7 @@ github_issue: 171
 # Corregir recorte de fotos de casas y autos (fondo negro)
 
 **ID**: SPEC-168  
-**Estado**: pending_execution  
+**Estado**: in_progress  
 **Autor**: Arquitecto de Specs (opencode)  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
@@ -115,7 +115,7 @@ El resultado esperado es que el recorte guardado sea exactamente el que muestra 
    export function isCropRectWithinImage(geometry: CropGeometry, imageWidth: number, imageHeight: number, tolerancePx?: number): boolean
    export function clampCropRectToImage(geometry: CropGeometry, imageWidth: number, imageHeight: number): { sx: number; sy: number; sw: number; sh: number }
    ```
-   El helper devuelve `scale = max(imageWidth/viewportWidth, imageHeight/viewportHeight) * max(1, zoom)` (cover), clampea el offset a `±maxOffset` y calcula `sx/sy` según REQ-001. Debe ser determinístico y no depender del DOM.
+   El helper devuelve `scale = max(viewportWidth/imageWidth, viewportHeight/imageHeight) * max(1, zoom)` (cover), es decir, píxeles de pantalla por píxel de imagen; clampea el offset a `±maxOffset` y calcula `sx/sy` según REQ-001. Esta es la escala que usan el visor y los valores numéricos de REQ-006: por ejemplo, 3000×4000 en un viewport 400×250 da `scale = 0.1333…`, `sy = 1062.5` y `sh = 1875`. La forma invertida (`max(imageWidth/viewportWidth, …)`) daría un `sh` de ~20 px y contradiría CA-REQ-001. Debe ser determinístico y no depender del DOM.
 
 3. **REQ-003 — Invariante y defensa en profundidad.** Con la geometría correcta, el rectángulo fuente siempre cumple `0 ≤ sx`, `sx + sw ≤ imageWidth`, `0 ≤ sy`, `sy + sh ≤ imageHeight`. Antes de dibujar, el modal debe:
    - validar el rectángulo con `isCropRectWithinImage(..., 0.5)`;
@@ -141,7 +141,7 @@ El resultado esperado es que el recorte guardado sea exactamente el que muestra 
 
 ### 3.2 Requerimientos Funcionales (P1 - Importantes)
 
-1. **REQ-008 — Script de test del frontend.** Agregar `"test": "node --test tests/"` a `frontend/package.json` para que la suite de utilidades (incluida la nueva) se corra con un comando estándar. No agrega dependencias.
+1. **REQ-008 — Script de test del frontend.** Agregar `"test": "node --test \"tests/*.test.ts\""` a `frontend/package.json` para que la suite de utilidades (incluida la nueva) se corra con un comando estándar. No agrega dependencias. *(Corregido durante la implementación: en Node 24.15 pasar el directorio `tests/` a `--test` falla con `MODULE_NOT_FOUND`; el glob explícito descubre los 5 archivos y los 66 tests.)*
 2. **REQ-009 — Sin cambios de UX visibles.** Mantener el rango de zoom 1–3, el arrastre, el hint, el título y las acciones del modal. No se agregan controles, pasos ni mensajes nuevos; el único cambio perceptible debe ser que la foto guardada coincide con el visor.
 
 ### 3.3 Requerimientos Funcionales (P2 - Deseables)
@@ -293,7 +293,7 @@ Esto explica el reporte: con una foto 16:10 y sin zoom no se ve; apenas la foto 
 - **Ubicación**: `frontend/tests/photoCrop.test.ts`.
 
 #### 5.2.4 `frontend/package.json` (P1)
-- Agregar `"test": "node --test tests/"` en `scripts` (REQ-008).
+- Agregar `"test": "node --test \"tests/*.test.ts\""` en `scripts` (REQ-008).
 
 #### 5.2.5 Sin cambios
 `PhotoField.tsx`, `EntityPhoto.tsx`, `HomeFormPage.tsx`, `AutoFormPage.tsx`, `HomesPage.tsx`, `AutosPage.tsx`, `HomeShowPage.tsx`, `AutoShowPage.tsx`, `api/index.ts`, todo `internal/`, `migrations/` y `docs/mcp/`.
@@ -551,3 +551,4 @@ node --test tests/photoCrop.test.ts     # o `npm test` si se aplica REQ-008
 | 2026-11-29 | Arquitecto de Specs (opencode) | Creación inicial: diagnóstico del signo en el rect fuente, helper puro, guard, tests y matriz de QA para casas y autos. |
 | 2026-11-29 | Arquitecto de Specs (opencode) | Issue de GitHub #171 creado con label `spec/draft`. Investigación de código/MCP delegada a `explore` (sesión `ses_dd9fd0eceffenjckIM3s3OnMXP`) y de estándares web a `general` (sesión `ses_dd9fd0ecaffeEwXBCd8INQ8hoH`). |
 | 2026-11-29 | Arquitecto de Specs (opencode) | Impacto MCP validado: `./scripts/check-mcp-impact.sh --files ...` → «sin tools afectadas»; DTOs y contrato sin cambios. Spec lista para implementar: estado `pending_execution`. |
+| 2026-11-29 | Developer (opencode) | Implementación en `feature/SPEC-168`. Correcciones a la spec con evidencia: (1) REQ-002/5.2.1 decían `scale = max(imageWidth/viewportWidth, …)`, invertido respecto de REQ-001, REQ-006 y CA-REQ-001; se corrigió a la escala de pantalla `max(viewportWidth/imageWidth, …)`, verificada con `sy = 250`, `sy = 1062.5` y `sx = 96`. (2) REQ-008/5.2.4: `node --test tests/` falla en Node 24.15 con `MODULE_NOT_FOUND`; se usa `node --test "tests/*.test.ts"`, que descubre 66 tests. Estado a `in_progress`; criterios de QA/Security quedan sin marcar. |
