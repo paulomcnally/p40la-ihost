@@ -1,7 +1,7 @@
 ---
 title: "Servicios asociados a casas o vehículos"
 id: "SPEC-167"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-11-28"
 updated: "2026-11-29"
@@ -11,7 +11,7 @@ github_issue: 170
 # Servicios asociados a casas o vehículos
 
 **ID**: SPEC-167  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: opencode  
 **Creado**: 2026-11-28  
 **Actualizado**: 2026-11-29
@@ -117,6 +117,16 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 23. **REQ-030**: Las inspecciones mecánicas aceptan un costo opcional (`amount >= 0`) con moneda (`currency_id`, obligatoria si el costo es mayor que cero). La migración `0066` agrega ambas columnas a `auto_inspections`; el costo se persiste, se muestra en el detalle y el listado de inspecciones, y **se contabiliza como gasto del vehículo** en el resumen mensual (`autos_finance_summary` y `/autos`) del mes de `performed_at`, junto a facturas de servicios `auto` y mantenimientos. El formulario de inspección usa `NumberInput` y `Select` de monedas. Las tools MCP `autos_inspection_register`, `auto_inspections_list`, `auto_inspections_update` y `auto_inspections_delete` exponen el costo y su moneda.
 24. **REQ-031**: Los autos y las casas pueden tener una foto. La foto se elige al crear o editar, se recorta en el cliente con una relación 16:10 y **solo se sube y persiste el recorte**; el archivo original se descarta. El servidor valida que sea JPEG/PNG, limita a 8 MB y 2400 px por lado, re-codifica a JPEG y guarda un archivo determinístico por entidad. El listado `/autos` y `/home` muestra la foto como banner de la card; sin foto se mantiene el ícono. Los endpoints son `POST/GET/DELETE /api/autos/{id}/photo` y `POST/GET/DELETE /api/homes/{id}/photo`, autenticados. `photo_updated_at` versiona la URL para invalidar caché y se limpia al quitar la foto o borrar la entidad.
 25. **REQ-032**: El detalle `/autos/{id}` incluye la pestaña `Finanzas`, con el resumen del mes elegido (ingresos, gastos, neto, por cobrar y por pagar), navegación de mes, selector de moneda y una serie de 12 meses. El endpoint es `GET /api/autos/{id}/finances?year=&month=`; reutiliza el prorrateo de alquileres y los gastos de servicios, mantenimientos e inspecciones.
+26. **REQ-033**: Todo tab bar del sistema usa el componente compartido `frontend/src/components/Tabs.tsx` (`UI-TABS`). Estilo único: grilla responsive de tarjetas, activo `bg-primary text-white`, ícono obligatorio, contador/punto de estado opcional, altura mínima 44 px y scroll al contenido al cambiar. Aplica a autos, casas, servicios, deudas, facturas, bancos, mantenimientos, formularios y modales. `check:ui` falla si aparece `role="tab"`/`role="tablist"` fuera de ese componente.
+27. **REQ-034**: En bancos, las pestañas `Cuentas` y `Tarjetas` tienen el mismo header de sección: solo el menú de **3 puntos** (`CreateMenu`) alineado a la derecha; **no** se repite el nombre del tab como título ni se ofrecen botones azules de alta en el estado vacío. La misma regla aplica a cualquier tab con alta de entidades.
+28. **REQ-035**: El orden de los tabs del detalle del auto es `Finanzas`, `Alquileres`, `Mantenimientos`, `Inspecciones`, `Seguros`; `Finanzas` es el tab inicial. Cada tab conserva ícono, contador y punto de alerta cuando corresponde.
+29. **REQ-036**: El detalle de casa elimina el tab `Resumen`; nombre, dirección y estado viven en el header. El orden es `Finanzas`, `Alquiler`, `Mantenimiento`, `Reportes`, con íconos y `Finanzas` por defecto. `?tab=rental` abre `Alquiler` y el tab bar hace scroll al contenido.
+30. **REQ-037**: Las altas de seguros, mantenimientos, inspecciones y alquileres del auto, y de mantenimientos, reportes y alquileres de casa, se hacen desde un menú de **3 puntos** con la opción `Agregar` (o `Nuevo contrato`/`Nueva reserva` en alquiler). **No** hay botones azules de alta en el header ni en los estados vacíos; dentro de un tab no se repite el título del tab.
+31. **REQ-038**: En Finanzas (auto y casa), si hay ingresos en una moneda distinta a la de mayores gastos, el selector arranca en la moneda **con ingresos** para que el cobro sea visible; el usuario puede cambiar de moneda. El resumen de la card muestra `—` cuando no hay movimientos en vez de ocultar la línea de neto.
+32. **REQ-039**: Un contrato de casa en `draft` es visible: el detalle muestra una tarjeta de contrato en borrador y el detalle del contrato muestra un aviso con el faltante (inquilino con email) o el CTA para activarlo. La UI explica que los ingresos se calculan con **cobros registrados** y que los cargos impagos van a `Por cobrar`.
+33. **REQ-040**: En las cards de autos y casas el banner de foto se muestra siempre: con la foto real o con el ícono de respaldo si no hay foto; se conservan nombre, estado, dirección y neto. En el detalle, en desktop la foto va a la izquierda y la información a la derecha; en móvil la foto va arriba.
+34. **REQ-041**: Las páginas de detalle `/home/{id}` y `/leases/{id}` muestran la flecha de volver en desktop, igual que `/autos/{id}`.
+
 
 ### 3.2 Requerimientos Funcionales (P1 - Importantes)
 
@@ -591,6 +601,13 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-REQ-030`: Una inspección con costo 40 NIO del 20-ene aparece en el resumen de enero con gasto +40 y reduce el neto; sin costo no altera los gastos. Guardar un costo sin moneda responde `400`; un costo negativo también. El detalle y el listado muestran el monto con su moneda.
 - [ ] `CA-REQ-031`: Al crear/editar un auto o una casa se elige una foto, se abre el recorte 16:10, se guarda solo el recorte y la card del listado lo muestra. Quitar la foto vuelve al ícono. El servidor rechaza archivos que no sean imágenes, mayores a 8 MB o de más de 2400 px; `GET` sin foto responde `404` y el archivo original nunca queda en disco.
 - [ ] `CA-REQ-032`: `/autos/{id}?tab=finanzas` muestra la pestaña, el resumen del mes, la navegación de mes, el selector de moneda y la serie de 12 meses; el detalle `/home/{id}` muestra la flecha de volver en desktop igual que `/autos/{id}`.
+- [ ] `CA-REQ-033`: Todos los tab bars usan `Tabs`; `npm run check:ui` pasa; cada tab tiene ícono; los tabs de bancos muestran el header con 3 puntos y sin título repetido.
+- [ ] `CA-REQ-034`: En autos el orden es Finanzas, Alquileres, Mantenimientos, Inspecciones, Seguros; en casa es Finanzas, Alquiler, Mantenimiento, Reportes, sin Resumen; `?tab=rental` abre Alquiler.
+- [ ] `CA-REQ-035`: Las altas de autos y casa se hacen desde el menú de 3 puntos; no hay botones azules de alta en headers ni estados vacíos; no se repite el nombre del tab.
+- [ ] `CA-REQ-036`: Finanzas prioriza la moneda con ingresos; la card muestra `—` cuando el neto está vacío; cambiar de tab hace scroll al contenido.
+- [ ] `CA-REQ-037`: Un contrato en borrador aparece en el detalle de casa y en `/leases/{id}` con aviso de inquilino faltante o CTA de activación; la UI aclara que el ingreso sale de los cobros.
+- [ ] `CA-REQ-038`: Las cards muestran banner de foto siempre (foto o ícono) sin perder información; el detalle usa foto izquierda/info derecha en desktop y foto arriba en móvil.
+- [ ] `CA-REQ-039`: `/home/{id}` y `/leases/{id}` muestran flecha de volver en desktop.
 - [ ] `CA-UI-SELECT`: Todos los selectores nuevos usan `Select`; `npm run check:ui` pasa.
 - [ ] `CA-UI-SELECT-ADD`: El alta rápida de institución conserva `app.add` con ícono `plus` al final.
 - [ ] `CA-UI-INPUT-TOKENS`: Los formularios usan `bg-card`/`text-text` y no colores hardcodeados.
@@ -710,7 +727,15 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 
 ---
 
-## 11. Historial de Cambios
+## 11. Validación de release
+
+- `go build ./...` y `go test ./...` verdes.
+- `frontend && npm run build`, `check:ui`, `check:i18n` y `check:numbers` verdes.
+- Smoke con Chrome headless y API real: tabs de autos/casas, Finanzas, Alquileres, fotos, header de bancos con menú de 3 puntos y contrato en borrador visible.
+- Security: endpoints nuevos detrás de `authMiddleware`; fotos re-codificadas a JPEG sin EXIF, límite 8 MB y dimensiones máximas; sin secretos ni PII en el diff; sin dependencias nuevas.
+- MCP: catálogo estable en 75 tools; sin cambios de contrato posteriores a la regeneración de `contracts.json`.
+
+## 12. Historial de Cambios
 
 | Fecha | Autor | Descripción |
 |---|---|---|
@@ -723,4 +748,6 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 | 2026-11-29 | opencode | Ajuste UX: el selector de centro de inspección permite crear una institución de categoría `mechanical_inspection` desde el dropdown (REQ-029); la visibilidad de institución usa tarjetas de selección múltiple en lugar de un dropdown. |
 | 2026-11-29 | opencode | Costo de inspecciones mecánicas (REQ-030): migración 0066, gasto del vehículo en el resumen mensual, UI y tools `auto_inspections_list/update/delete`. Catálogo MCP 72 → 75 tools. |
 | 2026-11-29 | opencode | Fotos de autos y casas (REQ-031): migración 0067, recorte 16:10 en el cliente, endpoints autenticados, banners en los listados y limpieza del archivo original. |
-| 2026-11-29 | opencode | Pestaña Finanzas en el detalle del auto (REQ-032) con serie de 12 meses y selector de moneda; flecha de volver en desktop en el detalle de casa. |
+| 2026-11-29 | opencode | Pestaña Finanzas en el detalle del auto (REQ-032) con serie de 12 meses y selector de moneda; flecha de volver en desktop en el detalle de casa. || 2026-11-29 | opencode | Estandarización de tabs (REQ-033 a REQ-037): componente `Tabs`, orden e íconos en autos/casas, menús de 3 puntos para altas, bancos con header y sin títulos repetidos, y guardrail `UI-TABS`. |
+| 2026-11-29 | opencode | Ajustes de UX (REQ-038 a REQ-041): moneda con ingresos por defecto, scroll al cambiar de tab, visibilidad de contratos en borrador, banner de foto en cards, layout foto/info en detalle y flecha de volver en casa/contrato. |
+| 2026-11-29 | opencode | Preparación de release: spec documentada con REQ-033 a REQ-041, validaciones de build/tests/UI/security y estado `pending_release`. |
