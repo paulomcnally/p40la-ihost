@@ -27,7 +27,7 @@ export default function HomeShowPage() {
   const tab: Tab = rawTab === 'maintenance' ? 'maintenance'
     : rawTab === 'finances' ? 'finances'
       : rawTab === 'reports' ? 'reports'
-        : 'rental'
+        : 'finances'
   const [home, setHome] = useState<Home | null>(null)
   const [status, setStatus] = useState<HomeRentalStatus | null>(null)
   const [draftLease, setDraftLease] = useState<Lease | null>(null)
@@ -62,7 +62,7 @@ export default function HomeShowPage() {
 
   const setTab = (next: Tab) => {
     const params = new URLSearchParams(searchParams)
-    if (next === 'rental') params.delete('tab')
+    if (next === 'finances') params.delete('tab')
     else params.set('tab', next)
     setSearchParams(params, { replace: true })
   }
@@ -111,10 +111,10 @@ export default function HomeShowPage() {
 
       <div className="flex gap-1 p-1 bg-bg rounded-ios-sm overflow-x-auto" role="tablist">
         {([
-          { key: 'rental' as Tab, label: t('rental.tab_rental') },
-          { key: 'finances' as Tab, label: t('home.finances.tab') },
-          { key: 'maintenance' as Tab, label: t('homeMaintenance.tab') },
-          { key: 'reports' as Tab, label: t('homeWorkRequest.tab') },
+          { key: 'finances' as Tab, label: t('home.finances.tab'), icon: 'chart' },
+          { key: 'rental' as Tab, label: t('rental.tab_rental'), icon: 'key' },
+          { key: 'maintenance' as Tab, label: t('homeMaintenance.tab'), icon: 'wrench' },
+          { key: 'reports' as Tab, label: t('homeWorkRequest.tab'), icon: 'newspaper' },
         ]).map((item) => (
           <button
             key={item.key}
@@ -122,11 +122,14 @@ export default function HomeShowPage() {
             role="tab"
             aria-selected={tab === item.key}
             onClick={() => setTab(item.key)}
-            className={`flex-1 min-w-[88px] px-2 py-2 rounded-ios-sm text-xs sm:text-sm font-medium whitespace-nowrap min-h-[40px] transition-colors ${
+            className={`flex-1 min-w-[96px] px-2 py-2 rounded-ios-sm text-xs sm:text-sm font-medium whitespace-nowrap min-h-[40px] transition-colors ${
               tab === item.key ? 'bg-card text-primary shadow-ios' : 'text-text-secondary hover:text-text'
             }`}
           >
-            {item.label}
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <Icon name={item.icon} className="w-3.5 h-3.5 shrink-0" />
+              {item.label}
+            </span>
           </button>
         ))}
       </div>
