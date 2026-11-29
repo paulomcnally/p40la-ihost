@@ -1,7 +1,7 @@
 ---
 title: "Corregir recorte de fotos de casas y autos (fondo negro)"
 id: "SPEC-168"
-status: "in_progress"
+status: "pending_release"
 author: "Arquitecto de Specs (opencode)"
 created: "2026-11-29"
 updated: "2026-11-29"
@@ -11,7 +11,7 @@ github_issue: 171
 # Corregir recorte de fotos de casas y autos (fondo negro)
 
 **ID**: SPEC-168  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: Arquitecto de Specs (opencode)  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
@@ -350,7 +350,7 @@ Sin cambios. Se conservan:
 - [ ] `CA-REQ-002`: `PhotoCropModal` obtiene `sx/sy/sw/sh` de `computeCropGeometry`; no queda ninguna fórmula de centrado duplicada en el componente.
 - [ ] `CA-REQ-003`: El barrido de propiedades de REQ-006 (≥ 200 combinaciones) cumple `0 ≤ sx`, `sx + sw ≤ imageWidth`, `0 ≤ sy`, `sy + sh ≤ imageHeight` con tolerancia 1e-9.
 - [ ] `CA-REQ-003A`: `isCropRectWithinImage` devuelve `false` para un rectángulo con `sx < 0` o `sx + sw > imageWidth` (test unitario); `clampCropRectToImage` devuelve un rectángulo dentro de la imagen para desviaciones subpíxel. La rama del modal que aborta con `photo.invalid` se verifica por revisión de código en QA (el guard no puede dispararse con la geometría corregida).
-- [ ] `CA-REQ-004`: El defecto se reproduce y se corrige tanto en `/home/new`/`/home/{id}/edit` como en `/autos/new`/`/autos/{id}/edit`; el informe de QA documenta ambos.
+- [ ] `CA-REQ-004`: El defecto se reproduce y se corrige tanto en `/home/new`/`/home/edit/{id}` como en `/autos/new`/`/autos/edit/{id}`; el informe de QA documenta ambos.
 - [ ] `CA-REQ-005`: El archivo subido mide 1200×750, es JPEG, y el servidor sigue aceptándolo y sirviéndolo con `photo_updated_at`; quitar y volver a subir la foto sigue funcionando y cambia la URL.
 - [ ] `CA-REQ-006`: `node --test frontend/tests/photoCrop.test.ts` pasa; la suite incluye los valores exactos de CA-REQ-001 y falla si se reintroduce la fórmula vieja.
 - [ ] `CA-REQ-007`: La matriz de QA (sección 7.4) se ejecuta completa en ambos flujos y todas las capturas/chequeos de píxeles dan PASS.
@@ -552,3 +552,6 @@ node --test tests/photoCrop.test.ts     # o `npm test` si se aplica REQ-008
 | 2026-11-29 | Arquitecto de Specs (opencode) | Issue de GitHub #171 creado con label `spec/draft`. Investigación de código/MCP delegada a `explore` (sesión `ses_dd9fd0eceffenjckIM3s3OnMXP`) y de estándares web a `general` (sesión `ses_dd9fd0ecaffeEwXBCd8INQ8hoH`). |
 | 2026-11-29 | Arquitecto de Specs (opencode) | Impacto MCP validado: `./scripts/check-mcp-impact.sh --files ...` → «sin tools afectadas»; DTOs y contrato sin cambios. Spec lista para implementar: estado `pending_execution`. |
 | 2026-11-29 | Developer (opencode) | Implementación en `feature/SPEC-168`. Correcciones a la spec con evidencia: (1) REQ-002/5.2.1 decían `scale = max(imageWidth/viewportWidth, …)`, invertido respecto de REQ-001, REQ-006 y CA-REQ-001; se corrigió a la escala de pantalla `max(viewportWidth/imageWidth, …)`, verificada con `sy = 250`, `sy = 1062.5` y `sx = 96`. (2) REQ-008/5.2.4: `node --test tests/` falla en Node 24.15 con `MODULE_NOT_FOUND`; se usa `node --test "tests/*.test.ts"`, que descubre 66 tests. Estado a `in_progress`; criterios de QA/Security quedan sin marcar. |
+| 2026-11-29 | QA (fábrica) | QA PASS sobre `210a4b40`: 56/56 casos de la matriz 7.4 (14 × 4 rutas) sin bandas, `npm test` 66/66, mutación 8 fallos, E2E de guardar/recargar/detalle/cambio/borrado. Documento `qa-report` en AGE-50. |
+| 2026-11-29 | Security (fábrica) | Security APROBADO sin hallazgos sobre `210a4b40`; diff de frontend, sin secretos, PII ni superficie MCP. Documento `security-review` en AGE-51. |
+| 2026-11-29 | DevOps | Spec a `pending_release` para el release. Se corrige la prosa de CA-REQ-004 a las rutas reales del router (`/home/edit/{id}`, `/autos/edit/{id}`). |
