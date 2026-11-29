@@ -105,6 +105,20 @@ const BACK_ROUTES: { pattern: RegExp; to: string | ((pathname: string) => string
     desktopBack: true,
     to: (pathname) => `/home/${pathname.split('/')[2]}?tab=reports`,
   },
+  {
+    pattern: /^\/home\/\d+\/devices\/new$/,
+    to: (pathname) => `/home/${pathname.split('/')[2]}?tab=devices`,
+  },
+  {
+    pattern: /^\/home\/\d+\/devices\/\d+\/edit$/,
+    desktopBack: true,
+    to: (pathname) => `/home/${pathname.split('/')[2]}?tab=devices`,
+  },
+  {
+    pattern: /^\/home\/\d+\/devices\/\d+$/,
+    desktopBack: true,
+    to: (pathname) => `/home/${pathname.split('/')[2]}?tab=devices`,
+  },
   { pattern: /^\/home\/\d+$/, desktopBack: true, to: '/home' },
   { pattern: /^\/leases\/new$/, to: '/home' },
   { pattern: /^\/leases\/\d+\/edit$/, to: (pathname) => `/leases/${pathname.split('/')[2]}` },

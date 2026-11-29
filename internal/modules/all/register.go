@@ -9,6 +9,7 @@ import (
 	bacimport "github.com/paulomcnally/p40la-ihost/internal/modules/bank/bac/ni/creditcard/statement/import"
 	banproimport "github.com/paulomcnally/p40la-ihost/internal/modules/bank/banpro/ni/creditcard/statement/import"
 	"github.com/paulomcnally/p40la-ihost/internal/modules/bank/creditcard"
+	"github.com/paulomcnally/p40la-ihost/internal/modules/home/device"
 	homemaintenance "github.com/paulomcnally/p40la-ihost/internal/modules/home/maintenance"
 	"github.com/paulomcnally/p40la-ihost/internal/modules/home/workrequest"
 	"github.com/paulomcnally/p40la-ihost/internal/modules/realestate/portfolio"
@@ -26,5 +27,6 @@ func Register(registry *modules.Registry, db *sql.DB, email *services.EmailServi
 	registry.Register(portfolio.New(db, rentalModule))
 	maintenanceModule := homemaintenance.New(db)
 	registry.Register(maintenanceModule)
+	registry.Register(device.New(db))
 	registry.Register(workrequest.New(db, maintenanceModule.Service(), dataDir, upload))
 }

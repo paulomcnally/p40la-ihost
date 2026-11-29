@@ -3,6 +3,7 @@ import type { Home, Currency, Service, ServiceInput, ServiceCycle, Bill, AutoRen
 import { rentalApi } from './rental'
 import { homeMaintenanceApi } from './homeMaintenance'
 import { homeWorkRequestApi } from './homeWorkRequest'
+import { homeDeviceApi } from './homeDevice'
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
   const res = await fetch(path, {
@@ -75,6 +76,7 @@ export const api = {
   rental: rentalApi,
   homeMaintenance: homeMaintenanceApi,
   homeWorkRequest: homeWorkRequestApi,
+  homeDevice: homeDeviceApi,
   settings: {
     get: () => get<Settings>('/api/settings'),
     setLanguage: (language: string) => post('/api/settings/language', { language }),

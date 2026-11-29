@@ -1,20 +1,20 @@
 ---
 title: "Registro y módulos de dispositivos por vivienda"
 id: "SPEC-166"
-status: "draft"
+status: "in_progress"
 author: "opencode"
 created: "2026-11-27"
-updated: "2026-11-27"
+updated: "2026-11-29"
 github_issue: 168
 ---
 
 # Registro y módulos de dispositivos por vivienda
 
 **ID**: SPEC-166
-**Estado**: draft
+**Estado**: in_progress
 **Autor**: opencode
 **Creado**: 2026-11-27
-**Actualizado**: 2026-11-27
+**Actualizado**: 2026-11-29
 
 ---
 
@@ -51,8 +51,8 @@ Reglas del proyecto aplicables (índice: `docs/rules/00-index.md`). Las reglas n
 | `UI-INPUT-TOKENS` | Inputs, textarea y Select usan `bg-card`/`text-text`/`text-text-secondary`; sin colores hardcodeados. | `CA-UI-TOKENS` |
 | `UI-DARKMODE` | Listado, formulario, detalle y modal de tipo se verifican en darkmode. | `CA-UI-DARKMODE` |
 | `UI-TOGGLE` | Las capabilities declaradas se activan con `Toggle` por fila; no se usan checkboxes nativos. | `CA-UI-TOGGLE` |
-| `UI-LIST-PATTERN` | Listado en cards con `CardMenu`; sin dispositivos muestra `EmptyCard` con acción. | `CA-UI-LIST-PATTERN` |
-| `UI-CREATE-MENU` | `N/A`: el alta vive dentro del tab «Dispositivos» de la vivienda, no en el header de un listado raíz (precedente SPEC-164). | — |
+| `UI-LIST-PATTERN` | Listado en cards con `CardMenu`; sin dispositivos muestra una tarjeta explicativa, sin botón directo (UI-CREATE-MENU). | `CA-UI-LIST-PATTERN` |
+| `UI-CREATE-MENU` | El alta del tab usa `CreateMenu` de 3 puntos; el estado vacío solo explica qué falta y no repite la acción (regla posterior a la redacción inicial de la spec). | `CA-UI-CREATE-MENU` |
 | `UI-EDIT-LABEL` | La acción de edición usa `app.edit` («Editar»). | `CA-UI-EDIT-LABEL` |
 | `UI-I18N` | Claves nuevas solo en `frontend/public/i18n/{es,en}.json`, con paridad; los tipos del sistema se resuelven con un mapa estático de claves, no con objetos padre. | `CA-UI-I18N` |
 | `UI-STYLE` | Cards `rounded-ios shadow-ios`, sidebar existente, menú de acciones, confirmación de borrado. | `CA-UI-STYLE` |
@@ -62,13 +62,13 @@ Reglas del proyecto aplicables (índice: `docs/rules/00-index.md`). Las reglas n
 | `UX-DETAIL-ACTIONS` | En el detalle, Editar/Archivar/Eliminar viven en `CardMenu`, sin íconos sueltos. | `CA-UX-DETAIL-ACTIONS` |
 | `UX-DETAIL-READONLY` | El detalle muestra los datos sin formularios; editar navega a `/edit`. | `CA-UX-DETAIL-READONLY` |
 | `UX-PREREQ` | Vivienda y tipo se validan en backend y frontend; vivienda inexistente devuelve 404. | `CA-UX-PREREQ` |
-| `UX-EMPTY` | Listado vacío con `EmptyCard` explicando qué es un dispositivo y con acción de alta. | `CA-UX-EMPTY` |
+| `UX-EMPTY` | Listado vacío con tarjeta explicativa; el alta vive en el `CreateMenu` del tab (UI-CREATE-MENU). | `CA-UX-EMPTY` |
 | `UX-LOADING` | Spinner/skeleton en listado, detalle y guardado; botones deshabilitados mientras guardan. | `CA-UX-LOADING` |
 | `UX-FEEDBACK` | Toast de éxito/error al crear, editar, archivar y borrar; errores junto al campo. | `CA-UX-FEEDBACK` |
 | `UX-FORMS` | Un Guardar y un Cancelar; validación bloquea el guardado; obligatorios marcados. | `CA-UX-FORMS` |
 | `DATA-SQLITE` | Cuatro tablas con FKs, CHECK e índices; SQL crudo sin ORM. | `CA-DATA-SQLITE` |
-| `DATA-MIGRATIONS` | `0063_home_devices.up.sql` y `.down.sql` reversibles, con seeds idempotentes; test dedicado. | `CA-DATA-MIGRATIONS` |
-| `DATA-PRODCOPY` | `N/A`: la migración es aditiva y no transforma datos existentes; la validación contra copia aplica recién antes de `pending_release`, no a esta spec draft. | — |
+| `DATA-MIGRATIONS` | `0069_home_devices.up.sql` y `.down.sql` reversibles, con seeds idempotentes; test dedicado. | `CA-DATA-MIGRATIONS` |
+| `DATA-PRODCOPY` | `N/A` en esta entrega: la migración es aditiva y se probó en una DB aislada; no se ejecutó sobre la DB de producción. El iHost aplica la migración al actualizar la imagen. | — |
 | `DATA-NO-DROP` / `DATA-PROTECTED-SCHEMA` | `N/A`: no se toca `data/app.db`, ni `debts`/`debt_bills`, ni tablas existentes. | — |
 | `SEC-NO-PII` | Spec, tests y fixtures usan solo datos sintéticos; no se guardan secretos ni se commitean DBs. | `CA-SEC-NO-PII` |
 | `SEC-SYNTHETIC` | Ejemplos con `Casa Demo`, `Luz Sala Demo`, `Proveedor Demo`, IP `192.0.2.10` y MAC `02:00:00:00:00:01`. | `CA-SEC-SYNTHETIC` |
@@ -236,7 +236,7 @@ HomeDeviceTab ──► api.homeDevice ──► GET/POST/PUT/DELETE /api/homes/
 
 #### 5.2.1 Backend `internal/modules/home/device/`
 - **Responsabilidad**: CRUD de dispositivos por vivienda y catálogo de tipos.
-- **Interfaz**: `Module.Info()` (`ID: "home.device"`, `Version: "1.0.0"`, `Kind: "core"`, `Migrations: ["0063_home_devices"]`), `Module.RegisterRoutes(mux, auth)`, `Module.Service()`; implementa `modules.Router`.
+- **Interfaz**: `Module.Info()` (`ID: "home.device"`, `Version: "1.0.0"`, `Kind: "core"`, `Migrations: ["0069_home_devices"]`), `Module.RegisterRoutes(mux, auth)`, `Module.Service()`; implementa `modules.Router`.
 - **Dependencias**: `*sql.DB`, `modules.Info`, `net/http`; sin servicios de red.
 - **Ubicación**: `internal/modules/home/device/` con `module.go`, `model.go`, `storage.go`, `service.go`, `handlers.go` y tests.
 - **Registro**: `internal/modules/all/register.go` agrega `registry.Register(device.New(db))` (no toca `cmd/server/main.go`).
@@ -252,7 +252,7 @@ HomeDeviceTab ──► api.homeDevice ──► GET/POST/PUT/DELETE /api/homes/
 
 ### 5.3 Modelo de datos
 
-Migración `migrations/0063_home_devices.up.sql` (aditiva; `.down.sql` elimina en orden inverso).
+Migración `migrations/0069_home_devices.up.sql` (aditiva; `.down.sql` elimina en orden inverso).
 
 ```sql
 CREATE TABLE home_device_types (
@@ -334,6 +334,12 @@ CREATE TABLE home_device_capabilities (
 - `Capability`: `capability`, `source`.
 
 **Nota de integridad**: `home_devices` no tiene `deleted_at`; el archived es explícito y el DELETE es físico con cascada. La unicidad de nombre/serial/MAC sólo aplica a `status='active'` para permitir reemplazar un equipo archivado; restaurar valida conflictos y devuelve 409. **Nota de borrado de vivienda**: como `homes` usa soft delete, la cascada de la FK no se dispara al eliminar lógicamente una vivienda; los dispositivos quedan huérfanos pero inaccesibles porque `requireHome` filtra `deleted_at IS NULL`. Se acepta y documenta (mismo comportamiento que `home.workrequest`).
+
+**Ajustes al implementar (2026-11-29)**:
+- La migración se renumeró de `0063` a **`0069`** porque `main` ya tiene `0063`–`0068` (SPEC-164/165/167–172). El contenido es el mismo y el `Info().Migrations` declara `0069_home_devices`.
+- La acción de alta usa `CreateMenu` (menú de 3 puntos) y el estado vacío no muestra botón directo, según la regla `UI-CREATE-MENU` vigente al implementar (posterior a la redacción inicial de esta spec).
+- Las plantillas de capabilities por tipo del sistema viven en `frontend/src/utils/deviceType.ts`; el usuario puede activar/desactivar cada fila y elegir `template`/`manual` como origen. No se agregó una tabla de plantillas porque el esquema aprobado no la define.
+- El modal de tipo propio no pide ícono; se guarda `other` por defecto y el tipo se puede reutilizar en todas las viviendas.
 
 ### 5.4 APIs / Contratos
 
@@ -473,8 +479,8 @@ Esta sección es un **contrato de intención**; su implementación requiere una 
 
 | Archivo | Acción |
 |---|---|
-| `migrations/0063_home_devices.up.sql` / `.down.sql` | Crear |
-| `internal/db/migrate_063_test.go` | Crear |
+| `migrations/0069_home_devices.up.sql` / `.down.sql` | Crear |
+| `internal/db/migrate_069_test.go` | Crear |
 | `internal/modules/home/device/{module,model,storage,service,handlers}.go` | Crear |
 | `internal/modules/home/device/*_test.go` | Crear |
 | `internal/modules/all/register.go` | Editar (una línea) |
@@ -513,7 +519,7 @@ Esta sección es un **contrato de intención**; su implementación requiere una 
 
 **Ninguna tool MCP afectada funcionalmente.** La feature:
 - crea un módulo nuevo `internal/modules/home/device/` que no figura en `entrypoints` ni `dependencies` de ninguna tool;
-- agrega la migración `0063_home_devices`, que **solo crea tablas nuevas** (`home_device_types`, `home_devices`, `home_device_attributes`, `home_device_capabilities`) y no altera `homes`, `home_maintenances`, `home_work_requests`, `currencies` ni `institutions`;
+- agrega la migración `0069_home_devices`, que **solo crea tablas nuevas** (`home_device_types`, `home_devices`, `home_device_attributes`, `home_device_capabilities`) y no altera `homes`, `home_maintenances`, `home_work_requests`, `currencies` ni `institutions`;
 - solo edita `internal/modules/all/register.go` (fuera de la superficie MCP) además del frontend;
 - **no** agrega tools MCP ni cambia contratos. Las tools de dispositivos, si se desean, serán una spec de seguimiento (mismo patrón que SPEC-164 → SPEC-165).
 
@@ -527,16 +533,27 @@ Ninguna con cambio funcional ni de contrato. `docs/mcp/tools/contracts.json` no 
 
 ### 6.4 Nota de guardrail: `shared.affects_all` por `migrations/`
 
-El manifiesto declara `migrations/` en `shared.affects_all`. Al agregar `0063_*.sql`, `./scripts/check-mcp-impact.sh --files ...` marca técnicamente **59 tools** por recompilación de la BD compartida. El impacto real es **nulo** porque la migración es aditiva y aislada. Tools marcadas: `alerts_list`, `automation_accounts_list`, `automation_runs_list`, `autos_create`, `autos_inspection_alerts`, `autos_inspection_register`, `autos_insurance_register`, `autos_list`, `autos_maintenance_register`, `autos_update`, `bank_accounts_create`, `bank_accounts_search`, `bank_accounts_update`, `banks_create`, `bills_by_month`, `bills_generate`, `bills_list`, `bills_pay`, `bills_projection`, `bills_summary`, `budget_accounts_list`, `budget_categories_list`, `budget_month_view`, `budget_transactions_create`, `budget_transactions_list`, `credit_card_statements_get`, `credit_card_statements_list`, `credit_cards_create`, `credit_cards_search`, `credit_cards_update`, `debt_bills_list`, `entities_search`, `home_maintenance_create`, `home_maintenance_get`, `home_maintenance_item_delete`, `home_maintenance_item_move`, `home_maintenance_item_update`, `home_maintenance_labor_register`, `home_maintenance_list`, `home_maintenance_supplies_register`, `home_maintenance_update`, `home_work_request_convert`, `home_work_request_create`, `home_work_request_get`, `home_work_request_list`, `home_work_request_status`, `home_work_request_update`, `homes_create`, `homes_update`, `institutions_create`, `pension_catalogs_list`, `pension_month_summary`, `rental_home_status`, `rental_lease_get`, `rental_leases_list`, `rental_portfolio_summary`, `services_create`, `services_get`, `settings_status`.
+El manifiesto declara `migrations/` en `shared.affects_all`. Al agregar `0069_*.sql`, `./scripts/check-mcp-impact.sh --files ...` marca técnicamente **76 tools** por recompilación de la BD compartida. El impacto real es **nulo** porque la migración es aditiva y aislada. Tools marcadas: `alerts_list`, `auto_inspections_delete`, `auto_inspections_ignore`, `auto_inspections_list`, `auto_inspections_update`, `auto_rentals_create`, `auto_rentals_delete`, `auto_rentals_list`, `auto_rentals_update`, `automation_accounts_list`, `automation_runs_list`, `autos_create`, `autos_finance_summary`, `autos_inspection_alerts`, `autos_inspection_register`, `autos_insurance_register`, `autos_list`, `autos_maintenance_register`, `autos_update`, `bank_accounts_create`, `bank_accounts_search`, `bank_accounts_update`, `banks_create`, `bills_by_month`, `bills_generate`, `bills_list`, `bills_pay`, `bills_projection`, `bills_summary`, `budget_accounts_list`, `budget_categories_list`, `budget_month_view`, `budget_transactions_create`, `budget_transactions_list`, `credit_card_statements_get`, `credit_card_statements_list`, `credit_cards_create`, `credit_cards_search`, `credit_cards_update`, `debt_bills_list`, `entities_search`, `home_maintenance_create`, `home_maintenance_get`, `home_maintenance_item_delete`, `home_maintenance_item_move`, `home_maintenance_item_update`, `home_maintenance_labor_register`, `home_maintenance_list`, `home_maintenance_supplies_register`, `home_maintenance_update`, `home_work_request_attachment_add`, `home_work_request_attachment_delete`, `home_work_request_attachment_list`, `home_work_request_attachment_upload_link`, `home_work_request_convert`, `home_work_request_create`, `home_work_request_get`, `home_work_request_list`, `home_work_request_status`, `home_work_request_update`, `homes_create`, `homes_update`, `institutions_create`, `institutions_delete`, `institutions_update`, `pension_catalogs_list`, `pension_month_summary`, `rental_home_status`, `rental_lease_get`, `rental_leases_list`, `rental_portfolio_summary`, `services_create`, `services_delete`, `services_get`, `services_update`, `settings_status`.
 
 ### 6.5 Condición de diseño para mantener «ninguna afectada»
 
 No tocar `internal/mcp/**`, `internal/api/routes.go`, `internal/api/handlers.go`, `internal/models/`, `internal/services/service.go`, `internal/storage/service.go` ni `internal/modules/home/{maintenance,workrequest}/`. Las rutas del módulo nuevo se registran vía su propio `RegisterRoutes`.
 
-**Validación subagente:** explore — sesión `ses_ddfcb95cdffeCk2ncqAv7BiRVr` — veredicto: **ninguna tool MCP afectada funcionalmente**; el módulo `internal/modules/home/device/` no coincide con `entrypoints`/`dependencies` del manifiesto, `internal/modules/all/register.go` y `frontend/` no están en el manifiesto, y las 59 tools solo se marcan por `shared.affects_all: migrations/` (impacto real nulo con una migración aditiva y aislada). No se actualizan `impact.json`, `contracts.json` ni `internal/mcp/**`.
+**Validación subagente:** explore — sesión `ses_dd99db86dffe7JIXZSLmIXEwqx` (implementación) y `ses_ddfcb95cdffeCk2ncqAv7BiRVr` (diseño) — veredicto: **ninguna tool MCP afectada funcionalmente**; el módulo `internal/modules/home/device/` no coincide con `entrypoints`/`dependencies` del manifiesto, `internal/modules/all/register.go` y `frontend/` no están en el manifiesto, y las 76 tools solo se marcan por `shared.affects_all: migrations/` (impacto real nulo con una migración aditiva y aislada). No se actualizan `impact.json`, `contracts.json` ni `internal/mcp/**`.
 
 **Manifest**: `docs/mcp/tools/impact.json`
 **Contrato**: `docs/mcp/tools/contracts.json`
+
+### 6.6 Cobertura CRUD
+
+Las cuatro tablas nuevas son entidades CRUD de la app web, pero la etapa 1 **no expone tools MCP** (decisión de §6.1). Para que el guardrail `DELIV-MCP-CRUD` reconozca la migración sin inventar tools inexistentes, se declaran en `docs/mcp/tools/crud-coverage.json` como `kind: support` con `operations: null`. Una spec futura de tools `home_device_*` las promoverá a `kind: crud` cuando agregue create/read/list/update/delete por MCP.
+
+| Entidad | Kind | Tools MCP | Motivo |
+|---|---|---|---|
+| `home_device_types` | support | Ninguna | Catálogo interno de la app; sin tools en la etapa 1. |
+| `home_devices` | support | Ninguna | Inventario web; las tools quedan para una spec de seguimiento. |
+| `home_device_attributes` | support | Ninguna | Tabla hija del inventario, sin superficie MCP. |
+| `home_device_capabilities` | support | Ninguna | Contrato declarativo para la etapa 2, sin tools todavía. |
 
 ---
 
@@ -558,12 +575,12 @@ No tocar `internal/mcp/**`, `internal/api/routes.go`, `internal/api/handlers.go`
 - [ ] `CA-DEV-010`: Dos dispositivos activos de la misma vivienda con el mismo nombre, serial o MAC devuelven `409` (`device_name_taken`, `serial_taken`, `mac_taken`).
 - [ ] `CA-DEV-011`: Un `home_id` inexistente devuelve `404`; un `device_id` de otra vivienda también devuelve `404` (sin filtrar datos).
 - [ ] `CA-DEV-012`: La etapa 1 no hace ninguna llamada de red ni guarda secretos; `protocol`/`host`/`mac` son solo metadata.
-- [ ] `CA-DEV-013`: La migración `0063` up/down es reversible y su test crea/elimina las cuatro tablas y los seeds.
+- [ ] `CA-DEV-013`: La migración `0069` up/down es reversible y su test crea/elimina las cuatro tablas y los seeds.
 - [ ] `CA-DEV-014`: El código no implementa `Execute`, drivers, manifiestos, panel de módulos, descubrimiento ni polling (etapa 2 fuera de alcance).
 
 ### 7.2 Reglas de UI/UX/Datos/Seguridad
 
-- [ ] `CA-ARCH-MODULES`: `Info()` devuelve `home.device`, versión semver y `Migrations: ["0063_home_devices"]`; el módulo está registrado en `all/register.go`.
+- [ ] `CA-ARCH-MODULES`: `Info()` devuelve `home.device`, versión semver y `Migrations: ["0069_home_devices"]`; el módulo está registrado en `all/register.go`.
 - [ ] `CA-ARCH-LAYERS`: `handlers.go` no contiene SQL; `storage.go` es el único con consultas.
 - [ ] `CA-UI-SELECT`: tipo, protocolo y filtros usan `Select`; `npm run check:ui` pasa.
 - [ ] `CA-UI-SELECT-ADD`: la opción de agregar usa `addOption(t('app.add'))`, ícono `plus` y va al final.
@@ -571,13 +588,13 @@ No tocar `internal/mcp/**`, `internal/api/routes.go`, `internal/api/handlers.go`
 - [ ] `CA-UI-TOKENS` / `CA-UI-DARKMODE`: formulario, listado, detalle y modal usan tokens y se verifican en darkmode.
 - [ ] `CA-UI-TOGGLE`: las capabilities se activan con `Toggle`; no hay checkbox nativo.
 - [ ] `CA-UI-I18N`: `npm run check:i18n` pasa; claves nuevas en es/en; tipos del sistema con mapa estático.
-- [ ] `CA-UI-LIST-PATTERN` / `CA-UX-EMPTY`: cards con `CardMenu`; vacío con `EmptyCard` y acción.
+- [ ] `CA-UI-LIST-PATTERN` / `CA-UX-EMPTY` / `CA-UI-CREATE-MENU`: cards con `CardMenu`; alta con `CreateMenu`; vacío explicativo sin botón directo.
 - [ ] `CA-UX-BACK`: `/home/:id/devices/new`, `/home/:id/devices/:deviceId` y `/edit` están en `BACK_ROUTES` con retorno a `?tab=devices`.
 - [ ] `CA-UX-MODAL` / `CA-UX-MODAL-CONFIRM`: sin cierre por click fuera, cierre visible, modal de tipo `z-[60]`, `DeleteModal` `z-[80]`, `confirmo` + Enter.
 - [ ] `CA-UX-DETAIL-ACTIONS` / `CA-UX-DETAIL-READONLY`: acciones solo en `CardMenu`; detalle sin formularios.
 - [ ] `CA-UX-PREREQ`: vivienda y tipo se validan en backend y frontend.
 - [ ] `CA-UX-LOADING` / `CA-UX-FEEDBACK` / `CA-UX-FORMS`: spinner, botones deshabilitados, toasts y errores junto al campo; un Guardar y un Cancelar.
-- [ ] `CA-DATA-MIGRATIONS`: migración y test `migrate_063_test.go` verdes.
+- [ ] `CA-DATA-MIGRATIONS`: migración y test `migrate_069_test.go` verdes.
 - [ ] `CA-DATA-SQLITE`: FKs, CHECK e índices; sin ORM.
 - [ ] `CA-SEC-NO-PII` / `CA-SEC-SYNTHETIC`: sin secretos ni PII; ejemplos `demo-*`, `Casa Demo`, `192.0.2.10`, `02:00:00:00:00:01`.
 - [ ] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `check:ui`, `check:i18n`, `check:numbers` pasan.
@@ -599,7 +616,7 @@ No tocar `internal/mcp/**`, `internal/api/routes.go`, `internal/api/handlers.go`
 
 | Fase | Descripción | Estimación | Dependencias |
 |---|---|---|---|
-| 1 | Migración `0063` + seeds + test de migración | 0.5 día | Ninguna |
+| 1 | Migración `0069` + seeds + test de migración | 0.5 día | Ninguna |
 | 2 | Módulo `home.device`: model/storage/service/handlers + tests + registro | 1.5 días | Fase 1 |
 | 3 | Frontend: types/api + tab + formulario + detalle + modal de tipo | 2 días | Fase 2 |
 | 4 | i18n, darkmode, `BACK_ROUTES`, guardrails y prueba manual | 0.5 día | Fase 3 |
@@ -652,3 +669,4 @@ No tocar `internal/mcp/**`, `internal/api/routes.go`, `internal/api/handlers.go`
 | Fecha | Autor | Descripción |
 |---|---|---|
 | 2026-11-27 | opencode | Creación inicial de la especificación (draft): registro de dispositivos, catálogo abierto, atributos/capabilities y diseño de la etapa 2 de módulos. Issue GitHub #168. |
+| 2026-11-29 | opencode | Implementación completa de la etapa 1: migración `0069_home_devices` (renumerada por conflictos con `main`), módulo `home.device` con CRUD y catálogo, tab de vivienda, formulario, detalle, modal de tipo, capabilities con `Toggle`, i18n es/en y tests. Se ajustó la spec a `UI-CREATE-MENU` y se actualizaron los números de migración y de tools MCP. |

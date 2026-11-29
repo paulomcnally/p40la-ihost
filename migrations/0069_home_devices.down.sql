@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS home_device_capabilities;
+DROP TABLE IF EXISTS home_device_attributes;
+DROP INDEX IF EXISTS ux_home_devices_mac;
+DROP INDEX IF EXISTS ux_home_devices_serial;
+DROP INDEX IF EXISTS ux_home_devices_name;
+DROP INDEX IF EXISTS idx_home_devices_type;
+DROP INDEX IF EXISTS idx_home_devices_home_status;
+DROP TABLE IF EXISTS home_devices;
+DROP TABLE IF EXISTS home_device_types;
