@@ -4,6 +4,7 @@ import { useI18nStore } from '../../stores/i18nStore'
 import { useToast } from '../../components/Toast'
 import { Icon } from '../../components/Icons'
 import DeleteModal from '../../components/DeleteModal'
+import { createImageCrop } from '../../utils/mediaCrop'
 import type {
   HomeWorkRequestAttachment,
   HomeWorkRequestMediaType,
@@ -45,7 +46,8 @@ export default function HomeWorkRequestAttachmentField({ homeId, workRequestId, 
     }
     setUploading(true)
     try {
-      await api.homeWorkRequest.uploadAttachment(homeId, workRequestId, file, mediaType)
+      const crop = mediaType === 'image' ? await createImageCrop(file) : null
+      await api.homeWorkRequest.uploadAttachment(homeId, workRequestId, file, mediaType, crop)
       showToast(t('homeWorkRequest.attachment_added_ok'), 'success')
       onChange()
     } catch (err) {

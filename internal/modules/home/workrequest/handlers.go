@@ -32,6 +32,7 @@ func (h *handlers) register(mux *http.ServeMux, auth func(http.Handler) http.Han
 	mux.Handle("POST /api/homes/{id}/workrequests/{work_request_id}/attachments/evidence", auth(http.HandlerFunc(h.uploadEvidence)))
 	mux.Handle("POST /api/homes/{id}/workrequests/{work_request_id}/upload-link", auth(http.HandlerFunc(h.uploadLink)))
 	mux.Handle("GET /api/homes/{id}/workrequests/{work_request_id}/attachments/{attachment_id}", auth(http.HandlerFunc(h.downloadAttachment)))
+	mux.Handle("GET /api/homes/{id}/workrequests/{work_request_id}/attachments/{attachment_id}/preview", auth(http.HandlerFunc(h.previewAttachment)))
 	mux.Handle("DELETE /api/homes/{id}/workrequests/{work_request_id}/attachments/{attachment_id}", auth(http.HandlerFunc(h.deleteAttachment)))
 
 	// Endpoint público de carga: se autentica con el token firmado del header,
@@ -45,9 +46,29 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
 		return
 	}
+	query := r.URL.Query()
 	filter := Filter{
-		Status:   r.URL.Query().Get("status"),
-		Category: r.URL.Query().Get("category"),
+		Status:   query.Get("status"),
+		Category: query.Get("category"),
+	}
+	if raw := strings.TrimSpace(query.Get("converted")); raw != "" {
+		converted, parseErr := strconv.ParseBool(raw)
+		if parseErr != nil {
+			respondError(w, http.StatusBadRequest, "invalid_filter", "El filtro converted no es válido")
+			return
+		}
+		if filter.Status != "" {
+			respondError(w, http.StatusBadRequest, "invalid_filter", "Los filtros status y converted son mutuamente excluyentes")
+			return
+		}
+		filter.Converted = &converted
+	}
+	if raw := strings.TrimSpace(query.Get("include")); raw != "" {
+		if raw != "attachments" {
+			respondError(w, http.StatusBadRequest, "invalid_include", "El valor de include no es válido")
+			return
+		}
+		filter.IncludeAttachments = true
 	}
 	result, err := h.service.List(r.Context(), homeID, filter)
 	if err != nil {
@@ -164,7 +185,7 @@ func (h *handlers) uploadAttachment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, MaxAttachmentBytes+2*1024*1024)
+	r.Body = http.MaxBytesReader(w, r.Body, MaxAttachmentBytes+MaxCropBytes+2*1024*1024)
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		var tooLarge *http.MaxBytesError
@@ -177,8 +198,29 @@ func (h *handlers) uploadAttachment(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
+	mediaType := strings.TrimSpace(r.FormValue("media_type"))
+	var crop io.Reader
+	if mediaType != MediaVideo {
+		cropFile, _, cropErr := r.FormFile("crop")
+		switch {
+		case cropErr == nil:
+			defer cropFile.Close()
+			crop = cropFile
+		case errors.Is(cropErr, http.ErrMissingFile):
+			crop = nil
+		default:
+			var tooLarge *http.MaxBytesError
+			if errors.As(cropErr, &tooLarge) {
+				respondError(w, http.StatusRequestEntityTooLarge, "request_too_large", "El archivo supera el máximo permitido")
+				return
+			}
+			// Un crop ilegible no bloquea la evidencia (ADR-006).
+			crop = nil
+		}
+	}
+
 	attachment, err := h.service.AddAttachment(
-		r.Context(), homeID, id, strings.TrimSpace(r.FormValue("media_type")), header.Filename, file)
+		r.Context(), homeID, id, mediaType, header.Filename, file, crop)
 	if err != nil {
 		respondModuleError(w, err)
 		return
@@ -385,6 +427,31 @@ func (h *handlers) downloadAttachment(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", attachment.MimeType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", disposition+`; filename="`+strings.ReplaceAll(attachment.FileName, `"`, "")+`"`)
+	http.ServeFile(w, r, path)
+}
+
+func (h *handlers) previewAttachment(w http.ResponseWriter, r *http.Request) {
+	homeID, id, ok := h.ids(w, r)
+	if !ok {
+		return
+	}
+	attachmentID, err := pathID(r, "attachment_id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	attachment, path, isCrop, err := h.service.PreviewPath(r.Context(), homeID, id, attachmentID)
+	if err != nil {
+		respondModuleError(w, err)
+		return
+	}
+	contentType := attachment.MimeType
+	if isCrop {
+		contentType = "image/jpeg"
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	http.ServeFile(w, r, path)
 }
 

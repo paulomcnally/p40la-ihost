@@ -55,6 +55,18 @@ var MediaTypes = []string{MediaImage, MediaVideo}
 const (
 	MaxAttachmentsPerRequest = 10
 	MaxAttachmentBytes       = 25 << 20 // 25 MB
+	// MaxCropBytes es el máximo del derivado 3:2 que genera el navegador.
+	MaxCropBytes = 2 << 20 // 2 MB
+	// Dimensiones y aspecto aceptados para el derivado (ADR-001, ADR-003).
+	CropWidth           = 960
+	CropHeight          = 640
+	MinCropWidth        = 480
+	MaxCropWidth        = 1920
+	MinCropHeight       = 320
+	MaxCropHeight       = 1280
+	CropAspect          = 1.5
+	CropAspectTolerance = 0.02
+	CropJPEGQuality     = 78
 
 	// UploadLinkPath es el path público del endpoint multipart.
 	UploadLinkPath = "/api/work-request-uploads"
@@ -228,18 +240,23 @@ type StatusInput struct {
 	Status string `json:"status"`
 }
 
-// Filter restringe el listado por estado y categoría. Limit es interno.
+// Filter restringe el listado por estado, conversión y categoría. Limit es
+// interno. Converted y Status son mutuamente excluyentes.
 type Filter struct {
-	Status   string
-	Category string
-	Limit    int
+	Status             string
+	Converted          *bool
+	Category           string
+	IncludeAttachments bool
+	Limit              int
 }
 
 // List es la respuesta del listado por vivienda.
 type List struct {
-	Items        []WorkRequest `json:"items"`
-	PendingCount int           `json:"pending_count"`
-	Truncated    bool          `json:"truncated"`
+	Items          []WorkRequest `json:"items"`
+	PendingCount   int           `json:"pending_count"`
+	OpenCount      int           `json:"open_count"`
+	ConvertedCount int           `json:"converted_count"`
+	Truncated      bool          `json:"truncated"`
 }
 
 // ConvertResult es la respuesta de la conversión.
