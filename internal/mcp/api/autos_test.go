@@ -81,11 +81,24 @@ func TestClientAutosCalls(t *testing.T) {
 		}
 		writeJSON(w, Inspection{ID: 11, AutoID: 1, InspectionYear: 2026, Result: "approved"})
 	})
+	mux.HandleFunc("POST /api/autos/1/inspections/ignored", func(w http.ResponseWriter, r *http.Request) {
+		if !check(w, r) {
+			return
+		}
+		var req InspectionIgnoreRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatalf("decodificar request ignorado: %v", err)
+		}
+		if req.InspectionYear != 2024 || req.Reason != "demo: sin comprobante" {
+			t.Fatalf("request ignorado inesperado: %+v", req)
+		}
+		writeJSON(w, Inspection{ID: 12, AutoID: 1, InspectionYear: 2024, Result: "ignored", Notes: req.Reason})
+	})
 	mux.HandleFunc("GET /api/autos/1/inspections", func(w http.ResponseWriter, r *http.Request) {
 		if !check(w, r) {
 			return
 		}
-		writeJSON(w, InspectionList{Schedule: InspectionSchedule{NextDueYear: 2028}})
+		writeJSON(w, InspectionList{Schedule: InspectionSchedule{NextDueYear: 2028, IgnoredYears: []int64{2024}}})
 	})
 	mux.HandleFunc("GET /api/autos/1/services", func(w http.ResponseWriter, r *http.Request) {
 		if !check(w, r) {
@@ -133,7 +146,11 @@ func TestClientAutosCalls(t *testing.T) {
 	if inspection, err := client.CreateInspection(ctx, 1, InspectionRequest{InspectionYear: 2026, Result: "approved"}); err != nil || inspection.ID != 11 {
 		t.Fatalf("create inspection: %v", err)
 	}
-	if list, err := client.ListInspections(ctx, 1); err != nil || list.Schedule.NextDueYear != 2028 {
+	if inspection, err := client.IgnoreInspection(ctx, 1, InspectionIgnoreRequest{InspectionYear: 2024, Reason: "demo: sin comprobante"}); err != nil || inspection.ID != 12 || inspection.Result != "ignored" {
+		t.Fatalf("ignore inspection: %v", err)
+	}
+	if list, err := client.ListInspections(ctx, 1); err != nil || list.Schedule.NextDueYear != 2028 ||
+		len(list.Schedule.IgnoredYears) != 1 || list.Schedule.IgnoredYears[0] != 2024 {
 		t.Fatalf("list inspections: %v", err)
 	}
 	if insurances, err := client.ListInsurances(ctx, 1); err != nil || len(insurances) != 1 {
@@ -148,7 +165,7 @@ func TestClientAutosCalls(t *testing.T) {
 			t.Fatalf("header de origen = %q, quiero %q", header, sourceMCP)
 		}
 	}
-	if len(sourceHeaders) != 6 {
-		t.Fatalf("peticiones de escritura con header = %d, quiero 6", len(sourceHeaders))
+	if len(sourceHeaders) != 7 {
+		t.Fatalf("peticiones de escritura con header = %d, quiero 7", len(sourceHeaders))
 	}
 }

@@ -5,9 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 )
+
+// ErrInspectionIgnoredConflict indica que ya existe un registro ignorado para
+// el mismo auto y año (índice único parcial de SPEC-169).
+var ErrInspectionIgnoredConflict = errors.New("ya existe un registro ignorado para ese año")
 
 // AutoInspectionStorage encapsula el acceso a auto_inspections (SPEC-124).
 type AutoInspectionStorage struct {
@@ -23,7 +28,7 @@ func NewAutoInspectionStorage(db *sql.DB) *AutoInspectionStorage {
 func (s *AutoInspectionStorage) ListByAuto(ctx context.Context, autoID int64) ([]models.AutoInspectionDetail, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT
-			i.id, i.auto_id, i.performed_at, i.inspection_year, i.institution_id,
+			i.id, i.auto_id, COALESCE(i.performed_at, ''), i.inspection_year, COALESCE(i.institution_id, 0),
 			i.result, i.notes, i.amount, i.currency_id, COALESCE(c.code, ''),
 			COALESCE(inst.name, ''), i.created_at, i.updated_at
 		FROM auto_inspections i
@@ -53,7 +58,7 @@ func (s *AutoInspectionStorage) ListByAuto(ctx context.Context, autoID int64) ([
 func (s *AutoInspectionStorage) GetByID(ctx context.Context, autoID, id int64) (*models.AutoInspectionDetail, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT
-			i.id, i.auto_id, i.performed_at, i.inspection_year, i.institution_id,
+			i.id, i.auto_id, COALESCE(i.performed_at, ''), i.inspection_year, COALESCE(i.institution_id, 0),
 			i.result, i.notes, i.amount, i.currency_id, COALESCE(c.code, ''),
 			COALESCE(inst.name, ''), i.created_at, i.updated_at
 		FROM auto_inspections i
@@ -104,6 +109,63 @@ func (s *AutoInspectionStorage) Create(
 	}
 	base := item.AutoInspection
 	return &base, nil
+}
+
+// CreateIgnored inserta un registro de año ignorado (SPEC-169). No tiene
+// fecha, institución, costo ni moneda.
+func (s *AutoInspectionStorage) CreateIgnored(
+	ctx context.Context,
+	autoID, inspectionYear int64,
+	reason string,
+) (*models.AutoInspection, error) {
+	res, err := s.db.ExecContext(ctx, `
+		INSERT INTO auto_inspections
+			(auto_id, performed_at, inspection_year, institution_id, result, notes, amount, currency_id)
+		VALUES (?, NULL, ?, NULL, ?, ?, 0, NULL)
+	`, autoID, inspectionYear, models.InspectionResultIgnored, reason)
+	if err != nil {
+		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
+			return nil, ErrInspectionIgnoredConflict
+		}
+		return nil, fmt.Errorf("crear inspección ignorada: %w", err)
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return nil, fmt.Errorf("obtener id de inspección ignorada: %w", err)
+	}
+	item, err := s.GetByID(ctx, autoID, id)
+	if err != nil {
+		return nil, err
+	}
+	if item == nil {
+		return nil, fmt.Errorf("inspección ignorada no encontrada después de crear")
+	}
+	base := item.AutoInspection
+	return &base, nil
+}
+
+// HasApprovedYear indica si el auto ya tiene una inspección aprobada en el año.
+func (s *AutoInspectionStorage) HasApprovedYear(ctx context.Context, autoID, inspectionYear int64) (bool, error) {
+	var count int64
+	if err := s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM auto_inspections
+		WHERE auto_id = ? AND inspection_year = ? AND result = ?
+	`, autoID, inspectionYear, models.InspectionResultApproved).Scan(&count); err != nil {
+		return false, fmt.Errorf("verificar año aprobado: %w", err)
+	}
+	return count > 0, nil
+}
+
+// IgnoredExists indica si ya hay un registro ignorado para el auto y año.
+func (s *AutoInspectionStorage) IgnoredExists(ctx context.Context, autoID, inspectionYear int64) (bool, error) {
+	var count int64
+	if err := s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM auto_inspections
+		WHERE auto_id = ? AND inspection_year = ? AND result = ?
+	`, autoID, inspectionYear, models.InspectionResultIgnored).Scan(&count); err != nil {
+		return false, fmt.Errorf("verificar año ignorado: %w", err)
+	}
+	return count > 0, nil
 }
 
 // Update actualiza una inspección y devuelve si existía.
@@ -189,6 +251,30 @@ func (s *AutoInspectionStorage) ApprovedYearsByAuto(ctx context.Context) (map[in
 		var autoID, year int64
 		if err := rows.Scan(&autoID, &year); err != nil {
 			return nil, fmt.Errorf("escanear año aprobado: %w", err)
+		}
+		years[autoID] = append(years[autoID], year)
+	}
+	return years, rows.Err()
+}
+
+// IgnoredYearsByAuto devuelve un mapa auto_id -> años ignorados.
+func (s *AutoInspectionStorage) IgnoredYearsByAuto(ctx context.Context) (map[int64][]int64, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT DISTINCT auto_id, inspection_year
+		FROM auto_inspections
+		WHERE result = 'ignored'
+		ORDER BY auto_id, inspection_year
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("listar años ignorados por auto: %w", err)
+	}
+	defer rows.Close()
+
+	years := make(map[int64][]int64)
+	for rows.Next() {
+		var autoID, year int64
+		if err := rows.Scan(&autoID, &year); err != nil {
+			return nil, fmt.Errorf("escanear año ignorado: %w", err)
 		}
 		years[autoID] = append(years[autoID], year)
 	}

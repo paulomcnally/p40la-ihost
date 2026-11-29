@@ -467,7 +467,8 @@
       "tests": [
         "internal/mcp/tools/autos/tools_test.go",
         "internal/mcp/tools/autos/protocol_test.go",
-        "internal/mcp/tools/all/contract_test.go"
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
       ]
     },
     {
@@ -2281,7 +2282,8 @@
         "internal/mcp/tools/autos/tools_test.go",
         "internal/mcp/tools/autos/protocol_test.go",
         "internal/mcp/tools/all/contract_test.go",
-        "internal/api/auto_records_test.go"
+        "internal/api/auto_records_test.go",
+        "internal/api/mcp_backend_contract_test.go"
       ]
     },
     {
@@ -2318,7 +2320,8 @@
         "internal/mcp/tools/autos/tools_test.go",
         "internal/mcp/tools/autos/protocol_test.go",
         "internal/mcp/tools/all/contract_test.go",
-        "internal/api/auto_records_test.go"
+        "internal/api/auto_records_test.go",
+        "internal/api/mcp_backend_contract_test.go"
       ]
     },
     {
@@ -2355,6 +2358,43 @@
         "internal/mcp/tools/autos/tools_test.go",
         "internal/mcp/tools/autos/protocol_test.go",
         "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_records_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "auto_inspections_ignore",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/inspection.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_inspection_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_inspection.go",
+        "internal/services/auto_records.go",
+        "internal/services/inspection_schedule.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_inspection.go",
+        "internal/models/auto_inspection.go",
+        "migrations/0068_auto_inspection_ignored.up.sql",
+        "migrations/0068_auto_inspection_ignored.down.sql"
+      ],
+      "endpoints": [
+        "POST /api/autos/{id}/inspections/ignored",
+        "GET /api/autos/{id}/inspections"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
         "internal/api/auto_records_test.go"
       ]
     }

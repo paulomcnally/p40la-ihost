@@ -51,6 +51,48 @@
       }
     },
     {
+      "name": "auto_inspections_ignore",
+      "description": "Marca un año de inspección como atendido/ignorado, sin fecha, centro, costo ni moneda; el año deja de figurar como pendiente y el cronograma se recalcula. Requiere auto_id e inspection_year; reason es opcional. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "inspection_year": {
+            "description": "Año del ciclo a ignorar (obligatorio)",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Motivo por el que se ignora el año (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "inspection_year"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "auto_inspections_list",
       "description": "Lista las inspecciones mecánicas de un auto con su cronograma, resultado, institución, costo y moneda. Solo lectura.",
       "input_schema": {

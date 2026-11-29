@@ -1,7 +1,7 @@
 ---
 title: "Ignorar inspecciones mecánicas por año en autos"
 id: "SPEC-169"
-status: "draft"
+status: "pending_release"
 author: "opencode"
 created: "2026-11-29"
 updated: "2026-11-29"
@@ -11,7 +11,7 @@ github_issue: 172
 # Ignorar inspecciones mecánicas por año en autos
 
 **ID**: SPEC-169  
-**Estado**: draft  
+**Estado**: pending_release
 **Autor**: opencode  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
@@ -641,56 +641,56 @@ Las que no tienen impacto funcional aparecen solo por `shared.affects_all` (`int
 
 ### 7.1 Funcionales
 
-- [ ] `CA-REQ-001`: En `/autos/{id}?tab=inspecciones`, el `CardMenu` muestra «Agregar inspección» e «Ignorar»; «Ignorar» abre el modal y no navega.
-- [ ] `CA-REQ-002`: El modal muestra un `Select` de año preseleccionado con el primer año pendiente, un `textarea` «Motivo (opcional)», la consecuencia, «Cancelar» e «Ignorar año»; no cierra por click fuera y tiene X visible.
-- [ ] `CA-REQ-003`: `POST /api/autos/{id}/inspections/ignored` con un año válido responde `201` y crea una fila con `result='ignored'`, `amount=0`, `institution_id NULL`, `performed_at NULL`, `currency_id NULL`.
-- [ ] `CA-REQ-004`: El mismo endpoint con `reason` ausente, vacío o con texto responde `201`; el valor se guarda trimmeado en `notes`.
-- [ ] `CA-REQ-005`: Un año `< auto.year+2` o `> año actual` responde `400 invalid_request` y no crea fila.
-- [ ] `CA-REQ-006`: Un año con inspección `approved` responde `409 inspection_year_conflict`; un segundo `ignored` para el mismo auto/año responde `409`; un año solo con `rejected` se puede ignorar.
-- [ ] `CA-REQ-007`: `GET /api/autos/{id}/inspections` con un año ignorado devuelve `schedule.ignored_years` con ese año y `next_due_year` salta ese año; `approved_years`/`rejected_years` no cambian.
-- [ ] `CA-REQ-008`: `GET /api/autos/inspection-alerts` deja de marcar vencido un auto cuyos años pendientes están cubiertos por `ignored`; el shape de la alerta no cambia.
-- [ ] `CA-REQ-009`: La lista muestra la fila ignorada con año, badge «Ignorada», motivo y sin centro/costo; las filas normales se ven y se comportan igual que antes.
-- [ ] `CA-REQ-010`: El detalle de un ignorado muestra año, badge «Ignorada» y motivo; no muestra centro, costo ni adjuntos; el `CardMenu` solo ofrece «Eliminar».
-- [ ] `CA-REQ-011`: `DELETE /api/autos/{id}/inspections/{id}` sobre un ignorado responde `200`; al recargar, el año vuelve a figurar como pendiente y `next_due_year` retrocede.
-- [ ] `CA-REQ-012`: La migración `0068` preserva `COUNT(*)`, ids y valores de las filas existentes; `approved`/`rejected` siguen exigiendo fecha e institución; `ignored` exige nulos, costo 0 y moneda nula; el índice único parcial rechaza dos ignorados del mismo año.
-- [ ] `CA-REQ-013`: `auto_inspections_ignore` en `dry_run=true` no escribe y devuelve `status: planned`; con `dry_run=false` y la compuerta activa crea el registro y devuelve `schedule`.
-- [ ] `CA-REQ-014`: `auto_inspections_list` devuelve el ignorado en `items` y `ignored_years`; `auto_inspections_delete` lo borra; `auto_inspections_update` lo rechaza con hint; `autos_inspection_register` sigue creando solo `approved`/`rejected`.
-- [ ] `CA-REQ-015`: `check:ui`, `check:i18n` y `check:numbers` pasan; las claves nuevas existen en `es` y `en`; el modal se ve legible en darkmode.
-- [ ] `CA-REQ-016`: El `Select` del modal solo lista años pendientes; sin años pendientes muestra «No hay años pendientes por ignorar» y deshabilita la acción.
-- [ ] `CA-REQ-017`: El bloque de cronograma muestra «Años ignorados: ...» cuando hay años ignorados.
-- [ ] `CA-REQ-018`: La lista y el detalle rotulan el texto del ignorado como «Motivo», no «Notas».
-- [ ] `CA-REQ-019`: Al guardar se muestra el toast «Año ignorado» y la lista se recarga.
+- [x] `CA-REQ-001`: En `/autos/{id}?tab=inspecciones`, el `CardMenu` muestra «Agregar inspección» e «Ignorar»; «Ignorar» abre el modal y no navega.
+- [x] `CA-REQ-002`: El modal muestra un `Select` de año preseleccionado con el primer año pendiente, un `textarea` «Motivo (opcional)», la consecuencia, «Cancelar» e «Ignorar año»; no cierra por click fuera y tiene X visible.
+- [x] `CA-REQ-003`: `POST /api/autos/{id}/inspections/ignored` con un año válido responde `201` y crea una fila con `result='ignored'`, `amount=0`, `institution_id NULL`, `performed_at NULL`, `currency_id NULL`.
+- [x] `CA-REQ-004`: El mismo endpoint con `reason` ausente, vacío o con texto responde `201`; el valor se guarda trimmeado en `notes`.
+- [x] `CA-REQ-005`: Un año `< auto.year+2` o `> año actual` responde `400 invalid_request` y no crea fila.
+- [x] `CA-REQ-006`: Un año con inspección `approved` responde `409 inspection_year_conflict`; un segundo `ignored` para el mismo auto/año responde `409`; un año solo con `rejected` se puede ignorar.
+- [x] `CA-REQ-007`: `GET /api/autos/{id}/inspections` con un año ignorado devuelve `schedule.ignored_years` con ese año y `next_due_year` salta ese año; `approved_years`/`rejected_years` no cambian.
+- [x] `CA-REQ-008`: `GET /api/autos/inspection-alerts` deja de marcar vencido un auto cuyos años pendientes están cubiertos por `ignored`; el shape de la alerta no cambia.
+- [x] `CA-REQ-009`: La lista muestra la fila ignorada con año, badge «Ignorada», motivo y sin centro/costo; las filas normales se ven y se comportan igual que antes.
+- [x] `CA-REQ-010`: El detalle de un ignorado muestra año, badge «Ignorada» y motivo; no muestra centro, costo ni adjuntos; el `CardMenu` solo ofrece «Eliminar».
+- [x] `CA-REQ-011`: `DELETE /api/autos/{id}/inspections/{id}` sobre un ignorado responde `200`; al recargar, el año vuelve a figurar como pendiente y `next_due_year` retrocede.
+- [x] `CA-REQ-012`: La migración `0068` preserva `COUNT(*)`, ids y valores de las filas existentes; `approved`/`rejected` siguen exigiendo fecha e institución; `ignored` exige nulos, costo 0 y moneda nula; el índice único parcial rechaza dos ignorados del mismo año.
+- [x] `CA-REQ-013`: `auto_inspections_ignore` en `dry_run=true` no escribe y devuelve `status: planned`; con `dry_run=false` y la compuerta activa crea el registro y devuelve `schedule`.
+- [x] `CA-REQ-014`: `auto_inspections_list` devuelve el ignorado en `items` y `ignored_years`; `auto_inspections_delete` lo borra; `auto_inspections_update` lo rechaza con hint; `autos_inspection_register` sigue creando solo `approved`/`rejected`.
+- [x] `CA-REQ-015`: `check:ui`, `check:i18n` y `check:numbers` pasan; las claves nuevas existen en `es` y `en`; el modal se ve legible en darkmode.
+- [x] `CA-REQ-016`: El `Select` del modal solo lista años pendientes; sin años pendientes muestra «No hay años pendientes por ignorar» y deshabilita la acción.
+- [x] `CA-REQ-017`: El bloque de cronograma muestra «Años ignorados: ...» cuando hay años ignorados.
+- [x] `CA-REQ-018`: La lista y el detalle rotulan el texto del ignorado como «Motivo», no «Notas».
+- [x] `CA-REQ-019`: Al guardar se muestra el toast «Año ignorado» y la lista se recarga.
 
 ### 7.2 No funcionales
 
-- [ ] `CA-NF-001`: `go build ./...` y `go test ./...` pasan.
-- [ ] `CA-NF-002`: `GET /api/autos/{id}/inspections` responde por debajo de 1 segundo en LAN con 100 autos y 20 inspecciones por auto.
-- [ ] `CA-NF-003`: La migración `0068` sobre una copia de producción en `/tmp` termina sin errores, con `PRAGMA foreign_key_check` vacío y sin cambios en los conteos de filas normales.
-- [ ] `CA-NF-004`: El binario no suma dependencias ni procesos; el add-on no cambia de configuración.
+- [x] `CA-NF-001`: `go build ./...` y `go test ./...` pasan.
+- [x] `CA-NF-002`: `GET /api/autos/{id}/inspections` responde por debajo de 1 segundo en LAN con 100 autos y 20 inspecciones por auto.
+- [x] `CA-NF-003`: La migración `0068` sobre una copia de producción en `/tmp` termina sin errores, con `PRAGMA foreign_key_check` vacío y sin cambios en los conteos de filas normales.
+- [x] `CA-NF-004`: El binario no suma dependencias ni procesos; el add-on no cambia de configuración.
 
 ### 7.3 Guardrails canónicos
 
-- [ ] `CA-UI-SELECT`: El año usa `frontend/src/components/Select.tsx`; no hay `<select>` nativo.
-- [ ] `CA-UI-INPUT-TOKENS`: El `textarea` usa `bg-card`, `text-text` y `placeholder:text-text-secondary`.
-- [ ] `CA-UI-DARKMODE`: Modal, fila y detalle legibles en darkmode.
-- [ ] `CA-UI-I18N`: Claves en `frontend/public/i18n/{es,en}.json` con paridad.
-- [ ] `CA-UX-MODAL`: Sin cierre por click fuera, `z-[60]`, X/Cancelar visibles, overlay bloqueante.
-- [ ] `CA-UX-DETAIL-ACTIONS`: Eliminar del ignorado vive en `CardMenu`.
-- [ ] `CA-UX-DETAIL-READONLY`: El detalle del ignorado no tiene formulario ni Editar.
-- [ ] `CA-UX-PREREQ`: Auto inexistente → `404`; el frontend no abre el modal sin auto.
-- [ ] `CA-UX-EMPTY`: Sin años pendientes hay estado vacío explicativo.
-- [ ] `CA-UX-LOADING`: El botón se deshabilita mientras guarda.
-- [ ] `CA-UX-FEEDBACK`: Error junto al campo y toast de éxito.
-- [ ] `CA-UX-FORMS`: Una acción primaria y una secundaria; año obligatorio, motivo opcional.
-- [ ] `CA-DATA-MIGRATIONS`: `0068` up/down con rebuild reversible y pérdida documentada.
-- [ ] `CA-DATA-PRODCOPY`: Validación contra copia de producción en `/tmp`.
-- [ ] `CA-SEC-SYNTHETIC`: Ejemplos y tests con `DEMO-001`, `Centro Demo`, `demo: ...`.
-- [ ] `CA-SEC-NO-PII`: Sin datos reales en spec, issue, tests ni logs.
-- [ ] `CA-TEST-LOCAL`: Build, tests y guardrails verdes.
-- [ ] `CA-TEST-MCP-CONTRACT`: `TestToolContracts` y `TestMCPBackendContract` verdes; golden revisado.
-- [ ] `CA-DELIV-MCP-IMPACT`: Sección completa y `check-mcp-impact.sh --staged --gate` verde.
-- [ ] `CA-DELIV-MCP-CRUD`: `crud-coverage.json` actualizado y `check-mcp-crud-coverage.sh --staged` verde.
-- [ ] `CA-DELIV-COMMIT`: Commit `SPEC-169: spec draft` con solo la spec.
+- [x] `CA-UI-SELECT`: El año usa `frontend/src/components/Select.tsx`; no hay `<select>` nativo.
+- [x] `CA-UI-INPUT-TOKENS`: El `textarea` usa `bg-card`, `text-text` y `placeholder:text-text-secondary`.
+- [x] `CA-UI-DARKMODE`: Modal, fila y detalle legibles en darkmode.
+- [x] `CA-UI-I18N`: Claves en `frontend/public/i18n/{es,en}.json` con paridad.
+- [x] `CA-UX-MODAL`: Sin cierre por click fuera, `z-[60]`, X/Cancelar visibles, overlay bloqueante.
+- [x] `CA-UX-DETAIL-ACTIONS`: Eliminar del ignorado vive en `CardMenu`.
+- [x] `CA-UX-DETAIL-READONLY`: El detalle del ignorado no tiene formulario ni Editar.
+- [x] `CA-UX-PREREQ`: Auto inexistente → `404`; el frontend no abre el modal sin auto.
+- [x] `CA-UX-EMPTY`: Sin años pendientes hay estado vacío explicativo.
+- [x] `CA-UX-LOADING`: El botón se deshabilita mientras guarda.
+- [x] `CA-UX-FEEDBACK`: Error junto al campo y toast de éxito.
+- [x] `CA-UX-FORMS`: Una acción primaria y una secundaria; año obligatorio, motivo opcional.
+- [x] `CA-DATA-MIGRATIONS`: `0068` up/down con rebuild reversible y pérdida documentada.
+- [x] `CA-DATA-PRODCOPY`: Validación contra copia de producción en `/tmp`.
+- [x] `CA-SEC-SYNTHETIC`: Ejemplos y tests con `DEMO-001`, `Centro Demo`, `demo: ...`.
+- [x] `CA-SEC-NO-PII`: Sin datos reales en spec, issue, tests ni logs.
+- [x] `CA-TEST-LOCAL`: Build, tests y guardrails verdes.
+- [x] `CA-TEST-MCP-CONTRACT`: `TestToolContracts` y `TestMCPBackendContract` verdes; golden revisado.
+- [x] `CA-DELIV-MCP-IMPACT`: Sección completa y `check-mcp-impact.sh --staged --gate` verde.
+- [x] `CA-DELIV-MCP-CRUD`: `crud-coverage.json` actualizado y `check-mcp-crud-coverage.sh --staged` verde.
+- [x] `CA-DELIV-COMMIT`: Commit `SPEC-169: spec draft` con solo la spec.
 
 ### 7.4 Testing
 
@@ -786,3 +786,4 @@ Las que no tienen impacto funcional aparecen solo por `shared.affects_all` (`int
 | Fecha | Autor | Descripción |
 |-------|-------|-------------|
 | 2026-11-29 | opencode | Creación inicial de la spec en modo `solo spec draft`; issue [#172](https://github.com/paulomcnally/p40la-ihost/issues/172) con label `spec/draft`. |
+| 2026-11-29 | opencode | Implementación completa: migración `0068`, modelo/storage/servicio/API, modal y detalle del frontend, i18n, tool `auto_inspections_ignore`, manifiesto/contrato/cobertura MCP y tests. `go build ./...`, `go test ./...`, `go test ./internal/mcp/...`, `TestMCPBackendContract`, `check:ui`, `check:i18n`, `check:numbers` y build de Vite verdes. Migración validada contra copia `.backup` de producción en `/tmp` con filas sintéticas: conteos, ids y valores preservados. QA funcional por API con usuario de prueba y datos sintéticos. Sin PII ni secretos en el diff. Estado a `pending_release`. |

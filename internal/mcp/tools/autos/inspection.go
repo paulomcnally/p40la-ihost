@@ -21,6 +21,63 @@ type InspectionInput struct {
 	DryRun         *bool    `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
 }
 
+// InspectionIgnoreInput es la entrada de auto_inspections_ignore.
+type InspectionIgnoreInput struct {
+	AutoID         int64   `json:"auto_id" jsonschema:"ID del auto (obligatorio)"`
+	InspectionYear int64   `json:"inspection_year" jsonschema:"Año del ciclo a ignorar (obligatorio)"`
+	Reason         *string `json:"reason,omitempty" jsonschema:"Motivo por el que se ignora el año (opcional)"`
+	DryRun         *bool   `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
+}
+
+func (t *Toolset) inspectionIgnore(ctx context.Context, _ *mcp.CallToolRequest, input InspectionIgnoreInput) (*mcp.CallToolResult, any, error) {
+	if input.AutoID <= 0 {
+		return toolError("invalid_request", "auto_id debe ser mayor que cero", "")
+	}
+	if input.InspectionYear <= 0 {
+		return toolError("invalid_request", "inspection_year es obligatorio", "")
+	}
+
+	req := api.InspectionIgnoreRequest{
+		InspectionYear: input.InspectionYear,
+		Reason:         strings.TrimSpace(stringValue(input.Reason, "")),
+	}
+
+	dryRun, disabled, output := t.writeMode(input.DryRun)
+	if disabled != nil {
+		return disabled, output, nil
+	}
+
+	if dryRun {
+		if _, err := t.client.GetAuto(ctx, input.AutoID); err != nil {
+			return apiError(err)
+		}
+		return jsonResult(WriteOutput{
+			Status:  "planned",
+			DryRun:  true,
+			Planned: req,
+		})
+	}
+
+	inspection, err := t.client.IgnoreInspection(ctx, input.AutoID, req)
+	if err != nil {
+		return apiError(err)
+	}
+
+	outputFull := WriteOutput{
+		Status:     "created",
+		DryRun:     false,
+		Inspection: inspection,
+	}
+	if list, err := t.client.ListInspections(ctx, input.AutoID); err == nil && list != nil {
+		schedule := list.Schedule
+		outputFull.Schedule = &schedule
+	} else if err != nil {
+		outputFull.Warnings = append(outputFull.Warnings,
+			"el año se ignoró pero no se pudo recalcular el cronograma: "+err.Error())
+	}
+	return jsonResult(outputFull)
+}
+
 func (t *Toolset) inspectionRegister(ctx context.Context, _ *mcp.CallToolRequest, input InspectionInput) (*mcp.CallToolResult, any, error) {
 	performedAt, err := t.validateDate(input.PerformedAt, "inspección")
 	if err != nil {

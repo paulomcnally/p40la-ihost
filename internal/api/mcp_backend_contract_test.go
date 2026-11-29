@@ -47,6 +47,8 @@ func TestMCPBackendContract(t *testing.T) {
 		VALUES (1, 'Servicio Demo', 'Proveedor Demo', 1, 'monthly', 100, 1, 'internet', 'fixed', 1)`)
 	mustExec(`INSERT INTO institutions (name, category_id, scope)
 		VALUES ('Aseguradora Demo', (SELECT id FROM institution_categories WHERE key = 'insurance'), 'auto')`)
+	mustExec(`INSERT INTO institutions (name, category_id, scope)
+		VALUES ('Centro Demo', (SELECT id FROM institution_categories WHERE key = 'mechanical_inspection'), 'auto')`)
 	mustExec("INSERT INTO autos (year, model, brand, color, placa) VALUES (2024, 'Hilux Demo', 'Toyota Demo', 'white', 'DEMO-001')")
 	mustExec(`INSERT INTO services (scope, auto_id, name, institution, institution_id, currency_id, frequency, suggested_amount, active, icon_key, billing_type, is_recurring)
 		VALUES ('auto', 1, 'Seguro Demo', 'Aseguradora Demo', (SELECT id FROM institutions WHERE name = 'Aseguradora Demo'), 1, 'yearly', 300, 1, 'insurance', 'fixed', 1)`)
@@ -116,6 +118,14 @@ func TestMCPBackendContract(t *testing.T) {
 		storage.NewAutoStorage(database),
 		currencyStorage,
 	))
+	autoInspectionService := services.NewAutoInspectionService(
+		storage.NewAutoInspectionStorage(database),
+		storage.NewAutoStorage(database),
+		storage.NewInstitutionStorage(database),
+		currencyStorage,
+		services.NewAutoAttachmentService(storage.NewAutoAttachmentStorage(database), storage.NewAutoStorage(database), t.TempDir()),
+	)
+	autoInspectionHandlers := NewAutoInspectionHandlers(autoInspectionService)
 
 	handler := &Handler{
 		service:        serviceHandlers,
@@ -123,6 +133,7 @@ func TestMCPBackendContract(t *testing.T) {
 		home:           homeHandlers,
 		institution:    institutionHandlers,
 		autoService:    autoServiceHandlers,
+		autoInspection: autoInspectionHandlers,
 		autoRental:     autoRentalHandlers,
 		budget:         budgetHandlers,
 		webhooks:       &WebhookHandlers{},
@@ -995,5 +1006,35 @@ func TestMCPBackendContract(t *testing.T) {
 	})
 	if !errors.As(err, &apiErr) || apiErr.Code != "invalid_request" {
 		t.Fatalf("esperaba invalid_request por cuenta inexistente: %v", err)
+	}
+
+	// Inspecciones mecánicas (SPEC-169): listado y alta de un año ignorado.
+	emptyInspections, err := client.ListInspections(requestCtx, 1)
+	if err != nil {
+		t.Fatalf("ListInspections inicial: %v", err)
+	}
+	if len(emptyInspections.Items) != 0 || len(emptyInspections.Schedule.IgnoredYears) != 0 {
+		t.Fatalf("inspecciones iniciales inesperadas: %+v", emptyInspections)
+	}
+	ignoredInspection, err := client.IgnoreInspection(requestCtx, 1, mcpapi.InspectionIgnoreRequest{
+		InspectionYear: 2026,
+		Reason:         "demo: se realizó sin comprobante",
+	})
+	if err != nil {
+		t.Fatalf("IgnoreInspection: %v", err)
+	}
+	if ignoredInspection.Result != "ignored" || ignoredInspection.PerformedAt != "" ||
+		ignoredInspection.InstitutionID != 0 || ignoredInspection.Amount != 0 || ignoredInspection.Notes != "demo: se realizó sin comprobante" {
+		t.Fatalf("inspección ignorada inesperada: %+v", ignoredInspection)
+	}
+	inspections, err := client.ListInspections(requestCtx, 1)
+	if err != nil {
+		t.Fatalf("ListInspections posterior: %v", err)
+	}
+	if len(inspections.Items) != 1 || inspections.Items[0].Result != "ignored" {
+		t.Fatalf("items de inspección inesperados: %+v", inspections.Items)
+	}
+	if len(inspections.Schedule.IgnoredYears) != 1 || inspections.Schedule.IgnoredYears[0] != 2026 {
+		t.Fatalf("ignored_years inesperados: %+v", inspections.Schedule)
 	}
 }

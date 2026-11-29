@@ -26,6 +26,15 @@ func TestMigrate066AutoInspectionCost(t *testing.T) {
 		t.Fatal("amount negativo debería fallar")
 	}
 
+	// SPEC-169: 0068 reconstruye la tabla con un CHECK que referencia
+	// currency_id; para probar el down de 0066 hay que revertir 0068 primero.
+	down068, err := readMigrationFile(t, "0068_auto_inspection_ignored.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(string(down068)); err != nil {
+		t.Fatalf("aplicar 0068 down antes de 0066: %v", err)
+	}
 	down, err := readMigrationFile(t, "0066_auto_inspection_cost.down.sql")
 	if err != nil {
 		t.Fatal(err)

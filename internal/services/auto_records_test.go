@@ -632,3 +632,94 @@ func TestAutoInspectionServiceCronogramaYValidaciones(t *testing.T) {
 		t.Fatalf("eliminar inspección: %v", err)
 	}
 }
+
+func TestAutoInspectionServiceIgnore(t *testing.T) {
+	f := newAutoRecordsFixture(t)
+	ctx := context.Background()
+
+	ignored, err := f.inspection.Ignore(ctx, f.autoID, models.AutoInspectionIgnoreInput{
+		InspectionYear: 2022,
+		Reason:         "  demo: se realizó sin comprobante  ",
+	})
+	if err != nil {
+		t.Fatalf("ignorar año: %v", err)
+	}
+	if ignored.Result != models.InspectionResultIgnored || ignored.PerformedAt != "" ||
+		ignored.InstitutionID != 0 || ignored.Amount != 0 || ignored.CurrencyID != nil {
+		t.Fatalf("registro ignorado inesperado: %+v", ignored)
+	}
+	if ignored.Notes != "demo: se realizó sin comprobante" {
+		t.Fatalf("motivo sin trim: %q", ignored.Notes)
+	}
+
+	list, err := f.inspection.List(ctx, f.autoID)
+	if err != nil {
+		t.Fatalf("listar: %v", err)
+	}
+	if len(list.Schedule.IgnoredYears) != 1 || list.Schedule.IgnoredYears[0] != 2022 {
+		t.Fatalf("ignored_years inesperados: %+v", list.Schedule)
+	}
+	if list.Schedule.NextDueYear != 2023 {
+		t.Fatalf("next_due_year: esperado 2023, got %d", list.Schedule.NextDueYear)
+	}
+
+	if _, err := f.inspection.Update(ctx, f.autoID, ignored.ID, models.AutoInspectionInput{
+		PerformedAt: "2026-01-10", InspectionYear: 2022, InstitutionID: f.inspectionID, Result: models.InspectionResultApproved,
+	}); !errors.Is(err, ErrInspectionIgnoredReadOnly) {
+		t.Fatalf("editar ignorado: esperado ErrInspectionIgnoredReadOnly, got %v", err)
+	}
+
+	if _, err := f.inspection.Ignore(ctx, f.autoID, models.AutoInspectionIgnoreInput{InspectionYear: 2022}); !errors.Is(err, ErrInspectionIgnoredExists) {
+		t.Fatalf("duplicado: esperado ErrInspectionIgnoredExists, got %v", err)
+	}
+
+	f.createInspection(t, "2023-01-10", 2023, models.InspectionResultApproved)
+	if _, err := f.inspection.Ignore(ctx, f.autoID, models.AutoInspectionIgnoreInput{InspectionYear: 2023}); !errors.Is(err, ErrInspectionYearApproved) {
+		t.Fatalf("conflicto con aprobada: esperado ErrInspectionYearApproved, got %v", err)
+	}
+
+	f.createInspection(t, "2024-01-10", 2024, models.InspectionResultRejected)
+	if _, err := f.inspection.Ignore(ctx, f.autoID, models.AutoInspectionIgnoreInput{InspectionYear: 2024}); err != nil {
+		t.Fatalf("ignorar año rechazado: %v", err)
+	}
+
+	if _, err := f.inspection.Ignore(ctx, f.autoID, models.AutoInspectionIgnoreInput{InspectionYear: 2021}); err == nil {
+		t.Fatal("un año anterior al mínimo debe fallar")
+	}
+	if _, err := f.inspection.Ignore(ctx, f.autoID, models.AutoInspectionIgnoreInput{InspectionYear: 2027}); err == nil {
+		t.Fatal("un año futuro debe fallar")
+	}
+
+	if err := f.inspection.Delete(ctx, f.autoID, ignored.ID); err != nil {
+		t.Fatalf("eliminar ignorado: %v", err)
+	}
+	list, err = f.inspection.List(ctx, f.autoID)
+	if err != nil {
+		t.Fatalf("listar tras borrar: %v", err)
+	}
+	if len(list.Schedule.IgnoredYears) != 1 || list.Schedule.IgnoredYears[0] != 2024 {
+		t.Fatalf("ignored_years tras borrar: %+v", list.Schedule)
+	}
+}
+
+func TestAutoInspectionServiceIgnoreActualizaAlertas(t *testing.T) {
+	f := newAutoRecordsFixture(t)
+	ctx := context.Background()
+
+	for year := int64(2022); year <= 2026; year++ {
+		if _, err := f.inspection.Ignore(ctx, f.autoID, models.AutoInspectionIgnoreInput{InspectionYear: year}); err != nil {
+			t.Fatalf("ignorar %d: %v", year, err)
+		}
+	}
+
+	alerts, err := f.inspection.Alerts(ctx)
+	if err != nil {
+		t.Fatalf("alertas: %v", err)
+	}
+	if len(alerts) != 1 {
+		t.Fatalf("alertas inesperadas: %+v", alerts)
+	}
+	if alerts[0].NextDueYear != 2027 || alerts[0].Status == models.InspectionStatusOverdue {
+		t.Fatalf("alerta no se actualizó: %+v", alerts[0])
+	}
+}

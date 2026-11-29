@@ -37,8 +37,15 @@ type AutoInspectionInput struct {
 	CurrencyID     *int64  `json:"currency_id,omitempty"`
 }
 
+// AutoInspectionIgnoreInput es el payload de POST
+// /api/autos/{id}/inspections/ignored (SPEC-169).
+type AutoInspectionIgnoreInput struct {
+	InspectionYear int64  `json:"inspection_year"`
+	Reason         string `json:"reason"`
+}
+
 // InspectionSchedule es el cronograma calculado a partir del año del auto y de
-// las inspecciones aprobadas (SPEC-124). No se persiste.
+// las inspecciones aprobadas e ignoradas (SPEC-124, SPEC-169). No se persiste.
 type InspectionSchedule struct {
 	FirstDueYear  int64   `json:"first_due_year"`
 	NextDueYear   int64   `json:"next_due_year"`
@@ -47,6 +54,7 @@ type InspectionSchedule struct {
 	DaysUntilDue  int64   `json:"days_until_due"`
 	ApprovedYears []int64 `json:"approved_years"`
 	RejectedYears []int64 `json:"rejected_years"`
+	IgnoredYears  []int64 `json:"ignored_years"`
 }
 
 // AutoInspectionList es la respuesta de GET /api/autos/{id}/inspections.
@@ -67,6 +75,7 @@ type AutoInspectionAlert struct {
 const (
 	InspectionResultApproved = "approved"
 	InspectionResultRejected = "rejected"
+	InspectionResultIgnored  = "ignored"
 
 	InspectionStatusOverdue = "overdue"
 	InspectionStatusDueSoon = "due_soon"

@@ -74,6 +74,26 @@ func (h *AutoInspectionHandlers) CreateInspection(w http.ResponseWriter, r *http
 	respondJSON(w, http.StatusCreated, result)
 }
 
+// IgnoreInspection registra un año como inspección ignorada (SPEC-169).
+func (h *AutoInspectionHandlers) IgnoreInspection(w http.ResponseWriter, r *http.Request) {
+	autoID, err := parseAutoPathID(r)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	var input models.AutoInspectionIgnoreInput
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
+		return
+	}
+	result, err := h.service.Ignore(r.Context(), autoID, input)
+	if err != nil {
+		respondAutoRecordError(w, err)
+		return
+	}
+	respondJSON(w, http.StatusCreated, result)
+}
+
 // UpdateInspection actualiza una inspección mecánica.
 func (h *AutoInspectionHandlers) UpdateInspection(w http.ResponseWriter, r *http.Request) {
 	autoID, err := parseAutoPathID(r)

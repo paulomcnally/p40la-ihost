@@ -1256,7 +1256,22 @@
       "amount_invalid": "Cost cannot be negative.",
       "currency": "Currency",
       "currency_required": "Select a currency for the cost.",
-      "select_currency": "Select currency"
+      "select_currency": "Select currency",
+      "ignore": "Ignore",
+      "ignore_title": "Ignore inspection year",
+      "ignore_year": "Year to ignore",
+      "ignore_reason": "Reason (optional)",
+      "reason": "Reason",
+      "ignore_reason_placeholder": "E.g. it was done but the receipt was not kept",
+      "ignore_hint": "The year will be marked as handled/ignored; no cost or center is recorded and the next due date is recalculated.",
+      "ignore_confirm": "Ignore year",
+      "ignore_success": "Year ignored",
+      "ignore_empty": "There are no pending years to ignore.",
+      "ignored": "Ignored",
+      "ignored_years": "Ignored years",
+      "delete_ignored_title": "Delete ignored year",
+      "delete_ignored_subtitle": "Remove the ignored record for {year}? The year will become pending again.",
+      "ignore_conflict": "That year already has an approved inspection or an ignored record."
     },
     "attachments": {
       "title": "PDF receipts",
