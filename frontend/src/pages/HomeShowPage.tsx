@@ -82,37 +82,30 @@ export default function HomeShowPage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       <div className="relative bg-card rounded-ios shadow-ios overflow-hidden">
-        {home.photo_updated_at && (
-          <div className="aspect-[16/10] w-full sm:max-h-72 overflow-hidden">
-            <EntityPhoto
-              src={api.homes.photoUrl(home.id, home.photo_updated_at)}
-              icon="home"
-              alt={home.name}
-            />
+        <CardMenu
+          buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
+          options={[
+            { label: t('app.edit'), onClick: () => navigate(`/home/edit/${home.id}`) },
+          ]}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-bg sm:aspect-auto sm:min-h-[240px]">
+            <div className="absolute inset-0">
+              <EntityPhoto
+                src={home.photo_updated_at ? api.homes.photoUrl(home.id, home.photo_updated_at) : null}
+                icon="home"
+                alt={home.name}
+              />
+            </div>
           </div>
-        )}
-        <div className="relative p-4 sm:p-6">
-          <CardMenu
-            buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
-            options={[
-              { label: t('app.edit'), onClick: () => navigate(`/home/edit/${home.id}`) },
-            ]}
-          />
-          <div className="flex items-start gap-3">
-            {!home.photo_updated_at && (
-              <div className="w-12 h-12 rounded-ios bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <Icon name="home" className="w-6 h-6" />
+          <div className="min-w-0 p-4 sm:p-6 sm:pr-14">
+            <h2 className="text-xl font-bold truncate">{home.name}</h2>
+            {home.address && <p className="text-sm text-text-secondary mt-0.5">{home.address}</p>}
+            {status && (
+              <div className="mt-2">
+                <HomeStateBadge state={status.listing_status} />
               </div>
             )}
-            <div className="min-w-0 pr-10">
-              <h2 className="text-xl font-bold truncate">{home.name}</h2>
-              {home.address && <p className="text-sm text-text-secondary mt-0.5">{home.address}</p>}
-              {status && (
-                <div className="mt-2">
-                  <HomeStateBadge state={status.listing_status} />
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>

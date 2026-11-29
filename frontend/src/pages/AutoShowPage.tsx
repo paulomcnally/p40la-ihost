@@ -191,45 +191,38 @@ export default function AutoShowPage() {
   return (
     <div>
       <div className="relative bg-card rounded-ios shadow-ios overflow-hidden mb-6">
-        {auto.photo_updated_at && (
-          <div className="aspect-[16/10] w-full sm:max-h-72 overflow-hidden">
-            <EntityPhoto
-              src={api.autos.photoUrl(auto.id, auto.photo_updated_at)}
-              icon={auto.icon}
-              alt={`${auto.brand} ${auto.model}`}
-            />
+        <CardMenu
+          buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
+          options={[
+            { label: t('app.edit'), icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
+          ]}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-bg sm:aspect-auto sm:min-h-[260px]">
+            <div className="absolute inset-0">
+              <EntityPhoto
+                src={auto.photo_updated_at ? api.autos.photoUrl(auto.id, auto.photo_updated_at) : null}
+                icon={auto.icon}
+                alt={`${auto.brand} ${auto.model}`}
+              />
+            </div>
           </div>
-        )}
-        <div className="relative p-4 sm:p-6">
-          <CardMenu
-            buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
-            options={[
-              { label: t('app.edit'), icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
-            ]}
-          />
-          <div className="flex items-start gap-4 pr-8">
-            {!auto.photo_updated_at && (
-              <div className="w-14 h-14 rounded-ios bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                <Icon name={auto.icon} className="w-8 h-8" />
+          <div className="min-w-0 p-4 sm:p-6 sm:pr-14">
+            <h2 className="text-xl sm:text-2xl font-bold break-words">{auto.brand} {auto.model}</h2>
+            <p className="text-text-secondary mt-1 break-words">{autoSubtitle(t, auto)}</p>
+            {(auto.motor || auto.chasis || auto.vin) && (
+              <div className="mt-3 space-y-1 text-sm text-text-secondary">
+                {auto.motor && (
+                  <p className="break-words"><span className="font-medium">{t('autos.motor')}:</span> {auto.motor}</p>
+                )}
+                {auto.chasis && (
+                  <p className="break-words"><span className="font-medium">{t('autos.chasis')}:</span> {auto.chasis}</p>
+                )}
+                {auto.vin && (
+                  <p className="break-words"><span className="font-medium">{t('autos.vin')}:</span> {auto.vin}</p>
+                )}
               </div>
             )}
-            <div className="flex-1 min-w-0">
-              <h2 className="text-xl sm:text-2xl font-bold break-words">{auto.brand} {auto.model}</h2>
-              <p className="text-text-secondary mt-1 break-words">{autoSubtitle(t, auto)}</p>
-              {(auto.motor || auto.chasis || auto.vin) && (
-                <div className="mt-3 space-y-1 text-sm text-text-secondary">
-                  {auto.motor && (
-                    <p className="break-words"><span className="font-medium">{t('autos.motor')}:</span> {auto.motor}</p>
-                  )}
-                  {auto.chasis && (
-                    <p className="break-words"><span className="font-medium">{t('autos.chasis')}:</span> {auto.chasis}</p>
-                  )}
-                  {auto.vin && (
-                    <p className="break-words"><span className="font-medium">{t('autos.vin')}:</span> {auto.vin}</p>
-                  )}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>
