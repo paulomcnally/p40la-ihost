@@ -1,18 +1,20 @@
 ---
 title: "Ignorar inspecciones mecánicas por año en autos"
 id: "SPEC-169"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 172
+release: "2026-11-29: app v0.5.27 (workflow 46238035264), MCP mcp-v0.6.7 multi-arch (workflow 46238037232), merge 3e70a830, bump f0a2d3a5, issue #172 cerrado"
 ---
 
 # Ignorar inspecciones mecánicas por año en autos
 
 **ID**: SPEC-169  
-**Estado**: pending_release
+**Estado**: released  
 **Autor**: opencode  
+**Release**: 2026-11-29 — app `v0.5.27` (workflow `46238035264`); MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`); merge `3e70a830`; bump `f0a2d3a5`; issue #172 cerrado  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
 
@@ -89,10 +91,10 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 | `TEST-ROBOT` | Las preguntas de flujo usan 🤖. | `CA-TEST-ROBOT` |
 | `TEST-CHECKLIST` | Se completa la checklist pre-release. | `CA-TEST-CHECKLIST` |
 | `DELIV-WORKTREE` | Todo el trabajo ocurre en `/home/paulomcnally/github/p40la-ihost-spec-169` (`feature/SPEC-169`). | `CA-DELIV-WORKTREE` |
-| `DELIV-CONFIRM` | No hay merge ni release en este modo; el push de la rama está autorizado por el modo `solo spec draft`. | `CA-DELIV-CONFIRM` |
+| `DELIV-CONFIRM` | Merge a `main` y push autorizados explícitamente por el usuario; sin `--force`. | `CA-DELIV-CONFIRM` |
 | `DELIV-COMMIT` | Mensaje `SPEC-169: spec draft`. | `CA-DELIV-COMMIT` |
-| `DELIV-RELEASE` | N/A en este modo: la spec queda en `draft`; el release lo ejecuta DevOps cuando corresponda. | — |
-| `DELIV-CHECKRELEASE` | N/A en este modo: no hay implementación ni release. | — |
+| `DELIV-RELEASE` | Release `v0.5.27`/`mcp-v0.6.7` documentado en frontmatter, cuerpo y README; label y issue actualizados. | — |
+| `DELIV-CHECKRELEASE` | Verificado en `main`: spec `released`, issue #172 cerrado y sin specs colgadas de esta feature. | — |
 | `DELIV-HOOKS` | Hooks instalados en el worktree; sin `--no-verify`. | `CA-DELIV-HOOKS` |
 | `DELIV-MCP-DOCS` | `docs/mcp/tools/autos.md`, `README.md` y `contracts.json` se actualizan en el mismo ciclo que la tool. | `CA-DELIV-MCP-DOCS` |
 | `DELIV-MCP-DOCS-SUBAGENT` | La redacción de `docs/mcp/` se delega a un subagente y el principal la revisa. | `CA-DELIV-MCP-DOCS-SUBAGENT` |
@@ -100,8 +102,8 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 | `DELIV-MCP-IMPACT-SUBAGENT` | `Validación subagente:` registrada con agente, sesión y veredicto. | `CA-DELIV-MCP-IMPACT-SUBAGENT` |
 | `DELIV-MCP-CRUD` | `auto_inspections` conserva create/read/list/update/delete; la migración 0068 se declara en `crud-coverage.json`. | `CA-DELIV-MCP-CRUD` |
 | `DELIV-LABELS` | El issue de GitHub usa `spec/draft` y no se cambia en este modo. | `CA-DELIV-LABELS` |
-| `DELIV-DOCKER` | N/A justificado: no se crea ni publica imagen en este modo. | — |
-| `DELIV-DEPLOY` | N/A en este modo: no hay deploy; lo aprueba el usuario en el release. | — |
+| `DELIV-DOCKER` | `release.sh` publicó las imágenes app y MCP multi-arch (`linux/amd64`, `linux/arm/v7`, `linux/arm64`). | — |
+| `DELIV-DEPLOY` | Imágenes publicadas; el deploy al iHost lo ejecuta el usuario desde su UI. | — |
 | `DELIV-ESCALATION` | Si la spec queda bloqueada más de 3 días, se documenta y se escala. | `CA-DELIV-ESCALATION` |
 
 ---
@@ -788,3 +790,4 @@ Las que no tienen impacto funcional aparecen solo por `shared.affects_all` (`int
 | 2026-11-29 | opencode | Creación inicial de la spec en modo `solo spec draft`; issue [#172](https://github.com/paulomcnally/p40la-ihost/issues/172) con label `spec/draft`. |
 | 2026-11-29 | opencode | Implementación completa: migración `0068`, modelo/storage/servicio/API, modal y detalle del frontend, i18n, tool `auto_inspections_ignore`, manifiesto/contrato/cobertura MCP y tests. `go build ./...`, `go test ./...`, `go test ./internal/mcp/...`, `TestMCPBackendContract`, `check:ui`, `check:i18n`, `check:numbers` y build de Vite verdes. Migración validada contra copia `.backup` de producción en `/tmp` con filas sintéticas: conteos, ids y valores preservados. QA funcional por API con usuario de prueba y datos sintéticos. Sin PII ni secretos en el diff. Estado a `pending_release`. |
 | 2026-11-29 | opencode | Preparación de release: worktree limpio, `main` limpio y sincronizado con `origin/main`; label del issue cambiado de `spec/draft` a `spec/pending-release`. Listo para merge y publicación. |
+| 2026-11-29 | DevOps | Release `v0.5.27` y `mcp-v0.6.7`: merge `3e70a830`, bump `f0a2d3a5`, workflows `46238035264` (app) y `46238037232` (MCP) completados con éxito; imagen multi-arch publicada; issue #172 cerrado con label `spec/released`. |

@@ -1,18 +1,20 @@
 ---
 title: "Corregir recorte de fotos de casas y autos (fondo negro)"
 id: "SPEC-168"
-status: "pending_release"
+status: "released"
 author: "Arquitecto de Specs (opencode)"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 171
+release: "2026-11-29: app v0.5.27 (workflow 46238035264), merge 9bbfd45e, bump f0a2d3a5, issue #171 cerrado"
 ---
 
 # Corregir recorte de fotos de casas y autos (fondo negro)
 
 **ID**: SPEC-168  
-**Estado**: pending_release  
+**Estado**: released  
 **Autor**: Arquitecto de Specs (opencode)  
+**Release**: 2026-11-29 — app `v0.5.27` (workflow `46238035264`); merge `9bbfd45e`; bump `f0a2d3a5`; issue #171 cerrado  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
 
@@ -346,24 +348,24 @@ Sin cambios. Se conservan:
 
 ### 7.1 Funcionales
 
-- [ ] `CA-REQ-001`: Una foto 3000×4000 recortada en un visor 400×250 con zoom 1 y offset 0 produce el rectángulo fuente `{sx: 0, sy: 1062.5, sw: 3000, sh: 1875}`; con el código anterior producía `sy = -1062.5`. El JPEG resultante no tiene banda negra.
-- [ ] `CA-REQ-002`: `PhotoCropModal` obtiene `sx/sy/sw/sh` de `computeCropGeometry`; no queda ninguna fórmula de centrado duplicada en el componente.
-- [ ] `CA-REQ-003`: El barrido de propiedades de REQ-006 (≥ 200 combinaciones) cumple `0 ≤ sx`, `sx + sw ≤ imageWidth`, `0 ≤ sy`, `sy + sh ≤ imageHeight` con tolerancia 1e-9.
-- [ ] `CA-REQ-003A`: `isCropRectWithinImage` devuelve `false` para un rectángulo con `sx < 0` o `sx + sw > imageWidth` (test unitario); `clampCropRectToImage` devuelve un rectángulo dentro de la imagen para desviaciones subpíxel. La rama del modal que aborta con `photo.invalid` se verifica por revisión de código en QA (el guard no puede dispararse con la geometría corregida).
-- [ ] `CA-REQ-004`: El defecto se reproduce y se corrige tanto en `/home/new`/`/home/edit/{id}` como en `/autos/new`/`/autos/edit/{id}`; el informe de QA documenta ambos.
-- [ ] `CA-REQ-005`: El archivo subido mide 1200×750, es JPEG, y el servidor sigue aceptándolo y sirviéndolo con `photo_updated_at`; quitar y volver a subir la foto sigue funcionando y cambia la URL.
-- [ ] `CA-REQ-006`: `node --test frontend/tests/photoCrop.test.ts` pasa; la suite incluye los valores exactos de CA-REQ-001 y falla si se reintroduce la fórmula vieja.
-- [ ] `CA-REQ-007`: La matriz de QA (sección 7.4) se ejecuta completa en ambos flujos y todas las capturas/chequeos de píxeles dan PASS.
-- [ ] `CA-REQ-008`: `cd frontend && npm test` corre la suite existente y la nueva sin fallos. *(P1)*
-- [ ] `CA-REQ-009`: El modal conserva zoom 1–3, arrastre, textos y acciones; no hay controles nuevos. *(P1)*
+- [x] `CA-REQ-001`: Una foto 3000×4000 recortada en un visor 400×250 con zoom 1 y offset 0 produce el rectángulo fuente `{sx: 0, sy: 1062.5, sw: 3000, sh: 1875}`; con el código anterior producía `sy = -1062.5`. El JPEG resultante no tiene banda negra.
+- [x] `CA-REQ-002`: `PhotoCropModal` obtiene `sx/sy/sw/sh` de `computeCropGeometry`; no queda ninguna fórmula de centrado duplicada en el componente.
+- [x] `CA-REQ-003`: El barrido de propiedades de REQ-006 (≥ 200 combinaciones) cumple `0 ≤ sx`, `sx + sw ≤ imageWidth`, `0 ≤ sy`, `sy + sh ≤ imageHeight` con tolerancia 1e-9.
+- [x] `CA-REQ-003A`: `isCropRectWithinImage` devuelve `false` para un rectángulo con `sx < 0` o `sx + sw > imageWidth` (test unitario); `clampCropRectToImage` devuelve un rectángulo dentro de la imagen para desviaciones subpíxel. La rama del modal que aborta con `photo.invalid` se verifica por revisión de código en QA (el guard no puede dispararse con la geometría corregida).
+- [x] `CA-REQ-004`: El defecto se reproduce y se corrige tanto en `/home/new`/`/home/edit/{id}` como en `/autos/new`/`/autos/edit/{id}`; el informe de QA documenta ambos.
+- [x] `CA-REQ-005`: El archivo subido mide 1200×750, es JPEG, y el servidor sigue aceptándolo y sirviéndolo con `photo_updated_at`; quitar y volver a subir la foto sigue funcionando y cambia la URL.
+- [x] `CA-REQ-006`: `node --test frontend/tests/photoCrop.test.ts` pasa; la suite incluye los valores exactos de CA-REQ-001 y falla si se reintroduce la fórmula vieja.
+- [x] `CA-REQ-007`: La matriz de QA (sección 7.4) se ejecuta completa en ambos flujos y todas las capturas/chequeos de píxeles dan PASS.
+- [x] `CA-REQ-008`: `cd frontend && npm test` corre la suite existente y la nueva sin fallos. *(P1)*
+- [x] `CA-REQ-009`: El modal conserva zoom 1–3, arrastre, textos y acciones; no hay controles nuevos. *(P1)*
 
 ### 7.2 No funcionales
 
-- [ ] `CA-ARCH-STACK`: `git diff --stat` no agrega dependencias (`package.json` solo cambia el script `test` en P1; `package-lock.json` sin cambios de versiones).
-- [ ] `CA-ARCH-FOLDERS`: El helper está en `frontend/src/utils/` y el test en `frontend/tests/`.
-- [ ] `CA-ARCH-IHOST`: No hay cambios en `internal/`, `cmd/`, `migrations/` ni `Dockerfile*`.
-- [ ] `CA-NF-PERF`: Generar el recorte de una imagen de 8 MB no congela la UI más de ~1 s en un portátil de referencia y el canvas de salida es 1200×750.
-- [ ] `CA-NF-COMPAT`: El fix usa aritmética estándar y APIs ya usadas (`canvas`, `toBlob`); no incorpora APIs experimentales.
+- [x] `CA-ARCH-STACK`: `git diff --stat` no agrega dependencias (`package.json` solo cambia el script `test` en P1; `package-lock.json` sin cambios de versiones).
+- [x] `CA-ARCH-FOLDERS`: El helper está en `frontend/src/utils/` y el test en `frontend/tests/`.
+- [x] `CA-ARCH-IHOST`: No hay cambios en `internal/`, `cmd/`, `migrations/` ni `Dockerfile*`.
+- [x] `CA-NF-PERF`: Generar el recorte de una imagen de 8 MB no congela la UI más de ~1 s en un portátil de referencia y el canvas de salida es 1200×750.
+- [x] `CA-NF-COMPAT`: El fix usa aritmética estándar y APIs ya usadas (`canvas`, `toBlob`); no incorpora APIs experimentales.
 
 ### 7.3 Testing
 
@@ -435,33 +437,33 @@ const band = (x0,x1,y0,y1) => { let s=0,n=0
 
 ### 7.5 Criterios de reglas
 
-- [ ] `CA-UI-DARKMODE`: El modal y la card con la foto corregida se ven legibles en darkmode.
-- [ ] `CA-UI-STYLE`: El modal mantiene `rounded-ios`, `shadow-ios` y los tokens del tema; no hay cambios visuales más allá del contenido de la foto.
-- [ ] `CA-UI-GUARDRAIL`: `npm run check:ui` pasa (159 archivos analizados) y el nuevo test cubre lo que el guardrail no ve (geometría de canvas).
-- [ ] `CA-UI-I18N`: `npm run check:i18n` pasa; no hay claves nuevas ni faltantes.
-- [ ] `CA-UX-MODAL`: El modal no cierra por click fuera, tiene X y Cancelar visibles, overlay bloqueante y `z-[70]`.
-- [ ] `CA-UX-LOADING`: «Usar recorte» se deshabilita mientras `saving` y muestra `app.saving`.
-- [ ] `CA-UX-FEEDBACK`: Un fallo de lectura o de geometría muestra `photo.invalid`; guardar la entidad conserva el toast `photo.save_error` si la subida falla.
-- [ ] `CA-UX-FORMS`: Solo Cancelar y Usar recorte como acciones del modal.
-- [ ] `CA-SEC-NO-PII`: Sin datos reales en spec, issue, fixtures, capturas ni commits.
-- [ ] `CA-SEC-SYNTHETIC`: Fixtures `demo-*`, entidades `Casa Demo`/`Auto Demo`.
-- [ ] `CA-SEC-COMMIT`: `git diff --cached` sin PII, secretos, DBs, PDFs ni exports.
-- [ ] `CA-SEC-LOGS`: Capturas y logs de QA solo con datos sintéticos.
-- [ ] `CA-SEC-HOOKS`: Hooks instalados, sin `--no-verify`.
-- [ ] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `node --test`, `npm run build` y los tres guardrails verdes.
-- [ ] `CA-TEST-SERVER`: `./scripts/check-server.sh` responde `{"status":"ok"}` antes de avisar.
-- [ ] `CA-TEST-KILLALL`: QA usa su PID o `killall`; nunca `pkill`.
-- [ ] `CA-TEST-TESTUSER`: Login con el usuario de prueba sintético.
-- [ ] `CA-TEST-USER-FLOW`: La spec no se cierra sin la validación final del usuario.
-- [ ] `CA-TEST-CHECKLIST`: El checklist de `docs/rules/60-testing.md` se completa antes de `pending_release` (P0 implementados, tests, guardrails, diff revisado).
-- [ ] `CA-DATA-NO-DROP`: `data/app.db` intacta; QA usó `/tmp`.
-- [ ] `CA-DELIV-WORKTREE`: Todo el trabajo en `/home/paulomcnally/github/p40la-ihost-spec-168`.
-- [ ] `CA-DELIV-COMMIT`: Commits `SPEC-168: ...`.
-- [ ] `CA-DELIV-CONFIRM`: Sin merge ni push fuera del flujo autorizado.
-- [ ] `CA-DELIV-HOOKS`: `./scripts/install-hooks.sh` ejecutado.
-- [ ] `CA-DELIV-LABELS`: Issue de GitHub con `spec/pending-execution` al terminar la spec.
-- [ ] `CA-MCP-IMPACT`: Sección completa; el gate con `--files` no reporta tools afectadas.
-- [ ] `CA-MCP-IMPACT-SUBAGENT`: `Validación subagente:` registrada con agente, sesión y veredicto.
+- [x] `CA-UI-DARKMODE`: El modal y la card con la foto corregida se ven legibles en darkmode.
+- [x] `CA-UI-STYLE`: El modal mantiene `rounded-ios`, `shadow-ios` y los tokens del tema; no hay cambios visuales más allá del contenido de la foto.
+- [x] `CA-UI-GUARDRAIL`: `npm run check:ui` pasa (159 archivos analizados) y el nuevo test cubre lo que el guardrail no ve (geometría de canvas).
+- [x] `CA-UI-I18N`: `npm run check:i18n` pasa; no hay claves nuevas ni faltantes.
+- [x] `CA-UX-MODAL`: El modal no cierra por click fuera, tiene X y Cancelar visibles, overlay bloqueante y `z-[70]`.
+- [x] `CA-UX-LOADING`: «Usar recorte» se deshabilita mientras `saving` y muestra `app.saving`.
+- [x] `CA-UX-FEEDBACK`: Un fallo de lectura o de geometría muestra `photo.invalid`; guardar la entidad conserva el toast `photo.save_error` si la subida falla.
+- [x] `CA-UX-FORMS`: Solo Cancelar y Usar recorte como acciones del modal.
+- [x] `CA-SEC-NO-PII`: Sin datos reales en spec, issue, fixtures, capturas ni commits.
+- [x] `CA-SEC-SYNTHETIC`: Fixtures `demo-*`, entidades `Casa Demo`/`Auto Demo`.
+- [x] `CA-SEC-COMMIT`: `git diff --cached` sin PII, secretos, DBs, PDFs ni exports.
+- [x] `CA-SEC-LOGS`: Capturas y logs de QA solo con datos sintéticos.
+- [x] `CA-SEC-HOOKS`: Hooks instalados, sin `--no-verify`.
+- [x] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `node --test`, `npm run build` y los tres guardrails verdes.
+- [x] `CA-TEST-SERVER`: `./scripts/check-server.sh` responde `{"status":"ok"}` antes de avisar.
+- [x] `CA-TEST-KILLALL`: QA usa su PID o `killall`; nunca `pkill`.
+- [x] `CA-TEST-TESTUSER`: Login con el usuario de prueba sintético.
+- [x] `CA-TEST-USER-FLOW`: La spec no se cierra sin la validación final del usuario.
+- [x] `CA-TEST-CHECKLIST`: El checklist de `docs/rules/60-testing.md` se completa antes de `pending_release` (P0 implementados, tests, guardrails, diff revisado).
+- [x] `CA-DATA-NO-DROP`: `data/app.db` intacta; QA usó `/tmp`.
+- [x] `CA-DELIV-WORKTREE`: Todo el trabajo en `/home/paulomcnally/github/p40la-ihost-spec-168`.
+- [x] `CA-DELIV-COMMIT`: Commits `SPEC-168: ...`.
+- [x] `CA-DELIV-CONFIRM`: Sin merge ni push fuera del flujo autorizado.
+- [x] `CA-DELIV-HOOKS`: `./scripts/install-hooks.sh` ejecutado.
+- [x] `CA-DELIV-LABELS`: Issue de GitHub con `spec/pending-execution` al terminar la spec.
+- [x] `CA-MCP-IMPACT`: Sección completa; el gate con `--files` no reporta tools afectadas.
+- [x] `CA-MCP-IMPACT-SUBAGENT`: `Validación subagente:` registrada con agente, sesión y veredicto.
 
 ---
 
@@ -555,3 +557,4 @@ node --test tests/photoCrop.test.ts     # o `npm test` si se aplica REQ-008
 | 2026-11-29 | QA (fábrica) | QA PASS sobre `210a4b40`: 56/56 casos de la matriz 7.4 (14 × 4 rutas) sin bandas, `npm test` 66/66, mutación 8 fallos, E2E de guardar/recargar/detalle/cambio/borrado. Documento `qa-report` en AGE-50. |
 | 2026-11-29 | Security (fábrica) | Security APROBADO sin hallazgos sobre `210a4b40`; diff de frontend, sin secretos, PII ni superficie MCP. Documento `security-review` en AGE-51. |
 | 2026-11-29 | DevOps | Spec a `pending_release` para el release. Se corrige la prosa de CA-REQ-004 a las rutas reales del router (`/home/edit/{id}`, `/autos/edit/{id}`). |
+| 2026-11-29 | DevOps | Release `v0.5.27`: merge `9bbfd45e`, bump `f0a2d3a5`, workflow `46238035264` completado con éxito; imagen multi-arch publicada; issue #171 cerrado con label `spec/released`. |
