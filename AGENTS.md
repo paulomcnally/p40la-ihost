@@ -27,6 +27,7 @@ Si la spec no existe, no se escribe código. Si la spec no contempla el cambio, 
 | `DATA-NO-DROP` | Nunca borrar ni reemplazar `data/app.db`. La DB local del usuario es producción. |
 | `DATA-PRODCOPY` | Validar contra copia de producción en `/tmp`, nunca contra la DB local. Nunca escribir en producción. |
 | `DELIV-WORKTREE` | Cada sesión en su worktree. `main` es solo lectura para agentes. |
+| `DELIV-PARALLEL` | Las ramas/worktrees de otras specs no bloquean un release; `release.sh` usa lock y publica solo `main`. |
 | `DELIV-CONFIRM` | Merge y push requieren confirmación explícita del usuario. Prohibido `--force`. |
 | `TEST-KILLALL` | Usar `killall`, nunca `pkill`. |
 | `TEST-SERVER` | Verificar `./scripts/check-server.sh` antes de avisar al usuario. |

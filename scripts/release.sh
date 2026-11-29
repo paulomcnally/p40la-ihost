@@ -104,6 +104,8 @@ Uso:
   ./scripts/release.sh --no-tailscale           # omite el wrapper (o TAILSCALE_VERSION=skip)
   ./scripts/release.sh --check                  # plan read-only: no escribe, no hace fetch
   ./scripts/release.sh --list-tags              # último tag y cambios pendientes por artefacto
+  ./scripts/release.sh --strict-unmerged        # aborta si hay ramas con código sin mergear
+  RELEASE_LOCK_WAIT=900 ./scripts/release.sh    # espera hasta 15 min por el lock de release
 
 Cada artefacto tiene su propio tag y su propio workflow:
   app       -> vX.Y.Z           -> docker-publish.yml
@@ -529,6 +531,120 @@ verify_app_version_not_in_docker_hub() {
 }
 
 # -----------------------------------------------------------------------------
+# Lock de release y ramas ajenas
+# -----------------------------------------------------------------------------
+
+# Serializa los releases reales. Dos sesiones no pueden crear tags/pushear a la
+# vez. `RELEASE_LOCK_WAIT` permite esperar N segundos en vez de fallar al instante.
+acquire_release_lock() {
+  local git_common_dir lock_file lock_dir
+  local -r LOCK_TIMEOUT="${RELEASE_LOCK_WAIT:-0}"
+
+  if ! [[ "${LOCK_TIMEOUT}" =~ ^[0-9]+$ ]]; then
+    error "RELEASE_LOCK_WAIT debe ser un entero de segundos, no '${LOCK_TIMEOUT}'."
+  fi
+
+  git_common_dir=$(git rev-parse --git-common-dir 2>/dev/null) \
+    || error "No se pudo resolver el directorio git común para el lock de release."
+  if [[ "${git_common_dir}" != /* ]]; then
+    git_common_dir="${ROOT_DIR}/${git_common_dir}"
+  fi
+  git_common_dir=$(cd "${git_common_dir}" && pwd)
+  lock_file="${git_common_dir}/release.lock"
+  lock_dir="${lock_file}.d"
+
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"${lock_file}" || error "No se pudo abrir el lock de release: ${lock_file}"
+    if ! flock -w "${LOCK_TIMEOUT}" 9; then
+      error "Otro release está en curso (lock: ${lock_file}). Esperá a que termine o reintentá con RELEASE_LOCK_WAIT=900."
+    fi
+    log "Lock de release adquirido: ${lock_file}"
+    return 0
+  fi
+
+  if ! mkdir "${lock_dir}" 2>/dev/null; then
+    error "Otro release está en curso (lock: ${lock_dir}). Esperá a que termine y reintentá."
+  fi
+  trap 'rmdir "${lock_dir}" 2>/dev/null || true' EXIT
+  log "Lock de release adquirido: ${lock_dir}"
+}
+
+# Clasifica las ramas locales sin mergear. No bloquean: solo la spec que se
+# libera debe estar en main. `--strict-unmerged` restaura el bloqueo conservador.
+validate_unmerged_branches() {
+  local branches branch files code_files spec_id spec_file spec_status has_code=0
+
+  branches=$(git branch --no-merged main --format='%(refname:short)' | grep -v '^main$' || true)
+  if [[ -z "${branches}" ]]; then
+    log "No hay ramas locales sin mergear a main."
+    return 0
+  fi
+
+  warn "Hay ramas locales sin mergear a main. Este release publica SOLO el contenido de main:"
+  while IFS= read -r branch; do
+    [[ -z "${branch}" ]] && continue
+    files=$(git diff --name-only "main...${branch}" 2>/dev/null || true)
+    if [[ -z "${files}" ]]; then
+      log "  - ${branch}: sin diferencias con main; se ignora."
+      continue
+    fi
+
+    code_files=$(printf '%s\n' "${files}" \
+      | grep -Ev '^(docs/|README\.md$|CHANGELOG\.md$)' \
+      | grep -v '^$' || true)
+    spec_id=$(printf '%s\n' "${branch}" | sed -nE 's#^feature/(SPEC-[0-9]{3}).*#\1#p' | head -1)
+    spec_file=""
+    if [[ -n "${spec_id}" ]]; then
+      spec_file=$(git ls-tree -r --name-only "${branch}" -- docs/specs 2>/dev/null \
+        | grep -E "^docs/specs/${spec_id}(-|\\.)" | head -1 || true)
+    fi
+    if [[ -z "${spec_file}" ]]; then
+      spec_file=$(printf '%s\n' "${files}" | grep -E '^docs/specs/SPEC-[0-9]{3}.*\.md$' | head -1 || true)
+    fi
+    spec_status=""
+    if [[ -n "${spec_file}" ]]; then
+      spec_status=$(git show "${branch}:${spec_file}" 2>/dev/null \
+        | awk -F': *' '/^status:/{gsub(/"/, "", $2); print $2; exit}')
+    fi
+
+    if [[ -z "${code_files}" ]]; then
+      log "  - ${branch}: solo documentación; se ignora."
+      continue
+    fi
+
+    has_code=1
+    case "${spec_status}" in
+      released)
+        warn "  - ${branch}: contiene código y su spec está 'released' pero la rama NO está en main (inconsistencia preexistente; este release no la incluye)."
+        ;;
+      pending_release)
+        warn "  - ${branch}: contiene código y su spec está 'pending_release' pero la rama NO está en main (se libera en su propio ciclo; este release no la incluye)."
+        ;;
+      *)
+        warn "  - ${branch}: contiene código; spec '${spec_status:-desconocida}' (no forma parte de este release; se ignora)."
+        ;;
+    esac
+  done <<< "${branches}"
+
+  log "Las ramas/worktrees de otras specs no bloquean este release."
+
+  if [[ "${STRICT_UNMERGED}" -eq 1 && "${has_code}" -eq 1 ]]; then
+    error "Modo --strict-unmerged: hay ramas con código sin mergear a main. Mergealas o quitá el flag."
+  fi
+}
+
+# Verifica que main local no esté detrás de origin/main. Evita pushear un release
+# sobre una base vieja cuando otra sesión ya publicó commits.
+verify_main_includes_origin() {
+  log "Verificando que main local incluya origin/main..."
+  git fetch origin main >/dev/null 2>&1 \
+    || error "No se pudo hacer fetch de origin/main. Revisá la conectividad y reintentá."
+  if ! git merge-base --is-ancestor origin/main HEAD; then
+    error "main local no incluye origin/main. Ejecutá 'git pull --ff-only origin main' y reintentá el release."
+  fi
+}
+
+# -----------------------------------------------------------------------------
 # Argumentos
 # -----------------------------------------------------------------------------
 
@@ -536,6 +652,7 @@ CHECK_ONLY=0
 LIST_TAGS=0
 NO_MCP=0
 NO_TAILSCALE=0
+STRICT_UNMERGED=0
 APP_VERSION_ARG=""
 MCP_VERSION_ARG=""
 TAILSCALE_VERSION_ARG=""
@@ -557,6 +674,9 @@ while [[ $# -gt 0 ]]; do
       ;;
     --no-tailscale)
       NO_TAILSCALE=1
+      ;;
+    --strict-unmerged)
+      STRICT_UNMERGED=1
       ;;
     -h | --help)
       usage
@@ -640,27 +760,24 @@ if [[ "${CURRENT_BRANCH}" != "main" ]]; then
   fi
 fi
 
+if [[ "${CHECK_ONLY}" -eq 0 && "${LIST_TAGS}" -eq 0 ]]; then
+  acquire_release_lock
+fi
+
 log "Validando que no haya cambios sin commitear..."
 if ! git diff --quiet || ! git diff --cached --quiet; then
-  error "El working tree tiene cambios sin commitear. Commitea o stash antes de continuar."
+  error "El working tree tiene cambios sin commitear. Commitea o revertí antes de continuar."
 fi
 
 # -----------------------------------------------------------------------------
-# Validar que no haya ramas de spec con código sin mergear a main
+# Validar main sincronizada y ramas ajenas (informativas)
 # -----------------------------------------------------------------------------
 
 if [[ "${CHECK_ONLY}" -eq 1 || "${LIST_TAGS}" -eq 1 ]]; then
-  log "Aviso: el modo de solo lectura omite la validación de ramas sin mergear."
+  log "Modo de solo lectura: se omiten la validación de ramas y la sincronización con origin."
 else
-  log "Validando que no haya ramas de feature con código sin mergear a main..."
-  UNMERGED_BRANCHES=$(git branch --no-merged main --format='%(refname:short)' | grep -v '^main$' || true)
-  if [[ -n "${UNMERGED_BRANCHES}" ]]; then
-    error "Hay ramas de feature con código que main NO incluye:
-$(echo "${UNMERGED_BRANCHES}" | sed 's/^/  - /')
-
-La imagen se construye desde el tag sobre main, por lo que ese código NO se incluiría.
-Mergeá cada rama a main (o liberá su spec) ANTES de correr release.sh."
-  fi
+  verify_main_includes_origin
+  validate_unmerged_branches
 fi
 
 # -----------------------------------------------------------------------------
@@ -868,6 +985,10 @@ if [[ "${APP_RELEASE}" -eq 1 ]]; then
 else
   log "app: sin release; no se tocan docker-compose.yml ni frontend/package.json."
 fi
+
+# Otra sesión pudo pushear mientras preparábamos el bump. Verificamos de nuevo
+# antes de crear tags para no publicar una versión sobre una base vieja.
+verify_main_includes_origin
 
 # -----------------------------------------------------------------------------
 # Tags

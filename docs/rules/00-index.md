@@ -59,6 +59,7 @@ Estas reglas están detalladas en sus dominios, pero se aplican sin excepción y
 | `DATA-PRODCOPY` | Nunca se escribe en producción; se valida sobre copia en `/tmp` | [40-data.md](40-data.md) |
 | `DATA-NO-DROP` | Nunca borrar ni reemplazar `data/app.db` del usuario | [40-data.md](40-data.md) |
 | `DELIV-WORKTREE` | Cada sesión trabaja en su worktree; `main` es solo lectura para agentes | [70-delivery.md](70-delivery.md) |
+| `DELIV-PARALLEL` | Las ramas/worktrees ajenos no bloquean; release con lock y solo desde `main` | [70-delivery.md](70-delivery.md) |
 | `DELIV-CONFIRM` | Merge y push requieren confirmación explícita del usuario | [70-delivery.md](70-delivery.md) |
 | `DELIV-MCP-CRUD` | Toda entidad CRUD de una spec debe tener tools MCP create/read/list/update/delete y declararse en `crud-coverage.json` | [70-delivery.md](70-delivery.md) |
 | `SEC-INCIDENT` | Secreto/PII commiteado = incidente: rotar, purgar historia, documentar | [50-security.md](50-security.md) |
