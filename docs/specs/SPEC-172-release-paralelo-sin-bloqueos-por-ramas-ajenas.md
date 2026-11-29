@@ -68,6 +68,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 
 1. **REQ-007**: `docs/rules/70-delivery.md` debe declarar `DELIV-PARALLEL` con el contrato de sesiones paralelas y release.
 2. **REQ-008**: La receta operativa del release debe actualizarse con el lock y el nuevo comportamiento de ramas.
+3. **REQ-009**: Las skills de Developer y QA deben usar puerto, `DATA_DIR`, cookies, logs y PID aislados por spec, y detener solo su propio proceso (nunca `killall` global).
 
 ### 3.3 Requerimientos No Funcionales
 
@@ -124,7 +125,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 
 #### 5.1.2 Documentación y skills
 - **Responsabilidad**: que DevOps y las sesiones humanas sepan cómo convivir.
-- **Cambios**: `docs/rules/70-delivery.md`, `AGENTS.md`, `skills/release-spec/SKILL.md`, `agents/devops/AGENTS.md`, `skills/recipes/SKILL.md`.
+- **Cambios**: `docs/rules/70-delivery.md`, `AGENTS.md`, `skills/release-spec/SKILL.md`, `agents/devops/AGENTS.md`, `skills/recipes/SKILL.md`, `skills/implement-spec/SKILL.md` y `skills/qa-validation/SKILL.md` (puerto/PID aislado por spec).
 - **Ubicación**: repo `p40la-ihost` y repo `agents/feature-factory`.
 
 ### 5.2 APIs / Contratos
@@ -178,6 +179,7 @@ Sin entidades CRUD: el cambio no toca modelos, migraciones ni tools MCP.
 - [ ] `CA-REQ-004`: si `origin/main` tiene commits que `main` local no incluye, el release falla con la instrucción de `pull --ff-only`.
 - [ ] `CA-REQ-005`: si `origin/main` avanza entre el inicio y la creación de tags, el release aborta sin crear tags.
 - [ ] `CA-DELIV-RELEASE`: la spec se marca `released` y se actualiza el README tracker; `release.sh` informa «Nada para liberar» porque no hay cambios de imagen.
+- [ ] `CA-REQ-009`: Developer y QA usan puerto `8088 + SPEC%100`, `DATA_DIR`, cookies, log y PID propios; no usan `killall`.
 - [ ] `CA-DELIV-WORKTREE`: todos los cambios y commits se hicieron en `p40la-ihost-spec-172`.
 - [ ] `CA-DELIV-COMMIT`: los commits usan `SPEC-172:`.
 - [ ] `CA-SEC-NO-PII`: no hay PII ni secretos en el diff.
@@ -220,3 +222,4 @@ Sin entidades CRUD: el cambio no toca modelos, migraciones ni tools MCP.
 | Fecha | Cambio |
 |---|---|
 | 2026-11-29 | Spec creada para desbloquear releases con sesiones paralelas. |
+| 2026-11-29 | Se agrega aislamiento de puerto/PID para Developer y QA en sesiones paralelas. |
