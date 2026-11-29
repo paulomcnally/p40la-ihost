@@ -1,18 +1,20 @@
 ---
 title: "Registro y módulos de dispositivos por vivienda"
 id: "SPEC-166"
-status: "in_progress"
+status: "released"
 author: "opencode"
 created: "2026-11-27"
 updated: "2026-11-29"
 github_issue: 168
+release: "2026-11-29: en main (merge 8e4df74b); sin release.sh, bump ni tag por instrucción del usuario; issue #168 cerrado"
 ---
 
 # Registro y módulos de dispositivos por vivienda
 
 **ID**: SPEC-166
-**Estado**: in_progress
+**Estado**: released
 **Autor**: opencode
+**Release**: 2026-11-29 — en `main` (merge `8e4df74b`); sin `release.sh`, bump ni tag por instrucción del usuario; issue #168 cerrado
 **Creado**: 2026-11-27
 **Actualizado**: 2026-11-29
 
@@ -563,42 +565,42 @@ Las cuatro tablas nuevas son entidades CRUD de la app web, pero la etapa 1 **no 
 
 ### 7.1 Funcionales
 
-- [ ] `CA-DEV-001`: Desde `/home/:id?tab=devices` se crea un dispositivo con nombre, tipo, marca, modelo, año, ubicación y atributos; queda listado como `active`.
-- [ ] `CA-DEV-002`: El campo Tipo muestra las 16 categorías iniciales; la última opción es «Agregar» con ícono `plus`.
-- [ ] `CA-DEV-003`: Al elegir «Agregar» se crea un tipo propio; queda seleccionado en el formulario y disponible para otra vivienda.
-- [ ] `CA-DEV-004`: Crear sin nombre o con año `1800`/texto devuelve error de validación y no persiste; con 31 atributos devuelve `too_many_attributes`.
-- [ ] `CA-DEV-005`: Editar cambia nombre, tipo, marca, modelo, año, atributos y capabilities; el detalle refleja los cambios.
-- [ ] `CA-DEV-006`: Archivar un dispositivo lo pasa a `archived` sin borrar atributos; restaurarlo lo devuelve a `active`.
-- [ ] `CA-DEV-007`: Eliminar un dispositivo pide confirmación por palabra y borra sus atributos/capabilities en cascada.
-- [ ] `CA-DEV-008`: La búsqueda por nombre/marca/modelo/serie y los filtros por tipo/estado devuelven el subconjunto correcto y los contadores.
-- [ ] `CA-DEV-009`: El detalle es de solo lectura y muestra identificación, atributos, capabilities y binding; Editar/Archivar/Eliminar están en el `CardMenu`.
-- [ ] `CA-DEV-010`: Dos dispositivos activos de la misma vivienda con el mismo nombre, serial o MAC devuelven `409` (`device_name_taken`, `serial_taken`, `mac_taken`).
-- [ ] `CA-DEV-011`: Un `home_id` inexistente devuelve `404`; un `device_id` de otra vivienda también devuelve `404` (sin filtrar datos).
-- [ ] `CA-DEV-012`: La etapa 1 no hace ninguna llamada de red ni guarda secretos; `protocol`/`host`/`mac` son solo metadata.
-- [ ] `CA-DEV-013`: La migración `0069` up/down es reversible y su test crea/elimina las cuatro tablas y los seeds.
-- [ ] `CA-DEV-014`: El código no implementa `Execute`, drivers, manifiestos, panel de módulos, descubrimiento ni polling (etapa 2 fuera de alcance).
+- [x] `CA-DEV-001`: Desde `/home/:id?tab=devices` se crea un dispositivo con nombre, tipo, marca, modelo, año, ubicación y atributos; queda listado como `active`.
+- [x] `CA-DEV-002`: El campo Tipo muestra las 16 categorías iniciales; la última opción es «Agregar» con ícono `plus`.
+- [x] `CA-DEV-003`: Al elegir «Agregar» se crea un tipo propio; queda seleccionado en el formulario y disponible para otra vivienda.
+- [x] `CA-DEV-004`: Crear sin nombre o con año `1800`/texto devuelve error de validación y no persiste; con 31 atributos devuelve `too_many_attributes`.
+- [x] `CA-DEV-005`: Editar cambia nombre, tipo, marca, modelo, año, atributos y capabilities; el detalle refleja los cambios.
+- [x] `CA-DEV-006`: Archivar un dispositivo lo pasa a `archived` sin borrar atributos; restaurarlo lo devuelve a `active`.
+- [x] `CA-DEV-007`: Eliminar un dispositivo pide confirmación por palabra y borra sus atributos/capabilities en cascada.
+- [x] `CA-DEV-008`: La búsqueda por nombre/marca/modelo/serie y los filtros por tipo/estado devuelven el subconjunto correcto y los contadores.
+- [x] `CA-DEV-009`: El detalle es de solo lectura y muestra identificación, atributos, capabilities y binding; Editar/Archivar/Eliminar están en el `CardMenu`.
+- [x] `CA-DEV-010`: Dos dispositivos activos de la misma vivienda con el mismo nombre, serial o MAC devuelven `409` (`device_name_taken`, `serial_taken`, `mac_taken`).
+- [x] `CA-DEV-011`: Un `home_id` inexistente devuelve `404`; un `device_id` de otra vivienda también devuelve `404` (sin filtrar datos).
+- [x] `CA-DEV-012`: La etapa 1 no hace ninguna llamada de red ni guarda secretos; `protocol`/`host`/`mac` son solo metadata.
+- [x] `CA-DEV-013`: La migración `0069` up/down es reversible y su test crea/elimina las cuatro tablas y los seeds.
+- [x] `CA-DEV-014`: El código no implementa `Execute`, drivers, manifiestos, panel de módulos, descubrimiento ni polling (etapa 2 fuera de alcance).
 
 ### 7.2 Reglas de UI/UX/Datos/Seguridad
 
-- [ ] `CA-ARCH-MODULES`: `Info()` devuelve `home.device`, versión semver y `Migrations: ["0069_home_devices"]`; el módulo está registrado en `all/register.go`.
-- [ ] `CA-ARCH-LAYERS`: `handlers.go` no contiene SQL; `storage.go` es el único con consultas.
-- [ ] `CA-UI-SELECT`: tipo, protocolo y filtros usan `Select`; `npm run check:ui` pasa.
-- [ ] `CA-UI-SELECT-ADD`: la opción de agregar usa `addOption(t('app.add'))`, ícono `plus` y va al final.
-- [ ] `CA-UI-NUMBER-INPUT`: el año usa `NumberInput`; `npm run check:numbers` pasa.
-- [ ] `CA-UI-TOKENS` / `CA-UI-DARKMODE`: formulario, listado, detalle y modal usan tokens y se verifican en darkmode.
-- [ ] `CA-UI-TOGGLE`: las capabilities se activan con `Toggle`; no hay checkbox nativo.
-- [ ] `CA-UI-I18N`: `npm run check:i18n` pasa; claves nuevas en es/en; tipos del sistema con mapa estático.
-- [ ] `CA-UI-LIST-PATTERN` / `CA-UX-EMPTY` / `CA-UI-CREATE-MENU`: cards con `CardMenu`; alta con `CreateMenu`; vacío explicativo sin botón directo.
-- [ ] `CA-UX-BACK`: `/home/:id/devices/new`, `/home/:id/devices/:deviceId` y `/edit` están en `BACK_ROUTES` con retorno a `?tab=devices`.
-- [ ] `CA-UX-MODAL` / `CA-UX-MODAL-CONFIRM`: sin cierre por click fuera, cierre visible, modal de tipo `z-[60]`, `DeleteModal` `z-[80]`, `confirmo` + Enter.
-- [ ] `CA-UX-DETAIL-ACTIONS` / `CA-UX-DETAIL-READONLY`: acciones solo en `CardMenu`; detalle sin formularios.
-- [ ] `CA-UX-PREREQ`: vivienda y tipo se validan en backend y frontend.
-- [ ] `CA-UX-LOADING` / `CA-UX-FEEDBACK` / `CA-UX-FORMS`: spinner, botones deshabilitados, toasts y errores junto al campo; un Guardar y un Cancelar.
-- [ ] `CA-DATA-MIGRATIONS`: migración y test `migrate_069_test.go` verdes.
-- [ ] `CA-DATA-SQLITE`: FKs, CHECK e índices; sin ORM.
-- [ ] `CA-SEC-NO-PII` / `CA-SEC-SYNTHETIC`: sin secretos ni PII; ejemplos `demo-*`, `Casa Demo`, `192.0.2.10`, `02:00:00:00:00:01`.
-- [ ] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `check:ui`, `check:i18n`, `check:numbers` pasan.
-- [ ] `CA-DELIV-MCP-IMPACT` / `CA-DELIV-MCP-IMPACT-SUBAGENT`: §6 completa y validación de subagente registrada.
+- [x] `CA-ARCH-MODULES`: `Info()` devuelve `home.device`, versión semver y `Migrations: ["0069_home_devices"]`; el módulo está registrado en `all/register.go`.
+- [x] `CA-ARCH-LAYERS`: `handlers.go` no contiene SQL; `storage.go` es el único con consultas.
+- [x] `CA-UI-SELECT`: tipo, protocolo y filtros usan `Select`; `npm run check:ui` pasa.
+- [x] `CA-UI-SELECT-ADD`: la opción de agregar usa `addOption(t('app.add'))`, ícono `plus` y va al final.
+- [x] `CA-UI-NUMBER-INPUT`: el año usa `NumberInput`; `npm run check:numbers` pasa.
+- [x] `CA-UI-TOKENS` / `CA-UI-DARKMODE`: formulario, listado, detalle y modal usan tokens y se verifican en darkmode.
+- [x] `CA-UI-TOGGLE`: las capabilities se activan con `Toggle`; no hay checkbox nativo.
+- [x] `CA-UI-I18N`: `npm run check:i18n` pasa; claves nuevas en es/en; tipos del sistema con mapa estático.
+- [x] `CA-UI-LIST-PATTERN` / `CA-UX-EMPTY` / `CA-UI-CREATE-MENU`: cards con `CardMenu`; alta con `CreateMenu`; vacío explicativo sin botón directo.
+- [x] `CA-UX-BACK`: `/home/:id/devices/new`, `/home/:id/devices/:deviceId` y `/edit` están en `BACK_ROUTES` con retorno a `?tab=devices`.
+- [x] `CA-UX-MODAL` / `CA-UX-MODAL-CONFIRM`: sin cierre por click fuera, cierre visible, modal de tipo `z-[60]`, `DeleteModal` `z-[80]`, `confirmo` + Enter.
+- [x] `CA-UX-DETAIL-ACTIONS` / `CA-UX-DETAIL-READONLY`: acciones solo en `CardMenu`; detalle sin formularios.
+- [x] `CA-UX-PREREQ`: vivienda y tipo se validan en backend y frontend.
+- [x] `CA-UX-LOADING` / `CA-UX-FEEDBACK` / `CA-UX-FORMS`: spinner, botones deshabilitados, toasts y errores junto al campo; un Guardar y un Cancelar.
+- [x] `CA-DATA-MIGRATIONS`: migración y test `migrate_069_test.go` verdes.
+- [x] `CA-DATA-SQLITE`: FKs, CHECK e índices; sin ORM.
+- [x] `CA-SEC-NO-PII` / `CA-SEC-SYNTHETIC`: sin secretos ni PII; ejemplos `demo-*`, `Casa Demo`, `192.0.2.10`, `02:00:00:00:00:01`.
+- [x] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `check:ui`, `check:i18n`, `check:numbers` pasan.
+- [x] `CA-DELIV-MCP-IMPACT` / `CA-DELIV-MCP-IMPACT-SUBAGENT`: §6 completa y validación de subagente registrada.
 
 ### 7.3 Testing
 
@@ -670,3 +672,4 @@ Las cuatro tablas nuevas son entidades CRUD de la app web, pero la etapa 1 **no 
 |---|---|---|
 | 2026-11-27 | opencode | Creación inicial de la especificación (draft): registro de dispositivos, catálogo abierto, atributos/capabilities y diseño de la etapa 2 de módulos. Issue GitHub #168. |
 | 2026-11-29 | opencode | Implementación completa de la etapa 1: migración `0069_home_devices` (renumerada por conflictos con `main`), módulo `home.device` con CRUD y catálogo, tab de vivienda, formulario, detalle, modal de tipo, capabilities con `Toggle`, i18n es/en y tests. Se ajustó la spec a `UI-CREATE-MENU` y se actualizaron los números de migración y de tools MCP. |
+| 2026-11-29 | opencode | Release sin `release.sh` a pedido del usuario: merge `8e4df74b` en `main`, spec `released`, issue #168 cerrado. Sin bump de versión, tag ni imagen nueva. |

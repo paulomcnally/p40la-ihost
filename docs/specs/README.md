@@ -7,11 +7,11 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 | Métrica | Valor |
 |---------|-------|
 | **Total de specs** | 171 |
-| **En draft** | 1 🟡 |
+| **En draft** | 0 🟡 |
 | **Pending execution** | 0 🔵 |
 | **In progress** | 0 🟣 |
 | **Pending release** | 0 🟠 |
-| **Released** | 170 🟢 |
+| **Released** | 171 🟢 |
 | **Canceladas** | 0 ⚫ |
 | **Último ID usado** | SPEC-172 |
 
@@ -185,7 +185,7 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 | SPEC-163 | MCP: consultar categorías del presupuesto y registrar gastos (transacciones) | released | 2026-11-25 | opencode |
 | SPEC-164 | Reportes de problemas y mantenimiento en viviendas | released | 2026-11-27 | opencode |
 | SPEC-165 | MCP: reportes de problemas y mantenimiento en viviendas (ampliación: evidencia por MCP) | released | 2026-11-27 | opencode |
-| SPEC-166 | Registro y módulos de dispositivos por vivienda | draft | 2026-11-27 | opencode |
+| SPEC-166 | Registro y módulos de dispositivos por vivienda | released | 2026-11-27 | opencode |
 | SPEC-167 | Servicios asociados a casas o vehículos | released | 2026-11-28 | opencode |
 | SPEC-168 | Corregir recorte de fotos de casas y autos (fondo negro) | released | 2026-11-29 | Arquitecto de Specs (opencode) |
 | SPEC-169 | Ignorar inspecciones mecánicas por año en autos | released | 2026-11-29 | opencode |
@@ -195,7 +195,7 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 
 ---
 
-Última actualización del tracker: 2026-11-29 — SPEC-171 released (mejorar legibilidad de la card de seguros del detalle de vehículo: card en una columna con encabezado, chips en una línea, monto destacado, filas etiqueta→valor, aviso de destino como bloque y menú de alta junto al encabezado de grupo; tokens de tema y 44 px táctiles; verificación 360/390 px en oscuro/claro y es/en; merge `eea80e5b`; sin bump, tag ni `release.sh` por instrucción del usuario; issue #174 cerrado). Release previo: SPEC-172 released: release paralelo sin bloqueos por ramas ajenas y sesiones aisladas; merge `cc0d6788`; sin cambios de imagen (`release.sh`: «Nada para liberar»); issue #175 cerrado. Release previo: SPEC-170 released: editar un servicio conserva `webhook_uuid` y `automation_account_id`; app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado; MCP sin cambios. Release previo: SPEC-168 y SPEC-169 con app `v0.5.27` (workflow `46238035264`) y MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados. Contenedores del iHost pendientes de actualización. SPEC-166 queda draft.
+Última actualización del tracker: 2026-11-29 — SPEC-166 released (registro de dispositivos por vivienda: tab, alta con tipo propio desde el dropdown, atributos técnicos, capabilities declaradas, archivado/restauración y detalle de solo lectura; migración `0069_home_devices`; merge `8e4df74b`; sin `release.sh`, bump ni tag por instrucción del usuario; issue #168 cerrado). Release previo: SPEC-171 released (mejorar legibilidad de la card de seguros del detalle de vehículo: card en una columna con encabezado, chips en una línea, monto destacado, filas etiqueta→valor, aviso de destino como bloque y menú de alta junto al encabezado de grupo; tokens de tema y 44 px táctiles; verificación 360/390 px en oscuro/claro y es/en; merge `eea80e5b`; sin bump, tag ni `release.sh` por instrucción del usuario; issue #174 cerrado). Release previo: SPEC-172 released: release paralelo sin bloqueos por ramas ajenas y sesiones aisladas; merge `cc0d6788`; sin cambios de imagen (`release.sh`: «Nada para liberar»); issue #175 cerrado. Release previo: SPEC-170 released: editar un servicio conserva `webhook_uuid` y `automation_account_id`; app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado; MCP sin cambios. Release previo: SPEC-168 y SPEC-169 con app `v0.5.27` (workflow `46238035264`) y MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados. Contenedores del iHost pendientes de actualización.
 
 ## 🔄 Flujo de Estados
 
