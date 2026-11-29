@@ -611,6 +611,59 @@ else
   printf 'skip test de lock (flock no disponible)\n'
 fi
 
+# AGE-69: el navegador abierto por open_url no debe heredar el fd del lock.
+# El "navegador" simulado queda vivo; si hereda el fd 9, flock -n falla.
+if command -v flock >/dev/null 2>&1; then
+  fx=$(new_fixture 'release-lock-browser')
+  touch_commit "${fx}" 'cmd/server/main.go'
+  write_gh_stub "${fx}" "success"
+
+  for opener in google-chrome xdg-open; do
+    cat > "${fx}/bin/${opener}" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$\$" >> '${fx}/browser.pids'
+sleep 15
+EOF
+    chmod +x "${fx}/bin/${opener}"
+  done
+
+  rc=$(run_release "${fx}")
+
+  # El navegador desacoplado arranca de forma asíncrona: espera acotada a que
+  # el hijo registre su PID antes de evaluar el lock.
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [[ -s "${fx}/browser.pids" ]] && break
+    sleep 0.2
+  done
+
+  browser_alive=0
+  if [[ -s "${fx}/browser.pids" ]]; then
+    while IFS= read -r browser_pid; do
+      if [[ -n "${browser_pid}" ]] && kill -0 "${browser_pid}" 2>/dev/null; then
+        browser_alive=1
+      fi
+    done < "${fx}/browser.pids"
+  fi
+
+  if [[ "${rc}" -eq 0 ]] && [[ "${browser_alive}" -eq 1 ]] \
+    && (cd "${fx}/repo" && flock -n .git/release.lock true); then
+    pass "AGE-69: el navegador vivo no retiene el lock de release"
+  else
+    fail "AGE-69: el navegador vivo no retiene el lock de release" "${fx}/out.log"
+  fi
+
+  # Termina solo los navegadores simulados de este fixture.
+  if [[ -s "${fx}/browser.pids" ]]; then
+    while IFS= read -r browser_pid; do
+      if [[ -n "${browser_pid}" ]]; then
+        kill "${browser_pid}" 2>/dev/null || true
+      fi
+    done < "${fx}/browser.pids"
+  fi
+else
+  printf 'skip test AGE-69 (flock no disponible)\n'
+fi
+
 fx=$(new_fixture 'main-behind-origin')
 touch_commit "${fx}" 'cmd/server/main.go'
 write_gh_stub "${fx}" "success"
