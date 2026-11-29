@@ -136,15 +136,13 @@ export default function AutosPage() {
                 { label: 'Eliminar', icon: 'delete', danger: true, onClick: () => setDeleteTarget({ id: auto.id, name: `${auto.brand} ${auto.model}` }) },
               ]}
             />
-            {auto.photo_updated_at && (
-              <div className="aspect-[16/10] w-full bg-bg">
-                <EntityPhoto
-                  src={api.autos.photoUrl(auto.id, auto.photo_updated_at)}
-                  icon={auto.icon}
-                  alt={`${auto.brand} ${auto.model}`}
-                />
-              </div>
-            )}
+            <div className="aspect-[16/10] w-full bg-bg">
+              <EntityPhoto
+                src={auto.photo_updated_at ? api.autos.photoUrl(auto.id, auto.photo_updated_at) : null}
+                icon={auto.icon}
+                alt={`${auto.brand} ${auto.model}`}
+              />
+            </div>
             <div className="p-4">
               <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
                 <Icon name={auto.icon} className="w-6 h-6" />

@@ -143,11 +143,9 @@ export default function HomesPage() {
           className="cursor-pointer"
           aria-label={`${t('app.view')}: ${home.name}`}
         >
-          {photo && (
-            <div className="aspect-[16/10] w-full overflow-hidden bg-bg">
-              <EntityPhoto src={photo} icon="home" alt={home.name} />
-            </div>
-          )}
+          <div className="aspect-[16/10] w-full overflow-hidden bg-bg">
+            <EntityPhoto src={photo} icon="home" alt={home.name} />
+          </div>
           <div className={contentClass}>
             <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
               <Icon name="home" className="w-6 h-6" />
