@@ -22,7 +22,7 @@ github_issue: 176
 
 En el detalle de un Reporte de vivienda (`/home/:id/workrequests/:workRequestId`), el menú de tres puntos de la tarjeta de título ofrece **Editar**, **Convertir a reparación**, **Descartar** y **Eliminar**. En móvil, tema oscuro y español, la opción «Convertir a reparación» se parte en dos líneas: el `button` conserva el `text-align: center` nativo del navegador, por lo que la segunda línea queda centrada; la fila crece de 40 a 60 px y el ícono de llave inglesa queda centrado verticalmente respecto de una fila más alta. Además, el menú asume un ancho fijo de 160 px, pero su ancho real depende del contenido (shrink-to-fit + `min-w-40`), por lo que puede quedar pegado o cortado contra el borde derecho del viewport. Como el portal se ancla al borde inferior del botón (que está en la esquina superior derecha de la tarjeta), el dropdown se abre encima del título y de los chips Reportado/categoría/prioridad.
 
-La solución es de **presentación y accesibilidad**, sin backend, datos ni nuevas dependencias. Se acorta la etiqueta visible a **«A reparación»** mediante una clave i18n nueva (la clave larga se conserva para el botón del modal de conversión y como nombre accesible), se elimina el supuesto de ancho fijo (ancho por contenido acotado y borde derecho anclado) con filas de 44 px, texto a la izquierda y una sola línea, se corrige el cálculo de posición con una función pura testeable y se permite anclar el menú al borde inferior de la tarjeta de título para que no tape el título ni los chips. El resto de las páginas que usan `CardMenu` se benefician del posicionamiento correcto y se verifican como regresión.
+La solución es de **presentación y accesibilidad**, sin backend, datos ni nuevas dependencias. Se acorta la etiqueta visible a **«A reparación»** mediante una clave i18n nueva (la clave larga se conserva para el botón del modal de conversión y como nombre accesible), se elimina el supuesto de ancho fijo (ancho por contenido acotado y anclaje al lado con espacio) con filas de 44 px, texto a la izquierda y una sola línea, se corrige el cálculo de posición con una función pura testeable y se permite anclar el menú al borde inferior de la tarjeta de título para que no tape el título ni los chips. El resto de las páginas que usan `CardMenu` se benefician del posicionamiento correcto y se verifican como regresión.
 
 Resultado esperado: en 320–430 px de ancho, el menú queda completo dentro del viewport (margen mínimo de 8 px), todas las filas tienen la misma altura, la etiqueta y el ícono están alineados a la izquierda, y el menú del detalle no cubre el título ni los chips. Impacto en iHost: nulo; solo cambian JSX, estilos, i18n y tests de frontend, y el bundle se construye fuera del dispositivo.
 
@@ -75,7 +75,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 1. **REQ-001 — Etiqueta corta y en una línea.** La opción de conversión del menú del detalle muestra la etiqueta **«A reparación»** (EN: «To repair») en una sola línea, sin truncarse ni envolverse, aun en 320 px de ancho.
 2. **REQ-002 — Texto alineado a la izquierda.** Toda opción del menú alinea su texto a la izquierda (`text-left`), incluida la etiqueta corta y cualquier etiqueta de una sola línea. El `text-align: center` nativo del elemento `button` deja de aplicar.
 3. **REQ-003 — Ícono y fila uniformes.** Cada opción del menú tiene una altura mínima de **44 px**, con el ícono de 16×16 px (`w-4 h-4`), `shrink-0`, centrado verticalmente y separado del texto por 8 px. Las cuatro opciones del detalle conservan el mismo ritmo vertical.
-4. **REQ-004 — Ancho por contenido y anclaje por borde derecho.** El menú usa `width: max-content` con `min-width: 160px` y `max-width: min(320px, viewportWidth - 16px, distancia del ancla al margen izquierdo)`. Su borde derecho se ancla al borde derecho del ancla (o del botón) con un margen mínimo de **8 px**; no se calcula `left` a partir de una constante de 160 px. Si una etiqueta excede el `max-width`, se trunca con `…` y conserva `aria-label`/`title` completos.
+4. **REQ-004 — Ancho por contenido y anclaje al lado con espacio.** El menú usa `width: max-content` con `min-width: 160px` y `max-width: min(320px, viewportWidth - 16px, espacio disponible en el lado elegido)`. Si hay al menos 160 px a la izquierda del borde derecho del ancla, el menú se alinea a la derecha (borde derecho al ancla, margen mínimo de **8 px**); si no, se alinea a la izquierda (borde izquierdo al ancla). No se calcula `left` a partir de una constante de 160 px ni se fuerza un ancho fijo. Si una etiqueta excede el `max-width`, se trunca con `…` y conserva `aria-label`/`title` completos.
 5. **REQ-005 — Sin corte en el borde derecho.** En viewports de 320, 360, 390 y 430 px, el borde derecho del menú queda a ≥ 8 px del borde derecho del viewport. No hay scroll horizontal de página ni texto cortado sin indicador.
 6. **REQ-006 — Sin superposición al título ni a los chips.** En el detalle del Reporte, el menú se abre anclado al **borde inferior de la tarjeta de título** (donde viven el título y los chips Reportado/categoría/prioridad), de modo que su parte superior queda por debajo de la tarjeta. Si no hay espacio debajo, el menú se abre por encima del ancla; si tampoco entra, se limita su alto al viewport con scroll interno.
 7. **REQ-007 — Nombre accesible completo.** La opción de conversión conserva **«Convertir a reparación»** como `aria-label` y como `title`/tooltip, mientras la etiqueta visible es la corta. El botón disparador del menú expone `aria-label` traducido (`app.actions`), `aria-expanded` y `aria-controls` (patrón disclosure); no se declara `role="menu"` ni `aria-haspopup` porque no se implementa navegación por flechas.
@@ -127,7 +127,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 | B. Nueva clave `homeWorkRequest.convert_action` solo para el menú | Mantiene el modal descriptivo; separa la acción breve del título | Una clave nueva en es/en | ✅ Seleccionada |
 | C. Dejar la etiqueta larga y solo agregar `whitespace-nowrap` | No toca i18n | El menú crece de ancho y sigue siendo largo; no cumple «etiqueta breve» | ❌ Rechazada |
 | D. Ancho fijo de 240 px + filas 44 px + clamp con ese ancho | Cálculo determinista y testeable | Reintroduce un supuesto de ancho: una etiqueta futura más larga se trunca o desborda; con zoom de texto el tope fijo es frágil | ❌ Rechazada |
-| D bis. `width: max-content` + `max-width` derivado del ancla y borde derecho anclado, sin medir en runtime | Se adapta al contenido, elimina el supuesto de 160/240 px y el borde derecho queda correcto por construcción | Requiere calcular `right` y `maxWidth` en vez de `left` | ✅ Seleccionada |
+| D bis. `width: max-content` + `max-width` derivado del ancla y anclaje al lado con espacio, sin medir en runtime | Se adapta al contenido, elimina el supuesto de 160/240 px y ambos bordes quedan correctos por construcción | Requiere calcular `align`, `offset` y `maxWidth`; cubre también los menús `inline` cerca del borde izquierdo | ✅ Seleccionada |
 | E. Medir el ancho real con `ResizeObserver` y recolocar | Se adapta a cualquier contenido | Más estado, más renders, más complejidad y tests de browser | ❌ Rechazada (no aporta si el borde derecho se ancla sin medir) |
 | F. Usar `@floating-ui/react` para flip/shift | Robustez probada | Dependencia nueva y bundle extra en un iHost con recursos limitados | ❌ Rechazada |
 | G. Convertir el menú en bottom sheet en móvil | Nunca tapa la tarjeta | Cambia el patrón de los 36 consumidores y el alcance pedido | ❌ Rechazada |
@@ -140,15 +140,15 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 - **Decisión**: agregar `homeWorkRequest.convert_action` («A reparación» / «To repair») y usarla solo en la opción del menú. La clave `convert` se conserva para el modal, el `aria-label` y el `title`.
 - **Consecuencias**: dos claves con el mismo origen semántico, pero con propósitos distintos (acción breve vs. descripción completa). La etiqueta visible «A reparación» no lleva verbo, una desviación consciente de Apple HIG; se mitiga con `aria-label` y `title` completos («Convertir a reparación») y con el título del modal. Se evaluó «Reparar» (verbo corto), pero se respeta la propuesta del usuario.
 
-**ADR-002 — Geometría pura y anclaje por borde derecho, sin dependencias**
-- **Contexto**: el cálculo actual mezcla render, DOM y una constante de 160 px que no coincide con el ancho real (shrink-to-fit). Cualquier constante reintroduce el bug.
-- **Decisión**: extraer `computeCardMenuPosition()` a `frontend/src/utils/cardMenuPosition.ts`, con constantes `CARD_MENU_MAX_WIDTH = 320`, `CARD_MENU_MIN_WIDTH = 160`, `CARD_MENU_ROW_HEIGHT = 44`, `CARD_MENU_GAP = 4`, `CARD_MENU_MARGIN = 8` y `CARD_MENU_BORDER = 2`. El menú usa `width: max-content`, `max-width` calculado y `right` (no `left`) para alinear su borde derecho al ancla. El `max-width` se acota también por la distancia del ancla al margen izquierdo, de modo que el menú nunca se sale por ninguno de los dos lados.
-- **Consecuencias**: no hace falta medir el ancho renderizado ni agregar dependencias; el borde derecho queda correcto por construcción y el izquierdo por el `max-width`. La lógica es testeable con `node:test`. El ancho real pasa a variar según el contenido (entre 160 y 320 px), lo que se verifica como regresión visual.
+**ADR-002 — Geometría pura y anclaje al lado con espacio, sin dependencias**
+- **Contexto**: el cálculo actual mezcla render, DOM y una constante de 160 px que no coincide con el ancho real (shrink-to-fit). Cualquier constante reintroduce el bug. Además, un anclaje fijo por borde derecho rompería menús `inline` que viven cerca del borde izquierdo.
+- **Decisión**: extraer `computeCardMenuPosition()` a `frontend/src/utils/cardMenuPosition.ts`, con constantes `CARD_MENU_MAX_WIDTH = 320`, `CARD_MENU_MIN_WIDTH = 160`, `CARD_MENU_ROW_HEIGHT = 44`, `CARD_MENU_GAP = 4`, `CARD_MENU_MARGIN = 8` y `CARD_MENU_BORDER = 2`. El menú usa `width: max-content` y `max-width` calculado; si hay al menos 160 px a la izquierda del ancla se alinea a la derecha, y si no, a la izquierda. El `max-width` se acota por el espacio disponible en el lado elegido, de modo que el menú nunca se sale por ninguno de los dos lados.
+- **Consecuencias**: no hace falta medir el ancho renderizado ni agregar dependencias; ambos bordes quedan correctos por construcción. La lógica es testeable con `node:test`. El ancho real varía según el contenido (entre 160 y 320 px) y el lado de anclaje según la posición del disparador, lo que se verifica como regresión visual.
 
 **ADR-003 — Ancla opcional al contenedor**
 - **Contexto**: el menú debe dejar de cubrir el título y los chips, pero no se quiere cambiar el patrón global ni introducir un bottom sheet.
 - **Decisión**: `CardMenu` acepta `anchorRef?: RefObject<HTMLElement | null>`. Sin la prop, se ancla al botón (comportamiento actual). En `HomeWorkRequestShowPage`, la tarjeta de título se pasa como ancla; el menú se posiciona debajo de su borde inferior.
-- **Consecuencias**: el detalle cumple el criterio de no superposición; los demás consumidores no cambian su punto de anclaje. El menú queda alineado a la derecha de la tarjeta y a 8 px del borde del viewport.
+- **Consecuencias**: el detalle cumple el criterio de no superposición; los demás consumidores no cambian su punto de anclaje. El menú queda alineado al borde derecho de la tarjeta con un margen mínimo de 8 px respecto del viewport.
 
 **ADR-004 — Flip vertical y scroll interno como fallback**
 - **Contexto**: un menú de cuatro opciones mide 178 px; en pantallas muy bajas o con títulos largos puede no entrar debajo del ancla.
@@ -179,7 +179,7 @@ HomeWorkRequestShowPage
 ### 5.2 Componentes
 
 #### 5.2.1 `frontend/src/utils/cardMenuPosition.ts` (nuevo)
-- **Responsabilidad**: calcular `right`, `maxWidth`, `minWidth`, `top` y `maxHeight` de un menú flotante dentro del viewport.
+- **Responsabilidad**: calcular `align`, `offset`, `maxWidth`, `minWidth`, `top` y `maxHeight` de un menú flotante dentro del viewport.
 - **Interfaz**:
   ```ts
   export interface CardMenuAnchorRect {
@@ -195,7 +195,8 @@ HomeWorkRequestShowPage
   }
 
   export interface CardMenuPosition {
-    right: number
+    align: 'left' | 'right'
+    offset: number
     maxWidth: number
     minWidth: number
     top: number
@@ -217,16 +218,19 @@ HomeWorkRequestShowPage
   }): CardMenuPosition
   ```
 - **Reglas**:
-  - `rightEdge = clamp(anchor.right, CARD_MENU_MARGIN, viewport.width - CARD_MENU_MARGIN)`.
-  - `right = viewport.width - rightEdge` (distancia al borde derecho del viewport).
   - `usableWidth = max(0, viewport.width - 2 * CARD_MENU_MARGIN)`.
-  - `maxWidth = min(CARD_MENU_MAX_WIDTH, usableWidth, max(0, rightEdge - CARD_MENU_MARGIN))`.
+  - `rightEdge = clamp(anchor.right, CARD_MENU_MARGIN, viewport.width - CARD_MENU_MARGIN)`.
+  - `leftEdge = clamp(anchor.left, CARD_MENU_MARGIN, viewport.width - CARD_MENU_MARGIN)`.
+  - `roomLeft = max(0, rightEdge - CARD_MENU_MARGIN)`.
+  - `roomRight = max(0, viewport.width - leftEdge - CARD_MENU_MARGIN)`.
+  - Si `roomLeft >= min(CARD_MENU_MIN_WIDTH, usableWidth)`: `align = 'right'`, `offset = viewport.width - rightEdge`, `maxWidth = min(CARD_MENU_MAX_WIDTH, usableWidth, roomLeft)`.
+  - Si no: `align = 'left'`, `offset = leftEdge`, `maxWidth = min(CARD_MENU_MAX_WIDTH, usableWidth, roomRight)`.
   - `minWidth = min(CARD_MENU_MIN_WIDTH, maxWidth)`.
   - `height = optionCount * CARD_MENU_ROW_HEIGHT + CARD_MENU_BORDER`.
   - `below = anchor.bottom + CARD_MENU_GAP`; si `below + height <= viewport.height - CARD_MENU_MARGIN`, usar `top = below`, `maxHeight = null`.
   - Si no, `above = anchor.top - height - CARD_MENU_GAP`; si `above >= CARD_MENU_MARGIN`, usar `top = above`, `maxHeight = null`.
   - Si no, `top = CARD_MENU_MARGIN`, `maxHeight = viewport.height - 2 * CARD_MENU_MARGIN`.
-  - Si `viewport.width <= 2 * CARD_MENU_MARGIN` o `height <= 0`, devolver valores seguros (`right = CARD_MENU_MARGIN`, `maxWidth = 0`, `minWidth = 0`, `maxHeight = 0`) sin `NaN`.
+  - Si `viewport.width <= 2 * CARD_MENU_MARGIN` o `height <= 0`, devolver valores seguros (`align = 'left'`, `offset = CARD_MENU_MARGIN`, `maxWidth = 0`, `minWidth = 0`, `maxHeight = 0`) sin `NaN`.
 - **Dependencias**: ninguna.
 - **Ubicación**: `frontend/src/utils/cardMenuPosition.ts`.
 
@@ -238,7 +242,7 @@ HomeWorkRequestShowPage
   - Obtener `t` de `useI18nStore` para `aria-label={t('app.actions')}`.
   - Estado `pos` pasa a `CardMenuPosition | null`.
   - `toggle()` toma `anchorRef.current?.getBoundingClientRect() ?? btnRef.current.getBoundingClientRect()` y llama a `computeCardMenuPosition` con `document.documentElement.clientWidth`, `window.innerHeight` y `options.length`.
-  - El portal usa `style={{ position: 'fixed', top, right, maxWidth, minWidth, width: 'max-content', maxHeight, zIndex: 50 }}`. Se reemplaza `overflow-hidden` por `overflow-x-hidden` y se agrega `overflow-y-auto` solo cuando `maxHeight` no es `null`. Se elimina `min-w-40` del className para que no compita con el `minWidth` calculado.
+  - El portal usa `style={{ position: 'fixed', top, ...(align === 'right' ? { right: offset } : { left: offset }), maxWidth, minWidth, width: 'max-content', maxHeight, zIndex: 50 }}`. Se reemplaza `overflow-hidden` por `overflow-x-hidden` y se agrega `overflow-y-auto` solo cuando `maxHeight` no es `null`. Se elimina `min-w-40` del className para que no compita con el `minWidth` calculado.
   - La opción usa `min-h-11` (44 px), `text-left`, `gap-2`, `px-3 py-2`; el ícono `shrink-0`; la etiqueta `<span className="min-w-0 flex-1 truncate text-left">`.
   - `aria-label={opt.ariaLabel}` en el botón de opción; se conserva `title={opt.hint}`.
   - `aria-expanded={open}` y `aria-controls={menuId}` en el disparador; `menuId` se obtiene con `useId()` y se aplica al contenedor del portal.
@@ -321,7 +325,7 @@ Sin entidades CRUD. No se crean, leen, actualizan ni eliminan entidades desde es
 - [ ] **CA-UI-LABEL**: En el detalle de un Reporte, la opción de conversión muestra exactamente «A reparación» en español y «To repair» en inglés, en una sola línea, sin `…` ni salto de línea, a 320 px de ancho.
 - [ ] **CA-UI-ALIGN**: El texto de todas las opciones del menú está alineado a la izquierda; ninguna etiqueta de una línea aparece centrada.
 - [ ] **CA-UI-ROW**: Las cuatro opciones (Editar, A reparación, Descartar, Eliminar) tienen la misma altura (≥ 44 px); el ícono `wrench` mide 16×16 px, está a la izquierda del texto y centrado verticalmente.
-- [ ] **CA-UI-WIDTH**: El menú se renderiza con `width: max-content` acotado por `max-width` ≤ 320 px; su borde derecho queda a ≥ 8 px del viewport y su borde izquierdo a ≥ 8 px.
+- [ ] **CA-UI-WIDTH**: El menú se renderiza con `width: max-content` acotado por `max-width` ≤ 320 px; se alinea al lado con espacio (derecha si hay ≥ 160 px a la izquierda del ancla; si no, izquierda) y sus dos bordes quedan a ≥ 8 px del viewport.
 - [ ] **CA-UI-VIEWPORT**: En 320, 360, 390 y 430 px de ancho, el menú no produce scroll horizontal y su caja completa queda dentro del viewport; si una etiqueta excede el ancho disponible, muestra `…` en lugar de cortarse.
 - [ ] **CA-UI-OVERLAY**: En el detalle del Reporte, al abrir el menú, la parte superior del menú queda por debajo del borde inferior de la tarjeta de título; el título y los chips Reportado/categoría/prioridad quedan visibles y no son cubiertos.
 - [ ] **CA-UI-FALLBACK**: Si no hay espacio debajo del ancla, el menú se abre encima; si tampoco entra, se muestra con scroll interno y todas las opciones son alcanzables.
@@ -345,13 +349,14 @@ Sin entidades CRUD. No se crean, leen, actualizan ni eliminan entidades desde es
 ### 7.3 Testing
 
 - **Unit tests**: `frontend/tests/cardMenuPosition.test.ts` con `node:test`:
-  1. viewport 360×640, ancla con `right = 348` → `right = 12` y `maxWidth = 320`.
-  2. viewport 320×568, ancla con `right = 312` → `right = 8` y `maxWidth = 304`.
-  3. viewport 250×480, ancla con `right = 242` → `right = 8`, `maxWidth = 234` y `minWidth = 160`, sin valores negativos.
-  4. ancla con espacio debajo → `top = anchor.bottom + 4`.
-  5. ancla sin espacio debajo y con espacio arriba → `top = anchor.top - height - 4`.
-  6. sin espacio arriba ni abajo → `top = 8` y `maxHeight = viewport.height - 16`.
-  7. `cardMenuHeight(4) === 178`.
+  1. viewport 360×640, ancla con `right = 348` → `align = 'right'`, `offset = 12` y `maxWidth = 320`.
+  2. viewport 320×568, ancla con `right = 312` → `align = 'right'`, `offset = 8` y `maxWidth = 304`.
+  3. viewport 250×480, ancla con `right = 242` → `align = 'right'`, `offset = 8`, `maxWidth = 234` y `minWidth = 160`, sin valores negativos.
+  4. viewport 360×640, ancla `inline` con `left = 8` y `right = 40` → `align = 'left'`, `offset = 8` y `maxWidth = 320` (no se fuerza a la derecha).
+  5. ancla con espacio debajo → `top = anchor.bottom + 4`.
+  6. ancla sin espacio debajo y con espacio arriba → `top = anchor.top - height - 4`.
+  7. sin espacio arriba ni abajo → `top = 8` y `maxHeight = viewport.height - 16`.
+  8. `cardMenuHeight(4) === 178`.
 - **Integration tests**: no hay framework de integración; la verificación es manual con el server local.
 - **E2E tests**: no aplica (no hay Playwright/Vitest en el repo).
 - **Carga/Performance**: no aplica; el cálculo es O(1) y no hay llamadas de red nuevas.
@@ -381,7 +386,7 @@ Sin entidades CRUD. No se crean, leen, actualizan ni eliminan entidades desde es
 
 | Riesgo | Probabilidad | Impacto | Mitigación |
 |---|---|---|---|
-| El ancho variable (`max-content`) cambia el aspecto de menús en otras 35 páginas | Media | Bajo | Verificación visual de `HomeWorkRequestTab`, `HomeShowPage` y `BudgetPage`; el ancho queda entre 160 y 320 px y el borde derecho siempre está a ≥ 8 px |
+| El ancho variable (`max-content`) y el lado de anclaje cambian el aspecto de menús en otras 35 páginas | Media | Bajo | Verificación visual de `HomeWorkRequestTab`, `HomeShowPage` y `BudgetPage`; el ancho queda entre 160 y 320 px y ambos bordes quedan a ≥ 8 px. Los menús `inline` cerca del borde izquierdo se alinean a la izquierda |
 | Alguna etiqueta existente supera el `max-width` disponible y se trunca con `…` | Baja | Medio | Se revisan las etiquetas de todos los consumidores; las largas conservan `title`/`hint`; `max-width` llega a 320 px, suficiente para las etiquetas actuales |
 | El anclaje a la tarjeta hace que el menú tape la sección «Detalle» | Media | Bajo | Es una superposición estándar de un menú flotante; el criterio solo exige no tapar título/chips; el menú se cierra al elegir o hacer click fuera |
 | `document.documentElement.clientWidth` / `window.innerHeight` difieren del viewport visual en iOS | Baja | Medio | Se valida en Safari/Chrome móvil; el clamp deja 8 px de margen y el fallback vertical evita cortes. El menú no tiene inputs, así que el teclado no altera el alto |
@@ -408,3 +413,4 @@ Sin entidades CRUD. No se crean, leen, actualizan ni eliminan entidades desde es
 |-------|-------|-------------|
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Creación inicial de la especificación |
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Estado `pending_execution`; issue de GitHub creado; handoff al Developer |
+| 2026-11-29 | Arquitecto de Specs (Paperclip) | Ajuste de geometría: anclaje al lado con espacio para no romper menús `inline` cerca del borde izquierdo |
