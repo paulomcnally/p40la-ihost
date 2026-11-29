@@ -6,6 +6,8 @@ export interface CardMenuOption {
   label: string
   icon?: string
   danger?: boolean
+  disabled?: boolean
+  hint?: string
   onClick: () => void
 }
 
@@ -69,14 +71,19 @@ export default function CardMenu({ options }: { options: CardMenuOption[] }) {
             {options.map((opt, i) => (
               <button
                 key={i}
+                disabled={opt.disabled}
+                title={opt.hint}
                 onClick={(e) => {
                   e.stopPropagation()
+                  if (opt.disabled) return
                   handleOptionClick(opt)
                 }}
                 className={`w-full flex items-center gap-2 px-3 py-2.5 text-sm transition-colors ${
-                  opt.danger
-                    ? 'text-danger hover:bg-danger/5'
-                    : 'hover:bg-bg'
+                  opt.disabled
+                    ? 'opacity-50 cursor-not-allowed'
+                    : opt.danger
+                      ? 'text-danger hover:bg-danger/5'
+                      : 'hover:bg-bg'
                 }`}
               >
                 {opt.icon && <Icon name={opt.icon} className="w-4 h-4" />}

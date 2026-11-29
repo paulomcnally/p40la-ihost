@@ -134,6 +134,22 @@ Antes de declarar terminada una spec y después de cada release, ejecutar `/spec
 
 ---
 
+## DELIV-MCP-CRUD — Toda entidad CRUD debe tener cobertura MCP
+
+- Toda feature CRUD creada o modificada por una spec DEBE tener tools MCP para **crear, leer/listar, editar y eliminar** la entidad.
+- Si la spec agrega columnas o campos a una entidad existente, se actualizan las tools MCP que ya la exponen en el mismo ciclo.
+- Si la entidad no tiene tools, se crean en el mismo ciclo. No se acepta dejar un CRUD solo en la UI o en la API HTTP.
+- Cada entidad se declara en `docs/mcp/tools/crud-coverage.json` con:
+  - `entity`, `kind` (`crud` o `support`), `specs` y `migrations`;
+  - `operations`: `create`, `read` o `list`, `update`, `delete`, cada una con el nombre de una tool existente en `contracts.json`.
+- Toda migración que crea o altera una tabla DEBE estar declarada en la entidad correspondiente. Las tablas temporales de rebuild (`*_new`) se normalizan a la tabla final.
+- La spec DEBE incluir `### Cobertura CRUD` dentro de `## Impacto en tools MCP`, con la tabla entidad → tools. Si la spec no toca entidades CRUD, la sección declara explícitamente «Sin entidades CRUD».
+- El contrato (`contracts.json`), el manifiesto de impacto, la documentación MCP y los tests se actualizan en el mismo commit.
+
+**Guardrail**: `mcp-crud` (regla `DELIV-MCP-CRUD`) → `./scripts/check-mcp-crud-coverage.sh --staged`, ejecutado por `.githooks/pre-commit`. Valida que las operaciones apunten a tools existentes con la anotación correcta (lectura vs escritura), que las migraciones staged estén declaradas y que la spec staged tenga la sección de cobertura CRUD.
+
+**Precedente**: SPEC-167 (alquileres de vehículos y cobertura MCP de `services`, `institutions` y `auto_rentals`).
+
 ## DELIV-MCP-IMPACT-SUBAGENT — La validación de impacto se delega a un subagente
 
 - Antes de completar la sección `## Impacto en tools MCP`, el agente principal DEBE delegar el análisis a un subagente (`explore` o `general`).

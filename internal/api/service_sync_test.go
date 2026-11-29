@@ -61,7 +61,7 @@ func syncCreateService(t *testing.T, serviceSvc *services.ServiceService, curren
 		t.Fatalf("monedas de seed: %v", err)
 	}
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:              home.ID,
+		HomeID:              &home.ID,
 		Name:                "Internet Sync",
 		CurrencyID:          currencies[0].ID,
 		Frequency:           "monthly",

@@ -51,7 +51,7 @@ func TestGetBillHistoryHandler(t *testing.T) {
 	}
 
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,

@@ -1,14 +1,14 @@
 ---
 title: "Tools de autos"
 sidebar_position: 5
-description: "Referencia de autos_list, autos_inspection_alerts, autos_create, autos_update y el registro de mantenimientos, inspecciones y seguros"
+description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el registro de mantenimientos, inspecciones y seguros, y los alquileres diarios"
 ---
 
 # Tools de autos
 
-Las siete tools operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es el servicio que se asocia al auto.
+Las doce tools operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo.
 
-El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/services`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/services`, `/api/autos/{id}/rentals` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
 
 ## Resumen
 
@@ -16,8 +16,13 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`
 |---|---|---|---|
 | `autos_list` | Lectura | Lista y filtra autos; permite pedir uno por ID | — |
 | `autos_inspection_alerts` | Lectura | Estado de inspección de toda la flota en una llamada | — |
+| `auto_rentals_list` | Lectura | Lista los alquileres diarios de un auto | — |
+| `autos_finance_summary` | Lectura | Resumen mensual de ingresos, gastos y pendientes por auto | — |
 | `autos_create` | Escritura | Crea un auto | No |
 | `autos_update` | Escritura | Reemplaza los datos de un auto | Sí |
+| `auto_rentals_create` | Escritura | Crea un alquiler diario | No |
+| `auto_rentals_update` | Escritura | Edita un alquiler diario con merge parcial | Sí |
+| `auto_rentals_delete` | Escritura | Elimina un alquiler diario | No (repetir devuelve `not_found`) |
 | `autos_maintenance_register` | Escritura | Registra un mantenimiento y sus líneas de mano de obra e insumos | No |
 | `autos_inspection_register` | Escritura | Registra una inspección mecánica y devuelve el cronograma | No |
 | `autos_insurance_register` | Escritura | Asocia un servicio de seguro al auto | No (repetir devuelve `already_exists`) |
@@ -235,6 +240,348 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
 - Si omitís `motor`, `chasis`, `vin` o `placa`, se envían vacíos y **se limpian**. Para conservar un valor, reenvialo tal como está.
 - En `dry_run`, la tool consulta el auto: un `auto_id` inexistente devuelve `not_found` sin escribir.
 - Es idempotente: repetir el mismo `PUT` deja el auto en el mismo estado.
+
+## `auto_rentals_list`
+
+Lista los alquileres diarios de un auto. Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1
+}
+```
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "count": 1,
+  "items": [
+    {
+      "id": 3,
+      "auto_id": 1,
+      "start_date": "2026-01-30",
+      "end_date": "2026-02-02",
+      "daily_amount": 100.00,
+      "currency_id": 1,
+      "status": "paid",
+      "tenant": "Cliente Demo",
+      "notes": "Alquiler demo",
+      "days": 4,
+      "total": 400.00
+    }
+  ]
+}
+```
+
+### Reglas
+
+- El rango es **inclusivo**: `2026-01-30` a `2026-02-02` son 4 días.
+- `days` y `total` los calcula el backend; `total = daily_amount × days`.
+- Ordena por fecha de inicio descendente y luego por `id` descendente.
+- Devuelve todos los alquileres del auto, sin paginación ni filtro de fechas.
+- No modifica datos.
+
+## `auto_rentals_create`
+
+Crea un alquiler diario. No es idempotente: repetir la llamada con los mismos datos crea otro alquiler.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `start_date` | string `YYYY-MM-DD` | Sí | Fecha de inicio |
+| `end_date` | string `YYYY-MM-DD` | Sí | Fecha de fin, inclusiva; no puede ser anterior a `start_date` |
+| `daily_amount` | number | Sí | Monto por día; no puede ser negativo |
+| `currency_id` | integer | Sí | ID de una moneda existente |
+| `status` | string | No | `pending` (default) o `paid` |
+| `tenant` | string | No | Nombre del inquilino |
+| `notes` | string | No | Notas |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "start_date": "2026-01-30",
+  "end_date": "2026-02-02",
+  "daily_amount": 100.00,
+  "currency_id": 1,
+  "status": "paid",
+  "tenant": "Cliente Demo",
+  "notes": "Alquiler demo",
+  "dry_run": true
+}
+```
+
+### Salida con `dry_run`
+
+El plan muestra el cuerpo normalizado, sin `id`, `days` ni `total` porque todavía no existe el registro.
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "rental": {
+    "start_date": "2026-01-30",
+    "end_date": "2026-02-02",
+    "daily_amount": 100.00,
+    "currency_id": 1,
+    "status": "paid",
+    "tenant": "Cliente Demo",
+    "notes": "Alquiler demo"
+  }
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "created",
+  "dry_run": false,
+  "rental": {
+    "id": 3,
+    "auto_id": 1,
+    "start_date": "2026-01-30",
+    "end_date": "2026-02-02",
+    "daily_amount": 100.00,
+    "currency_id": 1,
+    "status": "paid",
+    "tenant": "Cliente Demo",
+    "notes": "Alquiler demo",
+    "days": 4,
+    "total": 400.00
+  }
+}
+```
+
+El rango del ejemplo ocupa 4 días: el 30 y 31 de enero y el 1 y 2 de febrero. El total es `100 × 4 = 400`; para el resumen mensual se prorratea como **200 en enero** y **200 en febrero**.
+
+### Reglas
+
+- Las fechas deben tener formato `YYYY-MM-DD` y `end_date` no puede ser anterior a `start_date`; si no, devuelve `invalid_date`.
+- `daily_amount` negativo devuelve `invalid_value`; `currency_id` menor o igual a `0` devuelve `invalid_request`.
+- `status` se normaliza a minúsculas; vacío usa `pending` y un valor fuera de `pending`/`paid` devuelve `invalid_value`.
+- `tenant` y `notes` se recortan; pueden quedar vacíos.
+- `dry_run=true` (default) no llama al `POST`; con `false` y la compuerta activa crea el alquiler.
+- Un auto o una moneda inexistente los rechaza la API con `invalid_request`.
+- **No es idempotente**: repetir el alta crea otro alquiler.
+
+## `auto_rentals_update`
+
+Edita un alquiler diario existente con **merge parcial**: lo omitido conserva su valor actual.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `rental_id` | integer | Sí | ID del alquiler |
+| `start_date` | string `YYYY-MM-DD` | No | Nueva fecha de inicio |
+| `end_date` | string `YYYY-MM-DD` | No | Nueva fecha de fin, inclusiva |
+| `daily_amount` | number | No | Nuevo monto por día; no puede ser negativo |
+| `currency_id` | integer | No | Nueva moneda |
+| `status` | string | No | `pending` o `paid` |
+| `tenant` | string | No | Nombre del inquilino; vacío lo limpia |
+| `notes` | string | No | Notas; vacío las limpia |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "rental_id": 3,
+  "status": "paid",
+  "notes": "Pagado en efectivo",
+  "dry_run": true
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "updated",
+  "dry_run": false,
+  "rental": {
+    "id": 3,
+    "auto_id": 1,
+    "start_date": "2026-01-30",
+    "end_date": "2026-02-02",
+    "daily_amount": 100.00,
+    "currency_id": 1,
+    "status": "paid",
+    "tenant": "Cliente Demo",
+    "notes": "Pagado en efectivo",
+    "days": 4,
+    "total": 400.00
+  }
+}
+```
+
+### Reglas
+
+- La tool lee el alquiler actual y completa con esos valores los campos omitidos; el rango resultante se vuelve a validar.
+- `daily_amount` negativo devuelve `invalid_value`; `currency_id` menor o igual a `0` devuelve `invalid_request`.
+- `status` solo acepta `pending` o `paid`; un valor distinto devuelve `invalid_value`.
+- `tenant` y `notes` vacíos limpian el campo.
+- `dry_run=true` (default) devuelve `status: "planned"` con el cuerpo que se enviaría.
+- Si `rental_id` no pertenece al auto, devuelve `not_found` sin escribir.
+- Es idempotente: repetir la misma edición deja el alquiler en el mismo estado.
+
+## `auto_rentals_delete`
+
+Elimina un alquiler diario. Tiene `dry_run=true` por defecto.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `rental_id` | integer | Sí | ID del alquiler |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "rental_id": 3
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "rental": {
+    "id": 3,
+    "auto_id": 1,
+    "start_date": "2026-01-30",
+    "end_date": "2026-02-02",
+    "daily_amount": 100.00,
+    "currency_id": 1,
+    "status": "paid",
+    "tenant": "Cliente Demo",
+    "notes": "Alquiler demo",
+    "days": 4,
+    "total": 400.00
+  }
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "rental_id": 3
+}
+```
+
+### Reglas
+
+- `dry_run=true` (default) no llama al `DELETE`: devuelve el alquiler y `status: "planned"`.
+- Con `dry_run=false` y la compuerta activa elimina el alquiler y devuelve `status: "deleted"`.
+- Si `rental_id` no pertenece al auto, devuelve `not_found` sin escribir.
+- **No es idempotente**: repetir el borrado devuelve `not_found`.
+
+## `autos_finance_summary`
+
+Resume por auto los ingresos de alquileres diarios, los gastos de servicios `scope=auto`, el neto y los pendientes del mes. Es la misma vista que muestra el panel de resumen de `/autos`. Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `year` | integer | No | Año, `2000..2100`; default el actual |
+| `month` | integer | No | Mes, `1..12`; default el actual |
+
+Si se omite uno de los dos, se usa el valor actual de ese componente.
+
+### Ejemplo
+
+```json
+{
+  "year": 2026,
+  "month": 1
+}
+```
+
+### Salida
+
+```json
+{
+  "year": 2026,
+  "month": 1,
+  "autos": [
+    {
+      "auto_id": 1,
+      "name": "Toyota Demo Hilux Demo (DEMO-001)",
+      "income": [
+        {
+          "currency": "NIO",
+          "amount": 200.00
+        }
+      ],
+      "expenses": [],
+      "net": [
+        {
+          "currency": "NIO",
+          "amount": 200.00
+        }
+      ],
+      "pending_income": [],
+      "pending_expenses": []
+    }
+  ],
+  "totals": {
+    "income": [
+      {
+        "currency": "NIO",
+        "amount": 200.00
+      }
+    ],
+    "expenses": [],
+    "net": [
+      {
+        "currency": "NIO",
+        "amount": 200.00
+      }
+    ],
+    "pending_income": [],
+    "pending_expenses": []
+  }
+}
+```
+
+El ingreso de enero es 200 porque el alquiler de `2026-01-30` a `2026-02-02` se prorratea por día: 2 días en enero y 2 en febrero, sobre un total de 400.
+
+### Reglas
+
+- `income` suma los alquileres **pagados** prorrateados por los días que caen dentro del mes; `pending_income` hace lo mismo con los alquileres `pending`.
+- `expenses` suma las facturas del mes de servicios `scope=auto` del vehículo; `pending_expenses` suma solo las pendientes.
+- `net = income - expenses` por moneda. Los pendientes no se incluyen en `net`.
+- Los importes se agrupan por **código de moneda** (`NIO`, etc.); si no hay movimientos, el array correspondiente queda vacío.
+- Incluye todos los autos, aunque no tengan alquileres ni gastos en el mes.
+- `year` o `month` fuera de rango devuelve `invalid_period` sin llamar a la API.
+- No escribe: no crea alquileres ni facturas.
 
 ## `autos_maintenance_register`
 
@@ -515,8 +862,8 @@ Asocia un servicio de seguro a un auto.
   "auto_id": 1,
   "service_id": 12,
   "coverage_type": "full_cover",
-  "policy_number": "POL-DEMO-0001",
-  "insurer_number": "ASEG-DEMO-001",
+  "policy_number": "POL-DEMO-001",
+  "insurer_number": "ASE-DEMO-001",
   "certificate": "CERT-DEMO-001",
   "dry_run": true
 }
@@ -533,9 +880,9 @@ Asocia un servicio de seguro a un auto.
     "insurance": {
       "service_id": 12,
       "coverage_type": "full_cover",
-      "policy_number": "POL-DEMO-0001",
+      "policy_number": "POL-DEMO-001",
       "certificate": "CERT-DEMO-001",
-      "insurer_number": "ASEG-DEMO-001"
+      "insurer_number": "ASE-DEMO-001"
     },
     "service": "Seguro Demo",
     "coverage": "full_cover"
@@ -554,25 +901,30 @@ Asocia un servicio de seguro a un auto.
     "auto_id": 1,
     "service_id": 12,
     "coverage_type": "full_cover",
-    "policy_number": "POL-DEMO-0001",
+    "policy_number": "POL-DEMO-001",
     "certificate": "CERT-DEMO-001",
-    "insurer_number": "ASEG-DEMO-001"
+    "insurer_number": "ASE-DEMO-001"
   }
 }
 ```
 
 ### Reglas
 
-- Antes de escribir, la tool consulta `GET /api/autos/{id}/available-services`. Si el `service_id` no está disponible para el auto, devuelve `prerequisite_missing`.
+- Antes de escribir, la tool consulta `GET /api/autos/{id}/available-services`. Ese endpoint solo devuelve servicios `scope=auto` de instituciones visibles para autos (`scope=auto` o `both`), de categoría `insurance`, cuyo destino (`auto_id`) es ese mismo vehículo y que todavía no están asociados. Si el `service_id` no está en esa lista, devuelve `prerequisite_missing`.
 - Si el auto ya tiene asociado ese `service_id`, devuelve `already_exists` y el `hint` incluye el ID y la póliza del seguro existente. No se crea un duplicado.
+- Si el servicio se creó con `policy` desde `services_create`, la póliza ya está asociada al vehículo y esta tool devuelve `already_exists`; no hace falta registrarla de nuevo.
 - `coverage_type` se normaliza a minúsculas; solo se aceptan `daños_a_terceros` y `full_cover`.
 - `policy_number` e `insurer_number` son obligatorios; `certificate` es opcional.
 - El `dry_run` también ejecuta las verificaciones de disponibilidad y duplicado, por lo que puede devolver `prerequisite_missing` o `already_exists` sin escribir.
 - Repetir el alta con el mismo `service_id` no duplica el seguro: devuelve `already_exists`.
 
+### Servicios disponibles y estado vacío
+
+`GET /api/autos/{id}/available-services` aplica el mismo filtro que la tool: no ofrece servicios de casa, de una institución no visible para autos ni de otro vehículo. Si la lista queda vacía, la UI de pólizas muestra un estado vacío con el enlace **Crear servicio de auto** a `/services/new?scope=auto&auto=<id>`, que preselecciona el tipo `Auto` y el vehículo. Para crearlo desde MCP, usá `services_create` con `scope=auto` y `auto`/`auto_id`; si la institución es aseguradora, agregá `policy`. El schema de `autos_insurance_register` no cambia: el filtro es del endpoint y de la UI.
+
 ## Compuerta de escritura
 
-Las cinco tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
+Las ocho tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
 
 | Transporte | Lectura y `dry_run=true` | `dry_run=false` |
 |---|---|---|
@@ -597,10 +949,12 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 
 | Código | Cuándo |
 |---|---|
-| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías |
-| `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura |
-| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra |
-| `prerequisite_missing` | El `service_id` no está disponible para asociar al auto |
+| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id` menores o iguales a `0`, o un auto/moneda inexistente que rechaza la API |
+| `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura; en alquileres, `start_date`/`end_date` mal formadas o `end_date` anterior a `start_date` |
+| `invalid_value` | `daily_amount` negativo o `status` de alquiler fuera de `pending`/`paid` |
+| `invalid_period` | `year` fuera de `2000..2100` o `month` fuera de `1..12` en `autos_finance_summary` |
+| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto |
+| `prerequisite_missing` | El `service_id` no está disponible para asociar al auto: no es un servicio `scope=auto` del mismo vehículo con institución visible para autos, o ya no está en la lista de disponibles |
 | `already_exists` | El auto ya tiene ese `service_id` como seguro |
 | `writes_disabled` | `dry_run=false` sin la compuerta de escritura |
 | `auth_failed` | API key inválida, revocada o rotada |
@@ -614,7 +968,9 @@ Las tools son adaptadores delgados: validan forma y hacen el preflight de `dry_r
 - **Auto**: marca, modelo y color obligatorios; color de la paleta canónica; año entre 1900 y 2100.
 - **Mantenimiento**: fecha no futura, kilometraje no negativo, moneda existente e institución de categoría taller.
 - **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica.
-- **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio disponible para el auto.
+- **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio `scope=auto` del mismo vehículo con institución visible para autos (`auto`/`both`).
+- **Alquiler**: rango inclusivo con `end_date >= start_date`, `daily_amount >= 0`, moneda existente y estado `pending`/`paid`; `total = daily_amount × days`.
+- **Resumen financiero**: ingresos de alquileres pagados prorrateados por día, gastos de facturas de servicios auto, neto y pendientes por moneda; `year`/`month` válidos.
 
 ## `autos_inspection_alerts`
 
@@ -671,11 +1027,11 @@ Es la forma más rápida de responder «¿qué autos tienen inspección pendient
 
 ## Flujo recomendado para un agente
 
-1. `autos_list` para ubicar el `auto_id` y confirmar que el auto no exista antes de crearlo.
+1. `autos_list` para ubicar el `auto_id`; `auto_rentals_list` para ver sus alquileres y `autos_finance_summary` para el resumen del mes.
 2. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
 3. Pedir confirmación explícita.
 4. Repetir con `dry_run=false` y la compuerta activa.
 5. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
-6. Verificar el resultado con `autos_list` o volviendo a consultar en la UI.
+6. Verificar el resultado con `autos_list`, `auto_rentals_list` o volviendo a consultar en la UI.
 
-`autos_create`, `autos_maintenance_register` y `autos_inspection_register` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. `autos_update` sí es idempotente.
+`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_rentals_create` y `auto_rentals_delete` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. `autos_update` y `auto_rentals_update` sí son idempotentes.

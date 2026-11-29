@@ -41,6 +41,7 @@ func (s *Storage) ExpensesByHome(ctx context.Context, p period) (moneyByHome, mo
 		JOIN currencies c ON c.id = s.currency_id
 		WHERE b.deleted_at IS NULL
 			AND s.deleted_at IS NULL
+			AND s.home_id IS NOT NULL
 			AND b.year = ? AND b.month = ?
 		GROUP BY s.home_id, c.code
 	`, p.Year, p.Month)

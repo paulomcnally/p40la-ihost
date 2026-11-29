@@ -27,6 +27,7 @@ type Handler struct {
 	autoMaintenance     *AutoMaintenanceHandlers
 	autoInspection      *AutoInspectionHandlers
 	autoAttachment      *AutoAttachmentHandlers
+	autoRental          *AutoRentalHandlers
 	serviceCycle        *ServiceCycleHandlers
 	institutionCategory *InstitutionCategoryHandlers
 	notification        *NotificationHandlers
@@ -132,6 +133,12 @@ type setupStatusResponse struct {
 }
 
 // SetupStatus responde si el sistema ya fue configurado.
+// SetAutoRentalHandlers inyecta los handlers de alquileres de autos después
+// de construir el Handler (SPEC-167 ampliación).
+func (h *Handler) SetAutoRentalHandlers(handlers *AutoRentalHandlers) {
+	h.autoRental = handlers
+}
+
 func (h *Handler) SetupStatus(w http.ResponseWriter, r *http.Request) {
 	completed, err := h.auth.IsSetupComplete(r.Context())
 	if err != nil {

@@ -4,7 +4,9 @@ import "time"
 
 type Service struct {
 	ID                    int64      `json:"id"`
-	HomeID                int64      `json:"home_id"`
+	Scope                 string     `json:"scope"`
+	HomeID                *int64     `json:"home_id"`
+	AutoID                *int64     `json:"auto_id,omitempty"`
 	Name                  string     `json:"name"`
 	Institution           string     `json:"institution,omitempty"`
 	CurrencyID            int64      `json:"currency_id"`
@@ -31,4 +33,14 @@ type Service struct {
 	DeletedAt   *time.Time `json:"deleted_at,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
+
+	// ConfirmScopeChange no se persiste: es el flag de REQ-011 que exige el
+	// cliente al cambiar el ámbito de un servicio con facturas.
+	ConfirmScopeChange bool `json:"-"`
 }
+
+// ScopeHome y ScopeAuto son los destinos posibles de un servicio (SPEC-167).
+const (
+	ScopeHome = "home"
+	ScopeAuto = "auto"
+)

@@ -19,7 +19,7 @@ import ServiceChart from '../components/ServiceChart'
 import { useToast } from '../components/Toast'
 import { resolveCurrency } from '../utils/currency'
 import { formatRelativeTime } from '../utils/relativeTime'
-import type { Service } from '../types'
+import type { Auto, Service } from '../types'
 
 type TabKey = 'analisis' | 'calendario' | 'servicios' | 'grafica'
 type ServiceView = 'pending' | 'paid' | 'inactive' | 'all'
@@ -55,7 +55,15 @@ export default function ServicesPage() {
   const rawHome = Number(searchParams.get('home'))
   const homeParam = Number.isInteger(rawHome) && rawHome > 0 ? rawHome : null
   const homeId = homeParam && homes.some((h) => h.id === homeParam) ? homeParam : null
-  const createServicePath = homeId ? `/services/new?home=${homeId}` : '/services/new'
+  const rawScope = searchParams.get('scope')
+  const scopeFilter: 'home' | 'auto' | null = rawScope === 'home' || rawScope === 'auto' ? rawScope : null
+  const createServicePath = (() => {
+    const params = new URLSearchParams()
+    if (homeId && scopeFilter !== 'auto') params.set('home', String(homeId))
+    if (scopeFilter) params.set('scope', scopeFilter)
+    const query = params.toString()
+    return query ? `/services/new?${query}` : '/services/new'
+  })()
 
   const tabTitle = tab === 'analisis'
     ? t('services.tab_analysis')
@@ -67,6 +75,7 @@ export default function ServicesPage() {
   usePageTitle(tabTitle)
 
   const [services, setServices] = useState<Service[]>([])
+  const [autos, setAutos] = useState<Auto[]>([])
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
   const [contractTarget, setContractTarget] = useState<Service | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -88,19 +97,20 @@ export default function ServicesPage() {
 
   useEffect(() => {
     loadAll().finally(() => setLoading(false))
+    api.autos.list().then((list) => setAutos(list || [])).catch(() => setAutos([]))
   }, [loadAll])
 
   const loadServices = useCallback(async () => {
     setServicesLoading(true)
     try {
-      const list = await api.services.list(homeId ?? undefined)
+      const list = await api.services.list(homeId ?? undefined, scopeFilter ?? undefined)
       setServices(list || [])
     } catch {
       setServices([])
     } finally {
       setServicesLoading(false)
     }
-  }, [homeId])
+  }, [homeId, scopeFilter])
 
   useEffect(() => {
     loadServices()
@@ -144,7 +154,7 @@ export default function ServicesPage() {
 
   if (loading) return <LoadingSpinner />
 
-  if (homes.length === 0) {
+  if (homes.length === 0 && !servicesLoading && services.length === 0) {
     return (
       <div className="bg-card rounded-ios shadow-ios p-8 sm:p-12 text-center max-w-md mx-auto mt-8">
         <div className="w-16 h-16 mx-auto mb-5 text-primary opacity-80">
@@ -202,7 +212,11 @@ export default function ServicesPage() {
 
   const renderServiceCard = (svc: Service) => {
     const currency = resolveCurrency(currencies, { id: svc.currency_id })
-    const home = homes.find((h) => h.id === svc.home_id)
+    const home = svc.home_id ? homes.find((h) => h.id === svc.home_id) : undefined
+    const auto = svc.auto_id ? autos.find((a) => a.id === svc.auto_id) : undefined
+    const targetLabel = svc.scope === 'auto'
+      ? (auto ? `${auto.brand} ${auto.model} (${auto.placa})` : '')
+      : (home?.name || '')
     const isExpired = svc.is_recurring && svc.end_date && new Date(svc.end_date) < new Date()
     return (
       <div
@@ -235,7 +249,7 @@ export default function ServicesPage() {
           </span>
         </h3>
         <p className="text-sm text-text-secondary mt-1">
-          {svc.institution && `${svc.institution} · `}{home?.name || ''}
+          {svc.institution && `${svc.institution} · `}{targetLabel}
         </p>
         <div className="flex items-center gap-2 mt-2 flex-wrap">
           {!svc.active && (
@@ -287,19 +301,43 @@ export default function ServicesPage() {
       <div className="flex items-center justify-between gap-2 mb-4 sm:mb-5">
         <h2 className="text-xl sm:text-2xl font-bold">{t('services.title')}</h2>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="inline-flex items-center gap-2 px-3 py-2 border border-border rounded-ios-sm bg-card hover:border-primary/50 focus:outline-none focus:border-primary transition-colors text-sm"
-          >
-            <Icon name="home" className="w-4 h-4 text-text-secondary shrink-0" />
-            <span className={homeId ? 'max-w-32 truncate' : 'text-text-secondary'}>
-              {homeId ? homes.find((h) => h.id === homeId)?.name : t('services.homes')}
-            </span>
-            <Icon name="chevron" className="w-4 h-4 text-text-secondary shrink-0" />
-          </button>
+          {homes.length > 0 && scopeFilter !== 'auto' && (
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="inline-flex items-center gap-2 px-3 py-2 border border-border rounded-ios-sm bg-card hover:border-primary/50 focus:outline-none focus:border-primary transition-colors text-sm"
+            >
+              <Icon name="home" className="w-4 h-4 text-text-secondary shrink-0" />
+              <span className={homeId ? 'max-w-32 truncate' : 'text-text-secondary'}>
+                {homeId ? homes.find((h) => h.id === homeId)?.name : t('services.homes')}
+              </span>
+              <Icon name="chevron" className="w-4 h-4 text-text-secondary shrink-0" />
+            </button>
+          )}
           <CreateMenu options={createOptions} />
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-4">
+        {([
+          { key: null, label: t('services.all') },
+          { key: 'home', label: t('services.scope_home') },
+          { key: 'auto', label: t('services.scope_auto') },
+        ] as { key: 'home' | 'auto' | null; label: string }[]).map((item) => (
+          <button
+            key={item.key ?? 'all'}
+            onClick={() => updateParams({
+              scope: item.key,
+              home: item.key === 'auto' ? null : (homeParam ? String(homeParam) : null),
+            })}
+            aria-pressed={scopeFilter === item.key}
+            className={`px-4 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[44px] ${
+              scopeFilter === item.key ? 'bg-primary text-white' : 'bg-card text-text-secondary hover:bg-border'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">

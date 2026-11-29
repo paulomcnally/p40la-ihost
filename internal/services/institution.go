@@ -18,8 +18,19 @@ func NewInstitutionService(instStorage *storage.InstitutionStorage) *Institution
 	return &InstitutionService{instStorage: instStorage}
 }
 
-func (s *InstitutionService) List(ctx context.Context) ([]models.Institution, error) {
-	return s.instStorage.List(ctx)
+func (s *InstitutionService) List(ctx context.Context, scope *string) ([]models.Institution, error) {
+	return s.instStorage.List(ctx, scope)
+}
+
+func normalizeInstitutionScope(scope string) (string, error) {
+	switch scope {
+	case "":
+		return models.InstitutionScopeBoth, nil
+	case models.InstitutionScopeHome, models.InstitutionScopeAuto, models.InstitutionScopeBoth:
+		return scope, nil
+	default:
+		return "", fmt.Errorf("el ámbito de la institución debe ser home, auto o both")
+	}
 }
 
 func (s *InstitutionService) GetByID(ctx context.Context, id int64) (*models.Institution, error) {
@@ -31,6 +42,11 @@ func (s *InstitutionService) Create(ctx context.Context, inst *models.Institutio
 	if inst.Name == "" {
 		return nil, fmt.Errorf("el nombre de la institución es requerido")
 	}
+	scope, err := normalizeInstitutionScope(strings.TrimSpace(inst.Scope))
+	if err != nil {
+		return nil, err
+	}
+	inst.Scope = scope
 	return s.instStorage.Create(ctx, inst)
 }
 
@@ -38,6 +54,22 @@ func (s *InstitutionService) Update(ctx context.Context, inst *models.Institutio
 	inst.Name = strings.TrimSpace(inst.Name)
 	if inst.Name == "" {
 		return nil, fmt.Errorf("el nombre de la institución es requerido")
+	}
+	if strings.TrimSpace(inst.Scope) == "" {
+		current, err := s.instStorage.GetByID(ctx, inst.ID)
+		if err != nil {
+			return nil, err
+		}
+		if current == nil {
+			return nil, nil
+		}
+		inst.Scope = current.Scope
+	} else {
+		scope, err := normalizeInstitutionScope(strings.TrimSpace(inst.Scope))
+		if err != nil {
+			return nil, err
+		}
+		inst.Scope = scope
 	}
 	return s.instStorage.Update(ctx, inst)
 }

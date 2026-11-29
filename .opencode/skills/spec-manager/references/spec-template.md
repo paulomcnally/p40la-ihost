@@ -126,6 +126,16 @@ Fuentes, tecnologías evaluadas, patrones considerados.
 **Manifest**: `docs/mcp/tools/impact.json`
 **Contrato**: `docs/mcp/tools/contracts.json`
 
+### Cobertura CRUD (`DELIV-MCP-CRUD`)
+
+Si la spec crea o modifica entidades CRUD, declararlas en `docs/mcp/tools/crud-coverage.json` y completar:
+
+| Entidad | Create | Read / List | Update | Delete |
+|---|---|---|---|---|
+| `example_entity` | `example_create` | `example_list` / `example_get` | `example_update` | `example_delete` |
+
+Si no hay entidades CRUD, escribir «Sin entidades CRUD». El hook `./scripts/check-mcp-crud-coverage.sh --staged` valida la cobertura y las migraciones declaradas.
+
 ---
 
 ## 7. Criterios de Aceptación

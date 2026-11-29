@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 )
@@ -23,15 +24,17 @@ END`
 func (s *BillStorage) ListServiceBillsByPeriod(ctx context.Context, year, month int, homeID *int64) ([]models.ServiceBillDetail, error) {
 	query := `
 		SELECT b.id, b.service_id, s.name, COALESCE(i.name, s.institution, ''),
-		       s.home_id, h.name, COALESCE(s.icon_key, ''), s.currency_id,
+		       s.home_id, COALESCE(h.name, ''), COALESCE(s.icon_key, ''), s.currency_id,
 		       COALESCE(c.code, ''), COALESCE(c.symbol, ''),
 		       s.frequency, s.billing_day, s.active,
 		       b.year, b.month, b.amount, COALESCE(b.invoice_number, ''), b.status,
 		       COALESCE(b.drive_url, ''), b.issue_date, b.due_date, b.paid_at,
-		       COALESCE(b.payment_reference, '')
+		       COALESCE(b.payment_reference, ''),
+		       COALESCE(a.brand, ''), COALESCE(a.model, ''), COALESCE(a.placa, '')
 		FROM bills b
 		JOIN services s ON s.id = b.service_id AND s.deleted_at IS NULL
-		JOIN homes h ON h.id = s.home_id
+		LEFT JOIN homes h ON h.id = s.home_id
+		LEFT JOIN autos a ON a.id = s.auto_id
 		LEFT JOIN institutions i ON i.id = s.institution_id
 		LEFT JOIN currencies c ON c.id = s.currency_id
 		WHERE b.deleted_at IS NULL
@@ -61,17 +64,33 @@ func (s *BillStorage) ListServiceBillsByPeriod(ctx context.Context, year, month 
 	for rows.Next() {
 		var d models.ServiceBillDetail
 		var billingDay sql.NullInt64
+		var homeID sql.NullInt64
 		var issueDate, dueDate sql.NullString
 		var paidAt sql.NullTime
+		var autoBrand, autoModel, autoPlaca string
 		if err := rows.Scan(
 			&d.ID, &d.ServiceID, &d.ServiceName, &d.Institution,
-			&d.HomeID, &d.HomeName, &d.IconKey, &d.CurrencyID,
+			&homeID, &d.HomeName, &d.IconKey, &d.CurrencyID,
 			&d.CurrencyCode, &d.CurrencySymbol,
 			&d.Frequency, &billingDay, &d.Active,
 			&d.Year, &d.Month, &d.Amount, &d.InvoiceNumber, &d.Status,
 			&d.DriveURL, &issueDate, &dueDate, &paidAt, &d.PaymentReference,
+			&autoBrand, &autoModel, &autoPlaca,
 		); err != nil {
 			return nil, fmt.Errorf("escanear factura de servicio: %w", err)
+		}
+		if homeID.Valid {
+			d.HomeID = &homeID.Int64
+		}
+		if d.HomeID != nil {
+			d.TargetType = models.ScopeHome
+			d.TargetLabel = d.HomeName
+		} else {
+			d.TargetType = models.ScopeAuto
+			d.TargetLabel = strings.TrimSpace(strings.TrimSpace(autoBrand + " " + autoModel))
+			if autoPlaca != "" {
+				d.TargetLabel += " (" + autoPlaca + ")"
+			}
 		}
 		if billingDay.Valid {
 			v := int(billingDay.Int64)
@@ -233,10 +252,14 @@ func (s *BillStorage) ListRecurringServicesForProjection(ctx context.Context, ho
 	for rows.Next() {
 		var r models.ProjectionServiceRow
 		var startDate, endDate sql.NullString
-		if err := rows.Scan(&r.ID, &r.Name, &r.HomeID, &r.CurrencyID,
+		var homeID sql.NullInt64
+		if err := rows.Scan(&r.ID, &r.Name, &homeID, &r.CurrencyID,
 			&r.CurrencyCode, &r.CurrencySymbol,
 			&r.Frequency, &r.SuggestedAmount, &startDate, &endDate); err != nil {
 			return nil, fmt.Errorf("escanear servicio para proyección: %w", err)
+		}
+		if homeID.Valid {
+			r.HomeID = &homeID.Int64
 		}
 		if startDate.Valid {
 			r.StartDate = &startDate.String

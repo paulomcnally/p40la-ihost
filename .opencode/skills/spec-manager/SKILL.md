@@ -211,7 +211,8 @@ Crea la estructura de reglas en un proyecto nuevo o incompleto.
 5. **Impacto en tools MCP** (si el proyecto tiene manifiesto, p. ej. `docs/mcp/tools/impact.json`):
    - delegar a un subagente (`explore` o `general`) el análisis de qué tools existentes pueden romperse;
    - correr `./scripts/check-mcp-impact.sh --files <archivos previstos>` si existe;
-   - completar `## Impacto en tools MCP` con tools afectadas, ruta de dependencia, contrato y `Validación subagente:` (agente, sesión, veredicto).
+   - completar `## Impacto en tools MCP` con tools afectadas, ruta de dependencia, contrato y `Validación subagente:` (agente, sesión, veredicto);
+   - **cobertura CRUD** (`DELIV-MCP-CRUD`): si la spec crea o modifica una entidad CRUD, declarar la entidad en `docs/mcp/tools/crud-coverage.json` y agregar `### Cobertura CRUD` con create/read-list/update/delete. Si no hay entidades CRUD, declarar «Sin entidades CRUD».
 6. **Crear el archivo** `docs/specs/SPEC-XXX-<slug>.md` con el template del proyecto (o `references/spec-template.md`).
 7. **Completar** las secciones obligatorias (ver abajo), incluida **Cumplimiento de reglas** e **Impacto en tools MCP**.
 8. **Crear el issue** con label `spec/draft` y guardar `github_issue` en el frontmatter.
@@ -224,6 +225,7 @@ Crea la estructura de reglas en un proyecto nuevo o incompleto.
 - Requerimientos priorizados P0/P1/P2.
 - **Cumplimiento de reglas** (tabla con IDs).
 - **Impacto en tools MCP** (si el proyecto tiene tools MCP): tools afectadas o «ninguna», ruta de dependencia, contrato y `Validación subagente:`.
+- **Cobertura CRUD**: entidades tocadas, tools create/read-list/update/delete y migraciones declaradas en `crud-coverage.json`, o «Sin entidades CRUD».
 - Investigación y decisiones (ADRs cuando hay trade-offs).
 - Diseño técnico (componentes, APIs, datos, archivos).
 - Criterios de aceptación con IDs canónicos (`CA-<DOMINIO>-<NOMBRE>`).
@@ -266,10 +268,11 @@ Antes de pasar a `pending_release` o `released`, verificar y reportar:
 
 1. **Guardrails del manifiesto**: ejecutar cada comando declarado y capturar el resultado. Si uno falla → **bloquear**.
 2. **Impacto MCP**: si existe `docs/mcp/tools/impact.json`, correr `./scripts/check-mcp-impact.sh --staged --gate` y `go test ./internal/mcp/...`; verificar que la sección `## Impacto en tools MCP` cubra todas las tools afectadas y tenga `Validación subagente:`.
-3. **Cobertura de reglas**: cada regla aplicable al cambio está en la tabla de cumplimiento con criterio o `N/A` justificado.
-4. **Checklist del proyecto**: leer `docs/rules/60-testing.md` y confirmar cada ítem.
-5. **Higiene de datos**: `git diff --cached` sin PII, secretos, DBs, PDFs ni exports.
-6. **Validación del usuario**: no avanzar sin confirmación explícita de las pruebas manuales.
+3. **Cobertura CRUD MCP**: si existe `docs/mcp/tools/crud-coverage.json`, correr `./scripts/check-mcp-crud-coverage.sh --staged`; cada entidad CRUD tocada debe tener create/read-list/update/delete y su sección en la spec (`DELIV-MCP-CRUD`).
+4. **Cobertura de reglas**: cada regla aplicable al cambio está en la tabla de cumplimiento con criterio o `N/A` justificado.
+5. **Checklist del proyecto**: leer `docs/rules/60-testing.md` y confirmar cada ítem.
+6. **Higiene de datos**: `git diff --cached` sin PII, secretos, DBs, PDFs ni exports.
+7. **Validación del usuario**: no avanzar sin confirmación explícita de las pruebas manuales.
 
 Salida del gate:
 

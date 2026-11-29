@@ -9,6 +9,7 @@ import { Icon } from '../components/Icons'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import AddInsuranceModal from '../components/AddInsuranceModal'
+import AutoRentalModal from '../components/AutoRentalModal'
 import CardMenu from '../components/CardMenu'
 import MaintenanceModal from '../components/MaintenanceModal'
 import InspectionModal from '../components/InspectionModal'
@@ -16,6 +17,7 @@ import InspectionStatusBadge from '../components/InspectionStatusBadge'
 import type {
   Auto,
   AutoService,
+  AutoRental,
   AutoMaintenance,
   AutoMaintenanceList,
   AutoInspection,
@@ -24,7 +26,13 @@ import type {
 import { resolveCurrency } from '../utils/currency'
 import { autoSubtitle } from '../utils/auto'
 
-type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones'
+type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres'
+
+type ServiceCost = {
+  yearTotal: number
+  lastPayment?: number
+  lastPaymentDate?: string
+}
 
 export default function AutoShowPage() {
   const { id } = useParams()
@@ -33,7 +41,7 @@ export default function AutoShowPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   const tab: TabKey =
-    tabParam === 'mantenimientos' || tabParam === 'inspecciones' ? tabParam : 'seguros'
+    tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' ? tabParam : 'seguros'
   const setTab = (key: TabKey) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
@@ -47,6 +55,11 @@ export default function AutoShowPage() {
   }
   const [auto, setAuto] = useState<Auto | null>(null)
   const [insurance, setInsurance] = useState<AutoService[]>([])
+  const [serviceCosts, setServiceCosts] = useState<Record<number, ServiceCost>>({})
+  const [rentals, setRentals] = useState<AutoRental[]>([])
+  const [showRentalModal, setShowRentalModal] = useState(false)
+  const [editRental, setEditRental] = useState<AutoRental | null>(null)
+  const [deleteRentalTarget, setDeleteRentalTarget] = useState<AutoRental | null>(null)
   const [maintenances, setMaintenances] = useState<AutoMaintenanceList | null>(null)
   const [inspections, setInspections] = useState<AutoInspectionList | null>(null)
   const [loading, setLoading] = useState(true)
@@ -68,6 +81,27 @@ export default function AutoShowPage() {
   const loadInsurance = useCallback(async () => {
     const data = await api.autos.listServices(Number(id))
     setInsurance(data || [])
+    const year = new Date().getFullYear()
+    const costs: Record<number, ServiceCost> = {}
+    await Promise.all((data || []).map(async (item) => {
+      const bills = await api.bills.list(item.service_id).catch(() => [])
+      const yearTotal = (bills || [])
+        .filter((bill) => bill.year === year)
+        .reduce((sum, bill) => sum + bill.amount, 0)
+      const paid = (bills || [])
+        .filter((bill) => bill.status === 'paid')
+        .sort((a, b) => {
+          const aDate = a.paid_at || `${a.year}-${String(a.month).padStart(2, '0')}`
+          const bDate = b.paid_at || `${b.year}-${String(b.month).padStart(2, '0')}`
+          return bDate.localeCompare(aDate)
+        })[0]
+      costs[item.service_id] = {
+        yearTotal,
+        lastPayment: paid?.amount,
+        lastPaymentDate: paid?.paid_at || undefined,
+      }
+    }))
+    setServiceCosts(costs)
   }, [id])
 
   const loadMaintenances = useCallback(async () => {
@@ -80,9 +114,14 @@ export default function AutoShowPage() {
     setInspections(data)
   }, [id])
 
+  const loadRentals = useCallback(async () => {
+    const data = await api.autos.listRentals(Number(id))
+    setRentals(data || [])
+  }, [id])
+
   useEffect(() => {
     loadCurrencies()
-    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections()])
+    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections(), loadRentals()])
       .finally(() => setLoading(false))
   }, [])
 
@@ -116,6 +155,19 @@ export default function AutoShowPage() {
     setShowInspectionModal(false)
     loadInspections()
   }, [loadInspections])
+
+  const handleRentalSaved = useCallback(() => {
+    setShowRentalModal(false)
+    setEditRental(null)
+    loadRentals()
+  }, [loadRentals])
+
+  const handleRemoveRental = useCallback(async () => {
+    if (!deleteRentalTarget) return
+    await api.autos.deleteRental(Number(id), deleteRentalTarget.id)
+    setDeleteRentalTarget(null)
+    loadRentals()
+  }, [deleteRentalTarget, id, loadRentals])
 
   const handleRemoveInspection = useCallback(async () => {
     if (!deleteInspectionTarget) return
@@ -166,11 +218,12 @@ export default function AutoShowPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         {([
           { key: 'seguros' as TabKey, label: t('autos.tabs.insurance'), icon: 'insurance', count: insurance.length },
           { key: 'mantenimientos' as TabKey, label: t('autos.tabs.maintenances'), icon: 'wrench', count: maintenances?.items.length ?? 0 },
           { key: 'inspecciones' as TabKey, label: t('autos.tabs.inspections'), icon: 'calendar', count: inspections?.items.length ?? 0 },
+          { key: 'alquileres' as TabKey, label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },
         ]).map((item) => (
           <button
             key={item.key}
@@ -231,6 +284,7 @@ export default function AutoShowPage() {
                 <div className="space-y-2">
                   {items.map((item) => {
                     const isExpired = item.end_date && new Date(item.end_date) < new Date()
+                    const isDestination = item.scope === 'auto' && item.service_auto_id === auto.id
                     return (
 <div
                         key={item.id}
@@ -268,10 +322,28 @@ export default function AutoShowPage() {
                                 </span>
                               )}
                             </div>
+                            {isDestination && (
+                              <p className="text-xs text-text-secondary mt-1">
+                                {t('autos.insurance_locked_hint')}
+                              </p>
+                            )}
                           </div>
                           <div className="text-right shrink-0 min-w-0 max-w-[45%] pr-8">
                             <p className="text-sm font-semibold break-words">{formatMoney(item.suggested_amount, currencyLabel(item.currency_id))}</p>
                             <p className="text-xs text-text-secondary">{item.frequency === 'monthly' ? 'Mensual' : 'Anual'}</p>
+                            {serviceCosts[item.service_id] && (
+                              <div className="text-xs text-text-secondary mt-1 space-y-0.5">
+                                <p>
+                                  {t('autos.insurance_year_cost')}: {formatMoney(serviceCosts[item.service_id].yearTotal, currencyLabel(item.currency_id))}
+                                </p>
+                                {serviceCosts[item.service_id].lastPayment !== undefined && (
+                                  <p>
+                                    {t('autos.insurance_last_payment')}: {formatMoney(serviceCosts[item.service_id].lastPayment || 0, currencyLabel(item.currency_id))}
+                                    {serviceCosts[item.service_id].lastPaymentDate ? ` · ${serviceCosts[item.service_id].lastPaymentDate?.slice(0, 10)}` : ''}
+                                  </p>
+                                )}
+                              </div>
+                            )}
                             {item.start_date && (
                               <p className="text-xs text-text-secondary mt-0.5 break-words">
                                 {item.start_date}{item.end_date ? ` → ${item.end_date}` : ''}
@@ -280,14 +352,99 @@ export default function AutoShowPage() {
                           </div>
                           <CardMenu
                             options={[
-                              { label: 'Editar', icon: 'edit', onClick: () => setEditInsurance(item) },
-                              { label: 'Eliminar', icon: 'delete', danger: true, onClick: () => setDeleteTarget({ serviceId: item.service_id, serviceName: item.service_name }) },
+                              { label: t('app.edit'), icon: 'edit', onClick: () => setEditInsurance(item) },
+                              {
+                                label: t('app.delete'),
+                                icon: 'delete',
+                                danger: true,
+                                disabled: isDestination,
+                                hint: isDestination ? t('autos.insurance_locked_hint') : undefined,
+                                onClick: () => setDeleteTarget({ serviceId: item.service_id, serviceName: item.service_name }),
+                              },
                             ]}
                           />
                         </div>
                       </div>
                     )
                   })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      )}
+
+      {tab === 'alquileres' && (
+      <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
+        <div className="flex justify-end mb-4">
+          <button
+            onClick={() => {
+              setEditRental(null)
+              setShowRentalModal(true)
+            }}
+            className="px-4 py-2 bg-primary text-white rounded-ios-sm hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm min-h-[44px]"
+          >
+            <Icon name="plus" className="w-4 h-4" />
+            {t('autos.rentals.add')}
+          </button>
+        </div>
+
+        {rentals.length === 0 ? (
+          <div className="text-center py-8">
+            <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
+              <Icon name="key" className="w-full h-full" />
+            </div>
+            <p className="text-text-secondary">{t('autos.rentals.empty')}</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {rentals.map((rental) => (
+              <div key={rental.id} className="relative rounded-ios-sm border border-border p-3 bg-bg">
+                <CardMenu
+                  options={[
+                    {
+                      label: t('app.edit'),
+                      icon: 'edit',
+                      onClick: () => {
+                        setEditRental(rental)
+                        setShowRentalModal(true)
+                      },
+                    },
+                    {
+                      label: t('app.delete'),
+                      icon: 'delete',
+                      danger: true,
+                      onClick: () => setDeleteRentalTarget(rental),
+                    },
+                  ]}
+                />
+                <div className="flex items-center gap-3 pr-10">
+                  <div className="w-9 h-9 rounded-ios bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                    <Icon name="key" className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm">
+                      {rental.start_date} → {rental.end_date}
+                      <span className="text-xs text-text-secondary ml-2">
+                        {rental.days} {t('autos.rentals.days_short')}
+                      </span>
+                    </p>
+                    <p className="text-xs text-text-secondary truncate">
+                      {rental.tenant || t('autos.rentals.no_tenant')}
+                      {rental.notes ? ` · ${rental.notes}` : ''}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold">{formatMoney(rental.total, currencyLabel(rental.currency_id))}</p>
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                      rental.status === 'paid'
+                        ? 'bg-success/20 text-green-800 dark:text-green-400'
+                        : 'bg-warning/20 text-yellow-800 dark:text-yellow-400'
+                    }`}>
+                      {t(`bills.status_${rental.status}`)}
+                    </span>
+                  </div>
                 </div>
               </div>
             ))}
@@ -562,6 +719,27 @@ export default function AutoShowPage() {
         />
       )}
 
+      {showRentalModal && (
+        <AutoRentalModal
+          autoId={auto.id}
+          rental={editRental}
+          onSaved={handleRentalSaved}
+          onCancel={() => {
+            setShowRentalModal(false)
+            setEditRental(null)
+          }}
+        />
+      )}
+      {deleteRentalTarget && (
+        <DeleteModal
+          title={t('autos.rentals.delete_title')}
+          subtitle={t('autos.rentals.delete_subtitle')
+            .replace('{start}', deleteRentalTarget.start_date)
+            .replace('{end}', deleteRentalTarget.end_date)}
+          onConfirm={handleRemoveRental}
+          onCancel={() => setDeleteRentalTarget(null)}
+        />
+      )}
 
     </div>
   )

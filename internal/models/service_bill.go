@@ -10,8 +10,10 @@ type ServiceBillDetail struct {
 	ServiceID        int64      `json:"service_id"`
 	ServiceName      string     `json:"service_name"`
 	Institution      string     `json:"institution"`
-	HomeID           int64      `json:"home_id"`
+	HomeID           *int64     `json:"home_id"`
 	HomeName         string     `json:"home_name"`
+	TargetType       string     `json:"target_type"`
+	TargetLabel      string     `json:"target_label"`
 	IconKey          string     `json:"icon_key"`
 	CurrencyID       int64      `json:"currency_id"`
 	CurrencyCode     string     `json:"currency_code"`
@@ -76,7 +78,7 @@ type ProjectionBillRow struct {
 type ProjectionServiceRow struct {
 	ID              int64
 	Name            string
-	HomeID          int64
+	HomeID          *int64
 	CurrencyID      int64
 	CurrencyCode    string
 	CurrencySymbol  string

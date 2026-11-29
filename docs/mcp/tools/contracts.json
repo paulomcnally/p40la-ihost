@@ -16,6 +16,209 @@
       }
     },
     {
+      "name": "auto_rentals_create",
+      "description": "Crea un alquiler diario de un auto. Requiere auto_id, start_date, end_date (inclusivo), daily_amount y currency_id; status es pending (default) o paid, tenant y notes son opcionales. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "currency_id": {
+            "description": "ID de la moneda (obligatorio)",
+            "type": "integer"
+          },
+          "daily_amount": {
+            "description": "Monto por día (obligatorio)",
+            "type": "number"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "end_date": {
+            "description": "Fecha de fin YYYY-MM-DD, inclusiva (obligatorio)",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Notas (opcional)",
+            "type": "string"
+          },
+          "start_date": {
+            "description": "Fecha de inicio YYYY-MM-DD (obligatorio)",
+            "type": "string"
+          },
+          "status": {
+            "description": "pending (default) o paid",
+            "type": "string"
+          },
+          "tenant": {
+            "description": "Nombre del inquilino (opcional)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auto_id",
+          "start_date",
+          "end_date",
+          "daily_amount",
+          "currency_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_rentals_delete",
+      "description": "Elimina un alquiler diario. Requiere auto_id y rental_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "rental_id": {
+            "description": "ID del alquiler (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "rental_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_rentals_list",
+      "description": "Lista los alquileres diarios de un auto: rango inclusivo, monto por día, moneda, estado, inquilino, días y total calculado. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_rentals_update",
+      "description": "Edita un alquiler diario existente. Requiere auto_id y rental_id; los campos omitidos conservan su valor actual. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "currency_id": {
+            "description": "ID de la moneda",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "daily_amount": {
+            "description": "Monto por día",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "end_date": {
+            "description": "Fecha de fin YYYY-MM-DD, inclusiva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "description": "Notas",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rental_id": {
+            "description": "ID del alquiler (obligatorio)",
+            "type": "integer"
+          },
+          "start_date": {
+            "description": "Fecha de inicio YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "description": "pending o paid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tenant": {
+            "description": "Nombre del inquilino",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "rental_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "automation_accounts_list",
       "description": "Lista las cuentas de automatización con su institución, plugin, programación y última ejecución. Omite el identificador de cuenta y la URL de webhook. Solo lectura.",
       "input_schema": {
@@ -135,6 +338,35 @@
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
+      }
+    },
+    {
+      "name": "autos_finance_summary",
+      "description": "Resume por auto los ingresos de alquileres diarios (prorrateados por día), los gastos de servicios auto, el neto y los pendientes del mes. year y month son opcionales (default: mes actual). Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "month": {
+            "description": "Mes 1..12 (default: actual)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "year": {
+            "description": "Año (default: actual)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
@@ -1750,6 +1982,10 @@
           "query": {
             "description": "Texto a buscar por nombre (sin distinguir mayúsculas ni acentos). Vacío lista las primeras entidades",
             "type": "string"
+          },
+          "scope": {
+            "description": "Solo para service o institution: filtra por ámbito home o auto",
+            "type": "string"
           }
         },
         "required": [
@@ -2974,6 +3210,10 @@
           "name": {
             "description": "Nombre de la institución (obligatorio)",
             "type": "string"
+          },
+          "scope": {
+            "description": "Visibilidad: home, auto o both (default both)",
+            "type": "string"
           }
         },
         "required": [
@@ -2984,6 +3224,87 @@
       "annotations": {
         "destructiveHint": true,
         "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "institutions_delete",
+      "description": "Elimina una institución. Requiere institution_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES. Si tiene servicios u otros registros asociados, la API rechaza la eliminación.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "institution_id": {
+            "description": "ID de la institución (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "institution_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "institutions_update",
+      "description": "Edita una institución existente. Requiere institution_id; name, category/category_id y scope son opcionales y lo omitido conserva su valor actual. scope: home, auto o both. Devuelve la institución actualizada.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "Clave o nombre de la categoría",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category_id": {
+            "description": "ID de la categoría",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "institution_id": {
+            "description": "ID de la institución (obligatorio)",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Nombre de la institución",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scope": {
+            "description": "Visibilidad: home, auto o both",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "institution_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": false
       }
@@ -3138,9 +3459,20 @@
               "boolean"
             ]
           },
+          "auto": {
+            "description": "Placa o Marca Modelo del auto (uno de auto o auto_id; solo scope=auto)",
+            "type": "string"
+          },
           "auto_generate": {
             "description": "Generación automática (default false)",
             "type": "boolean"
+          },
+          "auto_id": {
+            "description": "ID del auto (uno de auto o auto_id; solo scope=auto)",
+            "type": [
+              "null",
+              "integer"
+            ]
           },
           "billing_day": {
             "description": "Día de facturación 1..31 (opcional)",
@@ -3176,11 +3508,11 @@
             "type": "string"
           },
           "home": {
-            "description": "Nombre del hogar (uno de home o home_id)",
+            "description": "Nombre del hogar (uno de home o home_id; solo scope=home)",
             "type": "string"
           },
           "home_id": {
-            "description": "ID del hogar (uno de home o home_id)",
+            "description": "ID del hogar (uno de home o home_id; solo scope=home)",
             "type": [
               "null",
               "integer"
@@ -3207,6 +3539,40 @@
           },
           "name": {
             "description": "Nombre del servicio (obligatorio)",
+            "type": "string"
+          },
+          "policy": {
+            "additionalProperties": false,
+            "description": "Póliza opcional para un servicio de auto de institución aseguradora",
+            "properties": {
+              "certificate": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "coverage_type": {
+                "type": "string"
+              },
+              "insurer_number": {
+                "type": "string"
+              },
+              "policy_number": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "coverage_type",
+              "policy_number",
+              "insurer_number"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "scope": {
+            "description": "Destino: home (default) o auto",
             "type": "string"
           },
           "start_date": {
@@ -3237,6 +3603,36 @@
       }
     },
     {
+      "name": "services_delete",
+      "description": "Elimina lógicamente un servicio. Requiere service_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES. Devuelve el servicio previsualizado o el resultado del borrado.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "service_id": {
+            "description": "ID del servicio (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "service_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "services_get",
       "description": "Devuelve el detalle completo de un servicio: facturación, día de cobro, recurrencia, vigencia, ciclo, contrato y último estado de factura. No crea facturas. Solo lectura.",
       "input_schema": {
@@ -3256,6 +3652,203 @@
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": true
+      }
+    },
+    {
+      "name": "services_update",
+      "description": "Edita un servicio existente. Requiere service_id; los campos omitidos conservan su valor actual. Permite cambiar el destino con scope (home|auto) y home/home_id o auto/auto_id. Si cambia el ámbito y hay facturas, exige confirm_scope_change=true; puede devolver scope_change_requires_confirmation, service_has_multiple_autos o auto_mismatch. El bloque policy solo aplica a scope=auto. Devuelve el servicio actualizado.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Activo",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "auto": {
+            "description": "Placa o Marca Modelo del auto (uno de auto o auto_id)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "auto_generate": {
+            "description": "Generación automática",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "auto_id": {
+            "description": "ID del auto (uno de auto o auto_id)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "billing_day": {
+            "description": "Día de facturación 1..31",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "billing_type": {
+            "description": "fixed o variable",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirm_scope_change": {
+            "description": "Confirmar el cambio de ámbito con facturas existentes",
+            "type": "boolean"
+          },
+          "currency": {
+            "description": "Código o nombre de la moneda (uno de currency o currency_id)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency_id": {
+            "description": "ID de la moneda (uno de currency o currency_id)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "end_date": {
+            "description": "Fecha de fin YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "frequency": {
+            "description": "monthly o yearly",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "home": {
+            "description": "Nombre del hogar (uno de home o home_id)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "home_id": {
+            "description": "ID del hogar (uno de home o home_id)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "icon_key": {
+            "description": "Clave de ícono",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "institution": {
+            "description": "Nombre de la institución",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "institution_id": {
+            "description": "ID de la institución",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "is_recurring": {
+            "description": "Recurrente",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "name": {
+            "description": "Nombre del servicio",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "policy": {
+            "additionalProperties": false,
+            "description": "Póliza opcional para un servicio de auto",
+            "properties": {
+              "certificate": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "coverage_type": {
+                "type": "string"
+              },
+              "insurer_number": {
+                "type": "string"
+              },
+              "policy_number": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "coverage_type",
+              "policy_number",
+              "insurer_number"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "scope": {
+            "description": "Nuevo destino: home o auto (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "service_id": {
+            "description": "ID del servicio (obligatorio)",
+            "type": "integer"
+          },
+          "start_date": {
+            "description": "Fecha de inicio YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "suggested_amount": {
+            "description": "Monto sugerido",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "service_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {

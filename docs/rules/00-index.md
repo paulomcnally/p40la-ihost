@@ -60,6 +60,7 @@ Estas reglas están detalladas en sus dominios, pero se aplican sin excepción y
 | `DATA-NO-DROP` | Nunca borrar ni reemplazar `data/app.db` del usuario | [40-data.md](40-data.md) |
 | `DELIV-WORKTREE` | Cada sesión trabaja en su worktree; `main` es solo lectura para agentes | [70-delivery.md](70-delivery.md) |
 | `DELIV-CONFIRM` | Merge y push requieren confirmación explícita del usuario | [70-delivery.md](70-delivery.md) |
+| `DELIV-MCP-CRUD` | Toda entidad CRUD de una spec debe tener tools MCP create/read/list/update/delete y declararse en `crud-coverage.json` | [70-delivery.md](70-delivery.md) |
 | `SEC-INCIDENT` | Secreto/PII commiteado = incidente: rotar, purgar historia, documentar | [50-security.md](50-security.md) |
 
 ---
@@ -80,6 +81,7 @@ Comandos que el gate de pre-release ejecuta cuando están disponibles. Si un com
 | `diff` | `SEC-COMMIT` | `git diff --cached` (revisión manual) | Antes de commit |
 | `mcp-docs` | `DELIV-MCP-DOCS` | `./scripts/check-mcp-docs.sh --staged` | Antes de commit si se toca el MCP |
 | `mcp-impact` | `DELIV-MCP-IMPACT` | `./scripts/check-mcp-impact.sh --staged --gate` | Antes de commit si hay superficie MCP |
+| `mcp-crud` | `DELIV-MCP-CRUD` | `./scripts/check-mcp-crud-coverage.sh --staged` | Antes de commit si se toca una entidad CRUD o una migración |
 | `mcp-contract` | `TEST-MCP-CONTRACT` | `go test ./internal/mcp/...` + `go test ./internal/api -run TestMCPBackendContract` | Antes de commit/pending_release si se toca el MCP |
 | `hooks` | `DELIV-HOOKS` | `./scripts/install-hooks.sh` | Al clonar o crear worktree |
 | `rules` | `DELIV-HOOKS` | `.opencode/skills/spec-manager/scripts/check-rules.sh .` | Al arrancar |

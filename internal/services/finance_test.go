@@ -103,7 +103,7 @@ func TestServiceCreatesBillAutomatically(t *testing.T) {
 	}
 
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,
@@ -138,7 +138,7 @@ func TestBillPaidDriveURLValidation(t *testing.T) {
 	home, _ := homeSvc.Create(ctx, "Casa Test", "")
 	currencies, _ := currencySvc.List(ctx)
 	svc, _ := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		CurrencyID:      currencies[0].ID,
 		Frequency:       FrequencyMonthly,
@@ -191,7 +191,7 @@ func TestBillPayBill(t *testing.T) {
 	home, _ := homeSvc.Create(ctx, "Casa Test", "")
 	currencies, _ := currencySvc.List(ctx)
 	svc, _ := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		CurrencyID:      currencies[0].ID,
 		Frequency:       FrequencyMonthly,
@@ -287,7 +287,7 @@ func TestServiceFilterByHome(t *testing.T) {
 	currencies, _ := currencySvc.List(ctx)
 
 	_, _ = serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home1.ID,
+		HomeID:          &home1.ID,
 		Name:            "Servicio 1",
 		CurrencyID:      currencies[0].ID,
 		Frequency:       FrequencyMonthly,
@@ -296,7 +296,7 @@ func TestServiceFilterByHome(t *testing.T) {
 		IconKey:         "other",
 	})
 	_, _ = serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home2.ID,
+		HomeID:          &home2.ID,
 		Name:            "Servicio 2",
 		CurrencyID:      currencies[0].ID,
 		Frequency:       FrequencyMonthly,
@@ -305,7 +305,7 @@ func TestServiceFilterByHome(t *testing.T) {
 		IconKey:         "other",
 	})
 
-	list, err := serviceSvc.List(ctx, &home1.ID)
+	list, err := serviceSvc.List(ctx, &home1.ID, nil)
 	if err != nil {
 		t.Fatalf("listar servicios filtrados: %v", err)
 	}

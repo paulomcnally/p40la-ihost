@@ -10,8 +10,11 @@ type Service struct {
 	SuggestedAmount float64 `json:"suggested_amount"`
 	Active          bool    `json:"active"`
 	CurrencyID      int64   `json:"currency_id"`
-	HomeID          int64   `json:"home_id"`
+	Scope           string  `json:"scope"`
+	HomeID          *int64  `json:"home_id"`
+	AutoID          *int64  `json:"auto_id,omitempty"`
 	Institution     string  `json:"institution,omitempty"`
+	InstitutionID   *int64  `json:"institution_id,omitempty"`
 	IconKey         string  `json:"icon_key,omitempty"`
 	BillingType     string  `json:"billing_type,omitempty"`
 	BillingDay      *int    `json:"billing_day,omitempty"`

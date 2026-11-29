@@ -11,6 +11,7 @@
 #   6. Guardrail de campos numéricos (NumberInput, sin <input type="number"> nuevo).
 #   7. Guardrail de documentación MCP (MCP modificado exige docs/mcp/).
 #   8. Guardrail de impacto en tools MCP (spec con impacto + tests de contrato).
+#   9. Guardrail de cobertura CRUD en tools MCP (entidades y migraciones).
 #
 # Fail-safe: si el hook falla internamente, NO bloquea el commit.
 # Omitir (solo con autorización explícita del usuario): git commit --no-verify
@@ -164,6 +165,20 @@ if [ -x "${ROOT}/scripts/check-mcp-impact.sh" ]; then
   fi
 else
   echo "[pre-commit] aviso: falta scripts/check-mcp-impact.sh; se omite DELIV-MCP-IMPACT." >&2
+fi
+
+# ---------------------------------------------------------------------------
+# 9. Guardrail de cobertura CRUD en tools MCP (DELIV-MCP-CRUD)
+# ---------------------------------------------------------------------------
+
+if [ -x "${ROOT}/scripts/check-mcp-crud-coverage.sh" ]; then
+  if ! "${ROOT}/scripts/check-mcp-crud-coverage.sh" --staged; then
+    fail "El guardrail de cobertura CRUD MCP falló." \
+         "  Declara la entidad y sus tools create/read/list/update/delete en docs/mcp/tools/crud-coverage.json." \
+         "DELIV-MCP-CRUD"
+  fi
+else
+  echo "[pre-commit] aviso: falta scripts/check-mcp-crud-coverage.sh; se omite DELIV-MCP-CRUD." >&2
 fi
 
 exit 0

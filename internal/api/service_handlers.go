@@ -25,28 +25,34 @@ func NewServiceHandlers(service *services.ServiceService, homes *services.HomeSe
 }
 
 type serviceRequest struct {
-	HomeID                int64   `json:"home_id"`
-	Name                  string  `json:"name"`
-	Institution           string  `json:"institution"`
-	CurrencyID            int64   `json:"currency_id"`
-	Frequency             string  `json:"frequency"`
-	SuggestedAmount       float64 `json:"suggested_amount"`
-	Active                bool    `json:"active"`
-	IconKey               string  `json:"icon_key"`
-	BillingType           string  `json:"billing_type"`
-	BillingDay            *int    `json:"billing_day"`
-	AutoGenerate          bool    `json:"auto_generate"`
-	InstitutionID         *int64  `json:"institution_id,omitempty"`
-	InstitutionAnalyzerID *int64  `json:"institution_analyzer_id,omitempty"`
-	StartDate             *string `json:"start_date,omitempty"`
-	EndDate               *string `json:"end_date,omitempty"`
-	IsRecurring           bool    `json:"is_recurring"`
-	AutomationAccountID   *int64  `json:"automation_account_id,omitempty"`
+	Scope                 string                    `json:"scope"`
+	HomeID                *int64                    `json:"home_id"`
+	AutoID                *int64                    `json:"auto_id,omitempty"`
+	Name                  string                    `json:"name"`
+	Institution           string                    `json:"institution"`
+	CurrencyID            int64                     `json:"currency_id"`
+	Frequency             string                    `json:"frequency"`
+	SuggestedAmount       float64                   `json:"suggested_amount"`
+	Active                bool                      `json:"active"`
+	IconKey               string                    `json:"icon_key"`
+	BillingType           string                    `json:"billing_type"`
+	BillingDay            *int                      `json:"billing_day"`
+	AutoGenerate          bool                      `json:"auto_generate"`
+	InstitutionID         *int64                    `json:"institution_id,omitempty"`
+	InstitutionAnalyzerID *int64                    `json:"institution_analyzer_id,omitempty"`
+	StartDate             *string                   `json:"start_date,omitempty"`
+	EndDate               *string                   `json:"end_date,omitempty"`
+	IsRecurring           bool                      `json:"is_recurring"`
+	AutomationAccountID   *int64                    `json:"automation_account_id,omitempty"`
+	Policy                *models.AutoServicePolicy `json:"policy,omitempty"`
+	ConfirmScopeChange    bool                      `json:"confirm_scope_change,omitempty"`
 }
 
 func (h *ServiceHandlers) toModel(req serviceRequest) *models.Service {
 	return &models.Service{
+		Scope:                 req.Scope,
 		HomeID:                req.HomeID,
+		AutoID:                req.AutoID,
 		Name:                  req.Name,
 		Institution:           req.Institution,
 		CurrencyID:            req.CurrencyID,
@@ -63,10 +69,21 @@ func (h *ServiceHandlers) toModel(req serviceRequest) *models.Service {
 		EndDate:               req.EndDate,
 		IsRecurring:           req.IsRecurring,
 		AutomationAccountID:   req.AutomationAccountID,
+		ConfirmScopeChange:    req.ConfirmScopeChange,
 	}
 }
 
-// ListServices responde con los servicios, opcionalmente filtrados por home_id.
+func respondServiceError(w http.ResponseWriter, err error) {
+	var validation *services.ServiceValidationError
+	if errors.As(err, &validation) {
+		respondError(w, validation.Status, validation.Code, validation.Message)
+		return
+	}
+	respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+}
+
+// ListServices responde con los servicios, opcionalmente filtrados por home_id
+// y por ámbito (scope=home|auto).
 func (h *ServiceHandlers) ListServices(w http.ResponseWriter, r *http.Request) {
 	var homeID *int64
 	if raw := r.URL.Query().Get("home_id"); raw != "" {
@@ -77,13 +94,21 @@ func (h *ServiceHandlers) ListServices(w http.ResponseWriter, r *http.Request) {
 		}
 		homeID = &id
 	}
+	var scope *string
+	if raw := r.URL.Query().Get("scope"); raw != "" {
+		if raw != models.ScopeHome && raw != models.ScopeAuto {
+			respondError(w, http.StatusBadRequest, "invalid_scope", "scope debe ser home o auto")
+			return
+		}
+		scope = &raw
+	}
 
 	if err := h.service.ReconcileBills(r.Context()); err != nil {
 		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}
 
-	svcList, err := h.service.List(r.Context(), homeID)
+	svcList, err := h.service.List(r.Context(), homeID, scope)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
@@ -112,14 +137,22 @@ func (h *ServiceHandlers) GetService(w http.ResponseWriter, r *http.Request) {
 
 // CreateService crea un nuevo servicio.
 func (h *ServiceHandlers) CreateService(w http.ResponseWriter, r *http.Request) {
-	count, err := h.homes.Count(r.Context())
-	if err != nil {
-		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
+	var req serviceRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
 		return
 	}
-	if count == 0 {
-		respondError(w, http.StatusPreconditionFailed, "NO_HOMES", "Debe crear al menos un Home/Casa antes de registrar servicios.")
-		return
+
+	if req.Scope == "" || req.Scope == models.ScopeHome {
+		count, err := h.homes.Count(r.Context())
+		if err != nil {
+			respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
+			return
+		}
+		if count == 0 {
+			respondError(w, http.StatusPreconditionFailed, "NO_HOMES", "Debe crear al menos un Home/Casa antes de registrar servicios.")
+			return
+		}
 	}
 
 	instCount, err := h.institutions.Count(r.Context())
@@ -132,15 +165,9 @@ func (h *ServiceHandlers) CreateService(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	var req serviceRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
-		return
-	}
-
-	svc, err := h.service.Create(r.Context(), h.toModel(req))
+	svc, err := h.service.CreateWithPolicy(r.Context(), h.toModel(req), req.Policy)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		respondServiceError(w, err)
 		return
 	}
 	respondJSON(w, http.StatusCreated, svc)
@@ -162,9 +189,9 @@ func (h *ServiceHandlers) UpdateService(w http.ResponseWriter, r *http.Request) 
 
 	model := h.toModel(req)
 	model.ID = id
-	svc, err := h.service.Update(r.Context(), model)
+	svc, err := h.service.UpdateWithPolicy(r.Context(), model, req.Policy)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		respondServiceError(w, err)
 		return
 	}
 	if svc == nil {

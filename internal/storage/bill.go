@@ -99,6 +99,17 @@ func (s *BillStorage) FindByServiceFileHash(ctx context.Context, serviceID int64
 	return scanBill(row)
 }
 
+// CountByService cuenta las facturas no eliminadas de un servicio (SPEC-167).
+func (s *BillStorage) CountByService(ctx context.Context, serviceID int64) (int64, error) {
+	var count int64
+	if err := s.db.QueryRowContext(ctx,
+		"SELECT COUNT(*) FROM bills WHERE service_id = ? AND deleted_at IS NULL", serviceID,
+	).Scan(&count); err != nil {
+		return 0, fmt.Errorf("contar facturas del servicio: %w", err)
+	}
+	return count, nil
+}
+
 // Create inserta una nueva factura, resolviendo el ciclo del servicio para su
 // período (SPEC-091). Todas las vías de creación (auto-gen, scheduler, webhook,
 // manual) quedan etiquetadas con el ciclo que contiene el período.
@@ -271,10 +282,18 @@ func (s *BillStorage) Reactivate(ctx context.Context, id int64) error {
 func (s *BillStorage) ListPendingWithDetails(ctx context.Context) ([]models.PendingBillDetail, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT b.id, b.service_id, b.year, b.month, b.amount, b.status, b.due_date, b.created_at,
-		       s.home_id, h.name, COALESCE(i.name, s.institution, ''), s.name, COALESCE(c.symbol, ''), COALESCE(c.code, '')
+		       s.home_id,
+		       COALESCE(h.name, CASE
+		           WHEN a.id IS NOT NULL THEN TRIM(a.brand || ' ' || a.model ||
+		               CASE WHEN a.placa <> '' THEN ' (' || a.placa || ')' ELSE '' END)
+		           ELSE ''
+		       END),
+		       COALESCE(s.scope, 'home'),
+		       COALESCE(i.name, s.institution, ''), s.name, COALESCE(c.symbol, ''), COALESCE(c.code, '')
 		FROM bills b
 		JOIN services s ON s.id = b.service_id AND s.deleted_at IS NULL
-		JOIN homes h ON h.id = s.home_id
+		LEFT JOIN homes h ON h.id = s.home_id
+		LEFT JOIN autos a ON a.id = s.auto_id
 		LEFT JOIN institutions i ON i.id = s.institution_id
 		LEFT JOIN currencies c ON c.id = s.currency_id
 		WHERE b.status = 'pending' AND b.deleted_at IS NULL
@@ -289,9 +308,13 @@ func (s *BillStorage) ListPendingWithDetails(ctx context.Context) ([]models.Pend
 	for rows.Next() {
 		var d models.PendingBillDetail
 		var dueDate sql.NullString
+		var homeID sql.NullInt64
 		if err := rows.Scan(&d.BillID, &d.ServiceID, &d.Year, &d.Month, &d.Amount, &d.Status,
-			&dueDate, &d.CreatedAt, &d.HomeID, &d.HomeName, &d.Institution, &d.ServiceName, &d.CurrencySymbol, &d.CurrencyCode); err != nil {
+			&dueDate, &d.CreatedAt, &homeID, &d.HomeName, &d.TargetType, &d.Institution, &d.ServiceName, &d.CurrencySymbol, &d.CurrencyCode); err != nil {
 			return nil, fmt.Errorf("escanear factura pendiente: %w", err)
+		}
+		if homeID.Valid {
+			d.HomeID = homeID.Int64
 		}
 		if dueDate.Valid {
 			d.DueDate = &dueDate.String

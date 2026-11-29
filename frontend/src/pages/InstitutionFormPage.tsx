@@ -18,7 +18,12 @@ export default function InstitutionFormPage() {
   const { showToast } = useToast()
   const isEdit = !!id
   const nameInputRef = useRef<HTMLInputElement>(null)
-  const [formData, setFormData] = useState({ name: '', category_id: null as number | null, analyzer_ids: [] as string[] })
+  const [formData, setFormData] = useState({
+    name: '',
+    category_id: null as number | null,
+    scope: 'both' as 'home' | 'auto' | 'both',
+    analyzer_ids: [] as string[],
+  })
   const [analyzers, setAnalyzers] = useState<AnalyzerInfo[]>([])
   const [categories, setCategories] = useState<InstitutionCategory[]>([])
   const [modalOpen, setModalOpen] = useState(false)
@@ -78,7 +83,12 @@ export default function InstitutionFormPage() {
     try {
       const inst = await api.institutions.get(Number(id))
       if (inst) {
-        setFormData(prev => ({ ...prev, name: inst.name, category_id: inst.category_id || null }))
+        setFormData(prev => ({
+          ...prev,
+          name: inst.name,
+          category_id: inst.category_id || null,
+          scope: inst.scope || 'both',
+        }))
       }
       const instAnalyzers = await api.institutions.getAnalyzers(Number(id))
       if (instAnalyzers) {
@@ -103,7 +113,7 @@ export default function InstitutionFormPage() {
     setNameError(false)
     setLoading(true)
     try {
-      const payload = { name: formData.name, category_id: formData.category_id }
+      const payload = { name: formData.name, category_id: formData.category_id, scope: formData.scope }
       if (isEdit) {
         await api.institutions.update(Number(id), payload)
         await api.institutions.setAnalyzers(Number(id), formData.analyzer_ids)
@@ -205,6 +215,19 @@ export default function InstitutionFormPage() {
                 value={formData.category_id || ''}
                 onChange={(value) => setFormData(prev => ({ ...prev, category_id: value ? Number(value) : null }))}
                 placeholder={t('institutions.select_category')}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1">{t('institutions.scope')}</label>
+              <Select
+                options={[
+                  { value: 'home', label: t('institutions.scope_home') },
+                  { value: 'auto', label: t('institutions.scope_auto') },
+                  { value: 'both', label: t('institutions.scope_both') },
+                ]}
+                value={formData.scope}
+                onChange={(value) => setFormData(prev => ({ ...prev, scope: value as 'home' | 'auto' | 'both' }))}
               />
             </div>
           </div>

@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
@@ -29,9 +30,34 @@ func OpenDB(dbPath, migrationsDir string) (*sql.DB, error) {
 
 // Migrate aplica todos los archivos .up.sql del directorio de migraciones en orden,
 // registrando cada una en la tabla schema_migrations para evitar re-ejecuciones.
+//
+// Usa una única conexión y desactiva foreign_keys durante el loop: las
+// migraciones de rebuild (DROP TABLE + RENAME) con hijos existentes fallan en
+// SQLite si las FKs están activas al hacer COMMIT (SPEC-167). El estado se
+// restaura antes de devolver la conexión al pool.
 func Migrate(db *sql.DB, migrationsDir string) error {
-	if err := ensureSchemaMigrationsTable(db); err != nil {
+	ctx := context.Background()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("abrir conexión de migraciones: %w", err)
+	}
+	defer conn.Close()
+
+	if err := ensureSchemaMigrationsTable(conn); err != nil {
 		return fmt.Errorf("crear tabla de migraciones: %w", err)
+	}
+
+	var foreignKeys int
+	if err := conn.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&foreignKeys); err != nil {
+		return fmt.Errorf("leer pragma foreign_keys: %w", err)
+	}
+	if foreignKeys != 0 {
+		if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys=OFF"); err != nil {
+			return fmt.Errorf("desactivar foreign_keys para migrar: %w", err)
+		}
+		defer func() {
+			_, _ = conn.ExecContext(context.Background(), "PRAGMA foreign_keys=ON")
+		}()
 	}
 
 	entries, err := os.ReadDir(migrationsDir)
@@ -48,7 +74,7 @@ func Migrate(db *sql.DB, migrationsDir string) error {
 	sort.Strings(ups)
 
 	for _, name := range ups {
-		applied, err := isMigrationApplied(db, name)
+		applied, err := isMigrationApplied(conn, name)
 		if err != nil {
 			return fmt.Errorf("verificar migración %s: %w", name, err)
 		}
@@ -61,7 +87,7 @@ func Migrate(db *sql.DB, migrationsDir string) error {
 			return fmt.Errorf("leer migración %s: %w", name, err)
 		}
 
-		tx, err := db.Begin()
+		tx, err := conn.BeginTx(ctx, nil)
 		if err != nil {
 			return fmt.Errorf("iniciar transacción para %s: %w", name, err)
 		}
@@ -83,8 +109,13 @@ func Migrate(db *sql.DB, migrationsDir string) error {
 	return nil
 }
 
-func ensureSchemaMigrationsTable(db *sql.DB) error {
-	_, err := db.Exec(`
+type sqlExecutor interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func ensureSchemaMigrationsTable(exec sqlExecutor) error {
+	_, err := exec.ExecContext(context.Background(), `
 		CREATE TABLE IF NOT EXISTS schema_migrations (
 			version TEXT PRIMARY KEY,
 			applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -93,9 +124,10 @@ func ensureSchemaMigrationsTable(db *sql.DB) error {
 	return err
 }
 
-func isMigrationApplied(db *sql.DB, version string) (bool, error) {
+func isMigrationApplied(exec sqlExecutor, version string) (bool, error) {
 	var count int
-	if err := db.QueryRow("SELECT COUNT(*) FROM schema_migrations WHERE version = ?", version).Scan(&count); err != nil {
+	if err := exec.QueryRowContext(context.Background(),
+		"SELECT COUNT(*) FROM schema_migrations WHERE version = ?", version).Scan(&count); err != nil {
 		return false, err
 	}
 	return count > 0, nil

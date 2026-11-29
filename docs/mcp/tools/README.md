@@ -10,12 +10,12 @@ description: "Convenciones y listado de tools MCP disponibles"
 
 - `snake_case`, con el dominio primero: `bills_list`, `entities_search`, `autos_maintenance_register`, `bank_accounts_search`, `budget_transactions_create`.
 - El prefijo del dominio separa conceptos homónimos: las cuentas del presupuesto son `budget_accounts_list` (tabla `accounts`) y las cuentas bancarias son `bank_accounts_search` (tabla `bank_accounts`).
-- Verbo al final: `list`/`search` (lectura), `create` (alta), `update` (edición), `generate` (alta masiva), `pay` (acción), `register` (registro de un hecho).
-- Las tools de escritura respetan `P40LA_MCP_ALLOW_WRITES`. Las de facturas, autos, presupuesto, las siete de reparaciones del hogar y las siete de reportes de vivienda declaran `dry_run`; las altas de entidades y las de banca no tienen previsualización y verifican duplicados antes del POST; `homes_update` es una edición idempotente de un hogar, rechaza un `name` que ya pertenece a otro hogar y tampoco tiene `dry_run`. Las de banca resuelven banco y moneda por nombre/código; las de reparaciones incluyen el alta de la reparación vacía, el registro de líneas —que resuelve o crea el mantenimiento del día y deduplica por línea—, la edición de la cabecera y de cada línea, el borrado de una línea —que nunca borra la cabecera— y el movimiento de líneas entre reparaciones del mismo hogar; las de reportes de vivienda dan de alta un reporte en estado `reported`, editan su cabecera con merge parcial, lo convierten en una reparación vacía o lo descartan/reactivan, y suman las tools de evidencia que listan, enlazan la carga, agregan y borran fotos o videos; las de presupuesto resuelven la categoría por ID o por nombre exacto, la cuenta por ID, vínculo de la categoría o primera activa, y deduplican el gasto por fecha, categoría, monto y `payee`. Las **32 tools de lectura** no dependen de la compuerta: búsquedas (`entities_search`, `bank_accounts_search`, `credit_cards_search`, `autos_list`) y las vistas y detalles agregados en SPEC-154, SPEC-159, SPEC-163 y SPEC-165 (pensión, alquileres, deudas, estados de cuenta, reparaciones, reportes de vivienda, facturas por mes, alertas, configuración y presupuesto).
+- Verbo al final: `list`/`search` (lectura), `create` (alta), `update` (edición), `delete` (baja), `generate` (alta masiva), `pay` (acción), `register` (registro de un hecho).
+- Las tools de escritura respetan `P40LA_MCP_ALLOW_WRITES`. Facturas, autos (incluidos los alquileres diarios), presupuesto, reparaciones del hogar y reportes de vivienda declaran `dry_run`; también lo declaran `services_delete` e `institutions_delete`. Las altas de entidades, las ediciones `homes_update`/`services_update`/`institutions_update` y las de banca no previsualizan: escriben en una sola llamada. Las altas de entidades y banca verifican duplicados antes del POST; las ediciones de entidades hacen merge parcial. Las de banca resuelven banco y moneda por nombre/código; las de reparaciones incluyen el alta de la reparación vacía, el registro de líneas —que resuelve o crea el mantenimiento del día y deduplica por línea—, la edición de la cabecera y de cada línea, el borrado de una línea —que nunca borra la cabecera— y el movimiento de líneas entre reparaciones del mismo hogar; las de reportes de vivienda dan de alta un reporte en estado `reported`, editan su cabecera con merge parcial, lo convierten en una reparación vacía o lo descartan/reactivan, y suman las tools de evidencia que listan, enlazan la carga, agregan y borran fotos o videos; las de presupuesto resuelven la categoría por ID o por nombre exacto, la cuenta por ID, vínculo de la categoría o primera activa, y deduplican el gasto por fecha, categoría, monto y `payee`. Las **34 tools de lectura** no dependen de la compuerta: búsquedas (`entities_search`, `bank_accounts_search`, `credit_cards_search`, `autos_list`), alquileres y finanzas de autos (`auto_rentals_list`, `autos_finance_summary`) y las vistas y detalles agregados en SPEC-154, SPEC-159, SPEC-163, SPEC-165 y SPEC-167 (pensión, alquileres, deudas, estados de cuenta, reparaciones, reportes de vivienda, facturas por mes, alertas, configuración, presupuesto y finanzas de autos).
 
 ## Tools actuales
 
-El catálogo tiene **63 tools**: 32 de lectura y 31 de escritura.
+El catálogo tiene **72 tools**: 34 de lectura y 38 de escritura.
 
 | Tool | Dominio | Tipo | Documentación |
 |---|---|---|---|
@@ -27,6 +27,8 @@ El catálogo tiene **63 tools**: 32 de lectura y 31 de escritura.
 | `services_get` | Servicios | Lectura | [entities.md](entities.md) |
 | `autos_list` | Autos | Lectura | [autos.md](autos.md) |
 | `autos_inspection_alerts` | Autos | Lectura | [autos.md](autos.md) |
+| `auto_rentals_list` | Autos | Lectura | [autos.md](autos.md) |
+| `autos_finance_summary` | Autos | Lectura | [autos.md](autos.md) |
 | `bank_accounts_search` | Banca | Lectura | [banking.md](banking.md) |
 | `credit_cards_search` | Banca | Lectura | [banking.md](banking.md) |
 | `credit_card_statements_list` | Banca | Lectura | [cards.md](cards.md) |
@@ -58,6 +60,9 @@ El catálogo tiene **63 tools**: 32 de lectura y 31 de escritura.
 | `autos_maintenance_register` | Autos | Escritura | [autos.md](autos.md) |
 | `autos_inspection_register` | Autos | Escritura | [autos.md](autos.md) |
 | `autos_insurance_register` | Autos | Escritura | [autos.md](autos.md) |
+| `auto_rentals_create` | Autos | Escritura | [autos.md](autos.md) |
+| `auto_rentals_update` | Autos | Escritura | [autos.md](autos.md) |
+| `auto_rentals_delete` | Autos | Escritura | [autos.md](autos.md) |
 | `home_maintenance_create` | Reparaciones | Escritura | [home-maintenance.md](home-maintenance.md) |
 | `home_maintenance_update` | Reparaciones | Escritura | [home-maintenance.md](home-maintenance.md) |
 | `home_maintenance_labor_register` | Reparaciones | Escritura | [home-maintenance.md](home-maintenance.md) |
@@ -75,13 +80,19 @@ El catálogo tiene **63 tools**: 32 de lectura y 31 de escritura.
 | `homes_create` | Hogares | Escritura | [entities.md](entities.md) |
 | `homes_update` | Hogares | Escritura | [entities.md](entities.md) |
 | `institutions_create` | Instituciones | Escritura | [entities.md](entities.md) |
+| `institutions_update` | Instituciones | Escritura | [entities.md](entities.md) |
+| `institutions_delete` | Instituciones | Escritura | [entities.md](entities.md) |
 | `banks_create` | Bancos | Escritura | [entities.md](entities.md) |
 | `services_create` | Servicios | Escritura | [entities.md](entities.md) |
+| `services_update` | Servicios | Escritura | [entities.md](entities.md) |
+| `services_delete` | Servicios | Escritura | [entities.md](entities.md) |
 | `bank_accounts_create` | Banca | Escritura | [banking.md](banking.md) |
 | `bank_accounts_update` | Banca | Escritura | [banking.md](banking.md) |
 | `credit_cards_create` | Banca | Escritura | [banking.md](banking.md) |
 | `credit_cards_update` | Banca | Escritura | [banking.md](banking.md) |
 | `budget_transactions_create` | Presupuesto | Escritura | [budget.md](budget.md) |
+
+Las **9 tools de SPEC-167** completan el CRUD MCP de servicios e instituciones y agregan alquileres diarios y finanzas por vehículo. `services_update`/`services_delete` e `institutions_update`/`institutions_delete` cierran el CRUD; `auto_rentals_list`/`create`/`update`/`delete` cubren los alquileres diarios y `autos_finance_summary` el resumen mensual. La regla **DELIV-MCP-CRUD** exige que toda entidad CRUD creada o modificada por una spec tenga tools de crear, leer/listar, editar y eliminar, y se declare en [`crud-coverage.json`](crud-coverage.json); `./scripts/check-mcp-crud-coverage.sh --staged` lo valida en el hook.
 
 Las **19 tools de la Ola 1 de SPEC-154** son de solo lectura, reutilizan endpoints existentes y no agregan la compuerta de escritura. Las que pueden devolver datos personales o secretos aplican una lista de omisión o una allowlist: `alerts_list` omite `speech`, `settings_status` expone solo una allowlist (sin secretos, emails ni chat IDs), `automation_accounts_list` y `automation_runs_list` omiten `identifier`, `webhook_url` y payloads, y las `rental_*` omiten emails y teléfonos de primer nivel.
 
@@ -91,11 +102,12 @@ El **toolset de reportes de vivienda** (SPEC-165) agrega tres tools de lectura y
 
 El **toolset de presupuesto** (SPEC-163) agrega cuatro tools de lectura y una de escritura sobre el módulo estilo YNAB de SPEC-093. Las lecturas no dependen de la compuerta y sirven para que el agente mapee un gasto a su categoría y su cuenta: `budget_categories_list` devuelve los grupos con sus categorías activas, `budget_accounts_list` las cuentas del presupuesto con su moneda y saldo calculado, `budget_transactions_list` las transacciones de un mes y `budget_month_view` la vista mensual con `assigned`, `activity` y `available` por moneda. `budget_transactions_create` registra un gasto (`outflow`), deriva el mes de la fecha y la moneda de la cuenta, resuelve la categoría por ID o por nombre exacto y deduplica por fecha, categoría, monto y `payee`; respeta `dry_run` y la compuerta.
 
-## Contrato congelado y manifiesto de impacto
+## Contrato congelado, manifiesto de impacto y cobertura CRUD
 
 El catálogo se controla con:
 
 - [`impact.json`](impact.json) — manifiesto de dependencias: entrypoints, archivos de backend, endpoints, tests y documentación. Lo valida `./scripts/check-mcp-impact.sh --check-map` y lo exige el hook `pre-commit`. El formato, los comandos y el flujo de trabajo están en [impact.md](impact.md).
+- [`crud-coverage.json`](crud-coverage.json) — manifiesto de cobertura CRUD por entidad: `create`, `read`/`list`, `update` y `delete`, cada uno con una tool existente. Lo exige la regla **DELIV-MCP-CRUD**: toda entidad CRUD creada o modificada por una spec debe tener las cuatro operaciones. Lo valida `./scripts/check-mcp-crud-coverage.sh --staged` (o `--check-map`) desde el hook `pre-commit`.
 - [`contracts.json`](contracts.json) — golden de `tools/list`: nombres, descripciones, esquemas de entrada/salida y anotaciones. `TestToolContracts` (`internal/mcp/tools/all/contract_test.go`) falla si el contrato cambia sin actualizar el archivo.
 - `TestMCPBackendContract` (`internal/api/mcp_backend_contract_test.go`) — sin golden: recorre API key → router → handler → servicio → storage → JSON con una DB temporal y detecta drift de rutas, tags JSON, auth o `source=mcp`.
 
@@ -111,6 +123,7 @@ Después revisá el diff de `contracts.json`, corré el test sin `-update-contra
 go test ./internal/mcp/...
 go test ./internal/api -run TestMCPBackendContract
 ./scripts/check-mcp-impact.sh --staged --gate
+./scripts/check-mcp-crud-coverage.sh --staged
 ```
 
 ## Mismos tools en stdio y HTTP
@@ -119,7 +132,7 @@ El catálogo no cambia según el transporte. `p40la-mcp` monta el mismo `mcp.Ser
 
 Lo que cambia es la **compuerta de escritura**:
 
-| Transporte | Lectura (las 32 tools de solo lectura) | Escritura (`dry_run=false` en facturas, autos, presupuesto, reparaciones del hogar y reportes de vivienda; `*_create`/`*_update` de entidades y banca) |
+| Transporte | Lectura (las 34 tools de solo lectura) | Escritura (`dry_run=false` en facturas, autos —incluidos alquileres—, presupuesto, reparaciones, reportes y borrados de entidades; altas y ediciones de entidades y banca sin `dry_run`) |
 |---|---|---|
 | stdio | Siempre disponible | Requiere `P40LA_MCP_ALLOW_WRITES=true` |
 | HTTP | Siempre disponible | Requiere `P40LA_MCP_ALLOW_WRITES=true` **y** `P40LA_MCP_REMOTE_WRITES=true` |
@@ -138,7 +151,7 @@ En las tools de banca, que no tienen `dry_run`, el `hint` omite esa alternativa 
 
 El modo HTTP no agrega tools nuevas ni cambia los schemas de entrada. Los límites de body (1 MiB), rate limit y auditoría son del servidor, no de cada tool. Ver [http.md](../http.md), [oauth.md](../oauth.md) y [security.md](../security.md).
 
-En las tools `*_create` el `hint` solo pide habilitar las variables, porque no existe `dry_run` para previsualizar. La compuerta se evalúa antes de validar la entrada: sin permisos, la tool no llama al backend.
+En las tools sin `dry_run` (altas, `homes_update`, `services_update`, `institutions_update` y banca) el `hint` solo pide habilitar las variables, porque no existe previsualización. La compuerta se evalúa antes de validar la entrada: sin permisos, la tool no llama al backend.
 
 ## Respuestas
 
@@ -154,14 +167,16 @@ Las tools devuelven contenido de texto JSON y `structuredContent` con el mismo o
 
 ## Anotaciones MCP
 
-- Lectura: las **32 tools de solo lectura** (`bills_list`, `entities_search`, `services_get`, `autos_list`, `autos_inspection_alerts`, `bank_accounts_search`, `credit_cards_search`, las vistas de facturas y las de pensión, alquileres, deudas, estados de cuenta, reparaciones y reportes de vivienda —incluidos `home_maintenance_get`, `home_work_request_list`, `home_work_request_get` y `home_work_request_attachment_list`—, automatizaciones, alertas, configuración y presupuesto) usan `readOnlyHint=true` y `openWorldHint=false`. Ninguna declara `destructiveHint` ni modifica datos.
-- Escritura idempotente de facturas y autos: `bills_generate`, `bills_pay` y `autos_update` usan `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false`.
+- Lectura: las **34 tools de solo lectura** (`bills_list`, `entities_search`, `services_get`, `autos_list`, `autos_inspection_alerts`, `auto_rentals_list`, `autos_finance_summary`, `bank_accounts_search`, `credit_cards_search`, las vistas de facturas y las de pensión, alquileres, deudas, estados de cuenta, reparaciones y reportes de vivienda —incluidos `home_maintenance_get`, `home_work_request_list`, `home_work_request_get` y `home_work_request_attachment_list`—, automatizaciones, alertas, configuración y presupuesto) usan `readOnlyHint=true` y `openWorldHint=false`. Ninguna declara `destructiveHint` ni modifica datos.
+- Escritura idempotente de facturas y autos: `bills_generate`, `bills_pay`, `autos_update` y `auto_rentals_update` usan `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false`.
 - Altas de autos: `autos_create`, `autos_maintenance_register`, `autos_inspection_register` y `autos_insurance_register` usan `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false`.
+- Alquileres de autos: `auto_rentals_create` y `auto_rentals_delete` declaran `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false`; `auto_rentals_update` declara `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false`. Sus anotaciones quedan congeladas en `contracts.json`.
 - Reparaciones del hogar: `home_maintenance_create`, `home_maintenance_labor_register` y `home_maintenance_supplies_register` son aditivas y declaran `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false`; el alta no deduplica y las de registro deduplican por día antes de escribir, pero dos llamadas concurrentes podrían crear líneas distintas. `home_maintenance_item_move` declara `destructiveHint=true` (con `delete_source_if_empty=true` puede borrar la reparación de origen), `idempotentHint=false` y `openWorldHint=false`. Las ediciones `home_maintenance_update` y `home_maintenance_item_update` declaran `destructiveHint=true` (reemplazan la cabecera o la línea completa), `idempotentHint=true` y `openWorldHint=false`. `home_maintenance_item_delete` declara `destructiveHint=true`, `idempotentHint=true` (repetir el borrado no cambia el estado, aunque el segundo intento devuelve `item_not_found`) y `openWorldHint=false`. Sus anotaciones quedan congeladas en `contracts.json`.
 - Reportes de vivienda: `home_work_request_list`, `home_work_request_get` y `home_work_request_attachment_list` declaran `readOnlyHint=true` y `openWorldHint=false`. `home_work_request_create` es aditiva y declara `destructiveHint=false`, `idempotentHint=false` y `openWorldHint=false`: con `client_request_id` evita duplicados, pero sin la clave repetir crea otro reporte. `home_work_request_update` y `home_work_request_status` declaran `destructiveHint=true`, `idempotentHint=true` y `openWorldHint=false`; `home_work_request_convert` declara `destructiveHint=true`, `idempotentHint=false` y `openWorldHint=false` porque crea una reparación y enlaza el reporte. `home_work_request_attachment_upload_link` declara `destructiveHint=false`, `idempotentHint=false` y `openWorldHint=true` porque emite una URL y un token de corta vida hacia el origen del backend. `home_work_request_attachment_add` declara `destructiveHint=false`, `idempotentHint=true` y `openWorldHint=false` (deduplica por `sha256`). `home_work_request_attachment_delete` declara `destructiveHint=true`, `idempotentHint=true` y `openWorldHint=false`. Sus anotaciones quedan congeladas en `contracts.json`.
 - Altas de entidades: `homes_create`, `institutions_create`, `banks_create` y `services_create` usan `destructiveHint=true`, `openWorldHint=false`. No declaran `idempotentHint`.
-- Edición de hogares: `homes_update` usa `destructiveHint=true`, `idempotentHint=true`, `openWorldHint=false`. No tiene `dry_run`.
+- Ediciones de entidades: `homes_update`, `services_update` e `institutions_update` usan `destructiveHint=true`, `idempotentHint=true`, `openWorldHint=false`. No tienen `dry_run`.
+- Borrados de entidades: `services_delete` e `institutions_delete` usan `destructiveHint=true`, `idempotentHint=false`, `openWorldHint=false`. Previsualizan con `dry_run=true` por defecto.
 - Escritura de banca: las altas y ediciones usan `destructiveHint=true` y `openWorldHint=false`. Las ediciones (`*_update`) usan `idempotentHint=true`; las altas (`*_create`) usan `idempotentHint=false`.
 - Presupuesto: las cuatro tools de lectura (`budget_categories_list`, `budget_accounts_list`, `budget_transactions_list` y `budget_month_view`) declaran `readOnlyHint=true` y `openWorldHint=false`. `budget_transactions_create` es aditiva y declara `destructiveHint=false`, `idempotentHint=false` y `openWorldHint=false`: deduplica antes de escribir, pero dos llamadas concurrentes podrían crear dos filas. Sus anotaciones quedan congeladas en `contracts.json`.
 
-`destructiveHint=false` en facturas y autos significa que son aditivas (crean o actualizan estado), no borran datos. En las altas de entidades y en banca el valor es `true` de forma conservadora: las tools de alta no garantizan ser seguras ante reintentos, aunque en la práctica solo agregan registros y nunca borran; las ediciones modifican datos existentes. La confirmación humana sigue siendo obligatoria por el impacto en los datos. `autos_insurance_register` declara `idempotentHint=false`; repetir con el mismo `service_id` devuelve `already_exists` y no crea un duplicado.
+`destructiveHint=false` en facturas y en la mayoría de las tools de autos significa que son aditivas o actualizan estado, no borran datos. `auto_rentals_delete` es la excepción del contrato: declara `false` pero elimina el alquiler, por eso exige `dry_run` y no es idempotente. En las altas, ediciones y borrados de entidades y en banca el valor es `true` de forma conservadora: las altas y ediciones no garantizan ser seguras ante reintentos y las ediciones o borrados modifican datos existentes. La confirmación humana sigue siendo obligatoria por el impacto en los datos. `autos_insurance_register` declara `idempotentHint=false`; repetir con el mismo `service_id` devuelve `already_exists` y no crea un duplicado.

@@ -156,7 +156,7 @@ func newSyncTestEnv(t *testing.T) *syncTestEnv {
 func (e *syncTestEnv) createService(t *testing.T, name string, accountID *int64) *appmodels.Service {
 	t.Helper()
 	svc, err := e.serviceSvc.Create(context.Background(), &appmodels.Service{
-		HomeID:              e.homeID,
+		HomeID:              &e.homeID,
 		Name:                name,
 		CurrencyID:          e.currencyID,
 		Frequency:           "monthly",

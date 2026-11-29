@@ -31,6 +31,7 @@ type PendingBillDetail struct {
 	ServiceID      int64     `json:"service_id"`
 	HomeID         int64     `json:"home_id"`
 	HomeName       string    `json:"home_name"`
+	TargetType     string    `json:"target_type"`
 	Institution    string    `json:"institution"`
 	ServiceName    string    `json:"service_name"`
 	CurrencySymbol string    `json:"currency_symbol"`

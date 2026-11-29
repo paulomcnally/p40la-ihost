@@ -103,7 +103,7 @@ func (s *BillingScheduler) checkAndGenerate() {
 
 	slog.Info("billing scheduler: generando facturas automáticas", "date", today)
 
-	services, err := s.serviceStorage.List(ctx, nil)
+	services, err := s.serviceStorage.List(ctx, nil, nil)
 	if err != nil {
 		slog.Error("billing scheduler: error al listar servicios", "error", err)
 		return

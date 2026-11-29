@@ -79,7 +79,7 @@ func (s *TelegramBotService) handleSincronizarServicios(ctx context.Context, b *
 // automation vinculada (SPEC-103 ADR-001). El "plugin de sincronización" se
 // representa en p40la-ihost por services.automation_account_id.
 func (s *TelegramBotService) syncableServices(ctx context.Context) ([]appmodels.Service, error) {
-	all, err := s.serviceStorage.List(ctx, nil)
+	all, err := s.serviceStorage.List(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}

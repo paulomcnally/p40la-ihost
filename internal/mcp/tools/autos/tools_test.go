@@ -48,6 +48,44 @@ type fakeAPI struct {
 	insureReq     *api.InsuranceRequest
 	insureResult  *api.Insurance
 	insureErr     error
+
+	rentals       []api.AutoRental
+	rentalsErr    error
+	rentalReq     *api.AutoRentalRequest
+	rentalCreated *api.AutoRental
+	rentalUpdated *api.AutoRental
+	rentalDeleted *int64
+	finance       *api.AutoFinanceSummary
+	financeErr    error
+}
+
+func (f *fakeAPI) ListAutoRentals(context.Context, int64) ([]api.AutoRental, error) {
+	return f.rentals, f.rentalsErr
+}
+
+func (f *fakeAPI) CreateAutoRental(_ context.Context, autoID int64, req api.AutoRentalRequest) (*api.AutoRental, error) {
+	f.rentalReq = &req
+	if f.rentalCreated != nil {
+		return f.rentalCreated, nil
+	}
+	return &api.AutoRental{ID: 1, AutoID: autoID, StartDate: req.StartDate, EndDate: req.EndDate, DailyAmount: req.DailyAmount, CurrencyID: req.CurrencyID, Status: req.Status}, nil
+}
+
+func (f *fakeAPI) UpdateAutoRental(_ context.Context, autoID, rentalID int64, req api.AutoRentalRequest) (*api.AutoRental, error) {
+	f.rentalReq = &req
+	if f.rentalUpdated != nil {
+		return f.rentalUpdated, nil
+	}
+	return &api.AutoRental{ID: rentalID, AutoID: autoID, StartDate: req.StartDate, EndDate: req.EndDate, DailyAmount: req.DailyAmount, CurrencyID: req.CurrencyID, Status: req.Status}, nil
+}
+
+func (f *fakeAPI) DeleteAutoRental(_ context.Context, _, rentalID int64) error {
+	f.rentalDeleted = &rentalID
+	return nil
+}
+
+func (f *fakeAPI) GetAutoFinanceSummary(context.Context, int, int) (*api.AutoFinanceSummary, error) {
+	return f.finance, f.financeErr
 }
 
 func (f *fakeAPI) ListAutos(context.Context) ([]api.Auto, error) { return f.autos, nil }

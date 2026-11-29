@@ -129,7 +129,7 @@ func TestServiceContractLifecycle(t *testing.T) {
 	store := NewContractStore(t.TempDir())
 	svc.SetContractStore(store)
 
-	list, err := svc.List(ctx, nil)
+	list, err := svc.List(ctx, nil, nil)
 	if err != nil || len(list) != 1 {
 		t.Fatalf("List: %v, %v", list, err)
 	}

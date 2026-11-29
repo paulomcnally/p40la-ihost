@@ -53,7 +53,7 @@ func createTestService(t *testing.T, webhookSvc *WebhookService, serviceSvc *Ser
 	}
 
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet Webhook",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,
@@ -384,7 +384,7 @@ func TestWebhookYearlyIgnoresMonth(t *testing.T) {
 	}
 	currencies, _ := serviceSvc.currencies.List(ctx)
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Seguro Anual",
 		CurrencyID:      currencies[0].ID,
 		Frequency:       FrequencyYearly,

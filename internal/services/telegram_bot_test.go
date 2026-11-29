@@ -892,7 +892,7 @@ func TestSincronizarServicioCommand(t *testing.T) {
 	}
 	accountID := int64(7)
 	svc, err := serviceSvc.Create(ctx, &appmodels.Service{
-		HomeID:              home.ID,
+		HomeID:              &home.ID,
 		Name:                "Internet Bot",
 		CurrencyID:          currencies[0].ID,
 		Frequency:           "monthly",

@@ -151,6 +151,14 @@ func BuildRouter(handler *Handler, auth *services.AuthService, staticDir string)
 	mux.Handle("DELETE /api/autos/{id}", authMiddleware(http.HandlerFunc(handler.auto.DeleteAuto)))
 
 	// APIs de mantenimientos e inspecciones mecánicas (SPEC-124)
+	if handler.autoRental != nil {
+		mux.Handle("GET /api/autos/finance/summary", authMiddleware(http.HandlerFunc(handler.autoRental.AutoFinanceSummary)))
+		mux.Handle("GET /api/autos/{id}/rentals", authMiddleware(http.HandlerFunc(handler.autoRental.ListAutoRentals)))
+		mux.Handle("POST /api/autos/{id}/rentals", authMiddleware(http.HandlerFunc(handler.autoRental.CreateAutoRental)))
+		mux.Handle("PUT /api/autos/{id}/rentals/{rental_id}", authMiddleware(http.HandlerFunc(handler.autoRental.UpdateAutoRental)))
+		mux.Handle("DELETE /api/autos/{id}/rentals/{rental_id}", authMiddleware(http.HandlerFunc(handler.autoRental.DeleteAutoRental)))
+	}
+
 	mux.Handle("GET /api/autos/inspection-alerts", authMiddleware(http.HandlerFunc(handler.autoInspection.ListInspectionAlerts)))
 	mux.Handle("GET /api/autos/{id}/maintenances", authMiddleware(http.HandlerFunc(handler.autoMaintenance.ListMaintenances)))
 	mux.Handle("POST /api/autos/{id}/maintenances", authMiddleware(http.HandlerFunc(handler.autoMaintenance.CreateMaintenance)))

@@ -43,7 +43,7 @@ func TestCreateBillFromExtractedDedup(t *testing.T) {
 		t.Fatalf("obtener monedas: %v", err)
 	}
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,
@@ -105,7 +105,7 @@ func TestCreateBillFromExtractedNoHash(t *testing.T) {
 		t.Fatalf("obtener monedas: %v", err)
 	}
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		CurrencyID:      currencies[0].ID,
 		Frequency:       FrequencyMonthly,
