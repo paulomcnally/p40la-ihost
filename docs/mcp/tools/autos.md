@@ -504,7 +504,7 @@ Elimina un alquiler diario. Tiene `dry_run=true` por defecto.
 
 ## `autos_finance_summary`
 
-Resume por auto los ingresos de alquileres diarios, los gastos de servicios `scope=auto`, el neto y los pendientes del mes. Es la misma vista que muestra el panel de resumen de `/autos`. Solo lectura.
+Resume por auto los ingresos de alquileres diarios, los gastos de servicios `scope=auto` y de mantenimientos, el neto y los pendientes del mes. Es la misma vista que muestra el panel de resumen de `/autos`. Solo lectura.
 
 ### Entrada
 
@@ -576,7 +576,7 @@ El ingreso de enero es 200 porque el alquiler de `2026-01-30` a `2026-02-02` se 
 ### Reglas
 
 - `income` suma los alquileres **pagados** prorrateados por los días que caen dentro del mes; `pending_income` hace lo mismo con los alquileres `pending`.
-- `expenses` suma las facturas del mes de servicios `scope=auto` del vehículo; `pending_expenses` suma solo las pendientes.
+- `expenses` suma las facturas del mes de servicios `scope=auto` y los mantenimientos realizados en el mes; `pending_expenses` suma solo las facturas pendientes.
 - `net = income - expenses` por moneda. `pending_income` no se suma a `net`; `pending_expenses` ya está incluido en `expenses`.
 - Los importes se agrupan por **código de moneda** (`NIO`, etc.); si no hay movimientos, el array correspondiente queda vacío.
 - `totals` repite los cinco importes agregados de todos los autos, por moneda.
@@ -971,7 +971,7 @@ Las tools son adaptadores delgados: validan forma y hacen el preflight de `dry_r
 - **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica.
 - **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio `scope=auto` del mismo vehículo con institución visible para autos (`auto`/`both`).
 - **Alquiler**: rango inclusivo con `end_date >= start_date`, `daily_amount >= 0`, moneda existente y estado `pending`/`paid`; `total = daily_amount × days`.
-- **Resumen financiero**: ingresos de alquileres pagados prorrateados por día, gastos de facturas de servicios auto, neto y pendientes por moneda; `year`/`month` válidos.
+- **Resumen financiero**: ingresos de alquileres pagados prorrateados por día, gastos de facturas de servicios auto y mantenimientos, neto y pendientes por moneda; `year`/`month` válidos.
 
 ## `autos_inspection_alerts`
 

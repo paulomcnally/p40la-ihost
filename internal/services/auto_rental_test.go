@@ -27,6 +27,7 @@ func newAutoRentalFixture(t *testing.T) (*AutoRentalService, *storage.AutoRental
 		}
 	}
 	mustExec("INSERT INTO autos (year, model, brand, color, placa) VALUES (2024, 'Hilux Demo', 'Toyota Demo', 'white', 'DEMO-001')")
+	mustExec("INSERT INTO institutions (name, scope) VALUES ('Taller Demo', 'both')")
 
 	rentals := storage.NewAutoRentalStorage(database)
 	service := NewAutoRentalService(rentals, storage.NewAutoStorage(database), storage.NewCurrencyStorage(database))
@@ -99,6 +100,31 @@ func TestAutoRentalSummaryProratesByDayAndIncludesServiceBills(t *testing.T) {
 	if _, err := bills.Create(ctx, &models.Bill{ServiceID: svc.ID, Year: 2026, Month: 1, Amount: 50, Status: "pending"}); err != nil {
 		t.Fatal(err)
 	}
+	maintenanceResult, err := database.ExecContext(ctx, `
+		INSERT INTO auto_maintenances (auto_id, performed_at, mileage, institution_id, description, currency_id)
+		VALUES (1, '2026-01-15', 15000, 1, 'Cambio de aceite demo', 1)
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	maintenanceID, err := maintenanceResult.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range []struct {
+		kind   string
+		amount float64
+	}{
+		{"labor", 30},
+		{"supplies", 20},
+	} {
+		if _, err := database.ExecContext(ctx, `
+			INSERT INTO auto_maintenance_items (maintenance_id, item_type, description, amount)
+			VALUES (?, ?, 'Detalle demo', ?)
+		`, maintenanceID, item.kind, item.amount); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	jan, err := service.Summary(ctx, 2026, 1)
 	if err != nil {
@@ -111,11 +137,11 @@ func TestAutoRentalSummaryProratesByDayAndIncludesServiceBills(t *testing.T) {
 	if !autoMoneyEqual(row.Income, "NIO", 200) {
 		t.Fatalf("ingreso enero = %+v, quiero 200", row.Income)
 	}
-	if !autoMoneyEqual(row.Expenses, "NIO", 50) || !autoMoneyEqual(row.PendingExpenses, "NIO", 50) {
+	if !autoMoneyEqual(row.Expenses, "NIO", 100) || !autoMoneyEqual(row.PendingExpenses, "NIO", 50) {
 		t.Fatalf("gastos enero = %+v pendientes=%+v", row.Expenses, row.PendingExpenses)
 	}
-	if !autoMoneyEqual(row.Net, "NIO", 150) {
-		t.Fatalf("neto enero = %+v, quiero 150", row.Net)
+	if !autoMoneyEqual(row.Net, "NIO", 100) {
+		t.Fatalf("neto enero = %+v, quiero 100", row.Net)
 	}
 	if len(row.PendingIncome) != 0 {
 		t.Fatalf("pendientes enero = %+v, quiero ninguno", row.PendingIncome)

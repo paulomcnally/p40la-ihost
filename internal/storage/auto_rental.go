@@ -177,7 +177,38 @@ func (s *AutoRentalStorage) AutoExpensesByAuto(ctx context.Context, year, month 
 			pending[autoID][currency] += pend
 		}
 	}
-	return expenses, pending, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	// Los mantenimientos del vehículo también son gasto del mes. Se usa la
+	// fecha de realización y la moneda de la cabecera; el total sale de las
+	// líneas de mano de obra e insumos.
+	maintenanceRows, err := s.db.QueryContext(ctx, `
+		SELECT m.auto_id, c.code, COALESCE(SUM(i.amount), 0)
+		FROM auto_maintenance_items i
+		JOIN auto_maintenances m ON m.id = i.maintenance_id
+		JOIN currencies c ON c.id = m.currency_id
+		WHERE substr(m.performed_at, 1, 7) = printf('%04d-%02d', ?, ?)
+		GROUP BY m.auto_id, c.code
+	`, year, month)
+	if err != nil {
+		return nil, nil, fmt.Errorf("resumir mantenimientos de autos: %w", err)
+	}
+	defer maintenanceRows.Close()
+	for maintenanceRows.Next() {
+		var autoID int64
+		var currency string
+		var total float64
+		if err := maintenanceRows.Scan(&autoID, &currency, &total); err != nil {
+			return nil, nil, fmt.Errorf("escanear mantenimiento de auto: %w", err)
+		}
+		if expenses[autoID] == nil {
+			expenses[autoID] = make(map[string]float64)
+		}
+		expenses[autoID][currency] += total
+	}
+	return expenses, pending, maintenanceRows.Err()
 }
 
 func scanAutoRental(rows *sql.Rows) (models.AutoRental, error) {

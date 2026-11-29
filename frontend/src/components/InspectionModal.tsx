@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useI18nStore } from '../stores/i18nStore'
 import { Icon } from './Icons'
-import Select from './Select'
+import QuickInstitutionModal from './QuickInstitutionModal'
+import Select, { ADD_OPTION_VALUE, addOption } from './Select'
 import type { AutoInspection, AutoInspectionResult, Institution, InstitutionCategory } from '../types'
 
 function todayISO(): string {
@@ -54,6 +55,7 @@ export default function InspectionModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [quickOpen, setQuickOpen] = useState(false)
 
   useEffect(() => {
     Promise.all([api.institutions.list(), api.institutionCategories.list()])
@@ -68,10 +70,13 @@ export default function InspectionModal({
   const centers = inspectionCategory
     ? institutions.filter((institution) => institution.category_id === inspectionCategory.id)
     : []
-  const centerOptions = centers.map((institution) => ({
-    value: institution.id,
-    label: institution.name,
-  }))
+  const centerOptions = [
+    ...centers.map((institution) => ({
+      value: institution.id,
+      label: institution.name,
+    })),
+    ...(inspectionCategory ? [addOption(t('app.add'))] : []),
+  ]
   const resultOptions = [
     { value: 'approved', label: t('autos.inspections.result_approved') },
     { value: 'rejected', label: t('autos.inspections.result_rejected') },
@@ -164,20 +169,18 @@ export default function InspectionModal({
                 <Select
                   options={centerOptions}
                   value={institutionId}
-                  onChange={(value) => setInstitutionId(value === '' ? '' : Number(value))}
+                  onChange={(value) => {
+                    if (value === ADD_OPTION_VALUE) {
+                      setQuickOpen(true)
+                      return
+                    }
+                    setInstitutionId(value === '' ? '' : Number(value))
+                  }}
                   placeholder={t('autos.inspections.select_institution')}
                   searchable
                   searchPlaceholder={t('app.search')}
                   emptyLabel={t('app.no_results')}
                 />
-                {centers.length === 0 && (
-                  <p className="text-xs text-text-secondary mt-1">
-                    {t('autos.inspections.no_centers')}{' '}
-                    <a href="/institutions/new" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                      {t('autos.inspections.create_institution')}
-                    </a>
-                  </p>
-                )}
               </div>
 
               <div>
@@ -225,6 +228,23 @@ export default function InspectionModal({
           </button>
         </div>
       </div>
+
+      {quickOpen && inspectionCategory && (
+        <QuickInstitutionModal
+          title={t('autos.inspections.create_center')}
+          categoryID={inspectionCategory.id}
+          categoryName={inspectionCategory.name}
+          onCreated={(institution) => {
+            setInstitutions(prev => (
+              prev.some((item) => item.id === institution.id)
+                ? prev
+                : [...prev, institution].sort((a, b) => a.name.localeCompare(b.name))
+            ))
+            setInstitutionId(institution.id)
+          }}
+          onClose={() => setQuickOpen(false)}
+        />
+      )}
     </div>
   )
 }

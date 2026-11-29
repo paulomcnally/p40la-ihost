@@ -3,7 +3,8 @@ import { api } from '../api'
 import { useAppStore } from '../stores/appStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { Icon } from './Icons'
-import Select from './Select'
+import QuickInstitutionModal from './QuickInstitutionModal'
+import Select, { ADD_OPTION_VALUE, addOption } from './Select'
 import type { AutoMaintenance, Institution, InstitutionCategory } from '../types'
 
 function todayISO(): string {
@@ -42,6 +43,7 @@ export default function MaintenanceModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [quickOpen, setQuickOpen] = useState(false)
 
   useEffect(() => {
     loadCurrencies()
@@ -63,10 +65,13 @@ export default function MaintenanceModal({
   const workshops = workshopCategory
     ? institutions.filter((institution) => institution.category_id === workshopCategory.id)
     : []
-  const institutionOptions = workshops.map((institution) => ({
-    value: institution.id,
-    label: institution.name,
-  }))
+  const institutionOptions = [
+    ...workshops.map((institution) => ({
+      value: institution.id,
+      label: institution.name,
+    })),
+    ...(workshopCategory ? [addOption(t('app.add'))] : []),
+  ]
   const currencyOptions = currencies.map((currency) => ({
     value: currency.id,
     label: `${currency.code} (${currency.symbol})`,
@@ -168,20 +173,18 @@ export default function MaintenanceModal({
                 <Select
                   options={institutionOptions}
                   value={institutionId}
-                  onChange={(value) => setInstitutionId(value === '' ? '' : Number(value))}
+                  onChange={(value) => {
+                    if (value === ADD_OPTION_VALUE) {
+                      setQuickOpen(true)
+                      return
+                    }
+                    setInstitutionId(value === '' ? '' : Number(value))
+                  }}
                   placeholder={t('autos.maintenances.select_institution')}
                   searchable
                   searchPlaceholder={t('app.search')}
                   emptyLabel={t('app.no_results')}
                 />
-                {workshops.length === 0 && (
-                  <p className="text-xs text-text-secondary mt-1">
-                    {t('autos.maintenances.no_workshops')}{' '}
-                    <a href="/institutions/new" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                      {t('autos.maintenances.create_institution')}
-                    </a>
-                  </p>
-                )}
               </div>
 
               <div>
@@ -232,6 +235,23 @@ export default function MaintenanceModal({
           </button>
         </div>
       </div>
+
+      {quickOpen && workshopCategory && (
+        <QuickInstitutionModal
+          title={t('autos.maintenances.create_workshop')}
+          categoryID={workshopCategory.id}
+          categoryName={workshopCategory.name}
+          onCreated={(institution) => {
+            setInstitutions(prev => (
+              prev.some((item) => item.id === institution.id)
+                ? prev
+                : [...prev, institution].sort((a, b) => a.name.localeCompare(b.name))
+            ))
+            setInstitutionId(institution.id)
+          }}
+          onClose={() => setQuickOpen(false)}
+        />
+      )}
     </div>
   )
 }

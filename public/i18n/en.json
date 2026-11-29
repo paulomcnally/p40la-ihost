@@ -1053,7 +1053,10 @@
     "empty_title": "No institutions registered",
     "empty_subtitle": "Institutions are service providers that generate bills",
     "new": "New institution",
-    "categories": "Institution categories"
+    "categories": "Institution categories",
+    "scope_home_hint": "Appears in home forms and reports.",
+    "scope_auto_hint": "Appears in vehicle forms and reports.",
+    "scope_required": "Select at least one visibility."
   },
   "autos": {
     "title": "Cars",
@@ -1119,7 +1122,7 @@
     },
     "finance": {
       "title": "Monthly summary",
-      "criteria": "Income: paid rentals prorated by day. Expenses: bills from services linked to the vehicle. To collect: pending rentals for the month.",
+      "criteria": "Income: paid rentals prorated by day. Expenses: service bills and vehicle maintenance. To collect: pending rentals for the month.",
       "income": "Income",
       "expenses": "Expenses",
       "net": "Net",
@@ -1177,8 +1180,6 @@
       "institution": "Workshop",
       "select_institution": "Select workshop",
       "institution_required": "Select a workshop",
-      "no_workshops": "No mechanical workshops registered.",
-      "create_institution": "Create institution",
       "description": "Description",
       "description_placeholder": "e.g. Oil and filter change",
       "items": "Line items",
@@ -1205,7 +1206,9 @@
       "currency_required": "Select a currency",
       "save_error": "Error saving maintenance",
       "delete_title": "Delete maintenance",
-      "delete_subtitle": "Delete the maintenance from {date}?"
+      "delete_subtitle": "Delete the maintenance from {date}?",
+      "create_workshop": "Add workshop",
+      "workshop_category_hint": "It will be created as a {category} institution."
     },
     "inspections": {
       "title": "Mechanical inspections",
@@ -1224,8 +1227,6 @@
       "first_due_hint": "First inspection: January 1, {year}.",
       "institution": "Inspection center",
       "select_institution": "Select center",
-      "no_centers": "No mechanical inspection centers registered.",
-      "create_institution": "Create institution",
       "result": "Result",
       "select_result": "Select result",
       "result_approved": "Approved",
@@ -1240,7 +1241,9 @@
       "delete_subtitle": "Delete the inspection for {year}?",
       "status_overdue": "Overdue",
       "status_due_soon": "Due soon",
-      "status_ok": "Up to date"
+      "status_ok": "Up to date",
+      "create_center": "Add inspection center",
+      "inspection_category_hint": "It will be created as a {category} institution."
     },
     "attachments": {
       "title": "PDF receipts",

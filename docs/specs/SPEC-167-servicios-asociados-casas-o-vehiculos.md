@@ -107,10 +107,13 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 13. **REQ-013**: Migración `0064`: rebuild de `services` para quitar `NOT NULL` de `home_id` y agregar `scope`/`auto_id` + `CHECK`; `ALTER TABLE institutions ADD COLUMN scope`. **Sin backfill de ámbito**: todo servicio existente queda `scope='home'` y conserva su `home_id`. El `down` restaura `NOT NULL` asignando los servicios `auto` a la casa de menor `id` (pérdida documentada).
 14. **REQ-021**: Agregar `auto_rentals` (`0065`) con `auto_id`, `start_date`, `end_date` (rango inclusivo), `daily_amount`, `currency_id`, `status` (`pending|paid`), `tenant`, `notes`, `paid_at` y timestamps. `CHECK (end_date >= start_date)` y `CHECK (daily_amount >= 0)`. El total y los días se calculan en el backend.
 15. **REQ-022**: Exponer `GET/POST /api/autos/{id}/rentals`, `PUT/DELETE /api/autos/{id}/rentals/{rental_id}` y `GET /api/autos/finance/summary?year=&month=`. Los alquileres pagados alimentan ingresos; los pendientes alimentan "por cobrar".
-16. **REQ-023**: El resumen mensual por vehículo prorratea el ingreso de cada alquiler por los días que caen en el mes (`daily_amount × días`), toma como gastos las facturas de servicios `scope='auto'` del vehículo y calcula neto = ingresos − gastos. Los gastos pendientes se muestran como "por pagar".
+16. **REQ-023**: El resumen mensual por vehículo prorratea el ingreso de cada alquiler por los días que caen en el mes (`daily_amount × días`), toma como gastos las facturas de servicios `scope='auto'` **y los mantenimientos realizados en el mes** del vehículo, y calcula neto = ingresos − gastos. Los gastos pendientes se muestran como "por pagar".
 17. **REQ-024**: `AutosPage` muestra el mismo bloque de resumen que `HomesPage` (ingresos, gastos, neto, por cobrar, por pagar), con navegación de mes, y el neto del mes en cada card del vehículo.
 18. **REQ-025**: `AutoShowPage` agrega la pestaña `Alquileres` con alta, edición y borrado. El monto diario usa `NumberInput`; las fechas usan inputs `date`; el estado se elige con `Select`; el listado muestra rango, días, total, cliente y estado.
 19. **REQ-026**: Todas las claves nuevas de alquileres y finanzas de vehículos existen en `es` y `en`; `check:i18n` pasa.
+20. **REQ-027**: En el formulario de mantenimiento, el selector de taller incluye la opción genérica `Agregar` al final (`UI-SELECT-ADD`). Al elegirla se abre un modal que crea una institución con categoría `workshop` y la selecciona; se elimina el aviso "No hay talleres mecánicos registrados. Crear institución".
+21. **REQ-028**: El detalle `/autos/{id}` (incluida la pestaña `mantenimientos`) muestra la flecha de volver a `/autos` también en desktop, igual que las páginas de detalle de mantenimiento/inspección (`UX-BACK`).
+22. **REQ-029**: En el formulario de inspección, el selector de centro incluye la opción genérica `Agregar` al final (`UI-SELECT-ADD`). Al elegirla se abre un modal que crea una institución con categoría `mechanical_inspection` y la selecciona; se elimina el aviso "No hay centros de inspección mecánica registrados. Crear institución".
 
 ### 3.2 Requerimientos Funcionales (P1 - Importantes)
 
@@ -553,10 +556,13 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-REQ-018`: Editar un servicio de casa con `auto_services` muestra el aviso y el atajo para cambiar a `Auto`. *(P1)*
 - [ ] `CA-REQ-021`: La migración 0065 crea `auto_rentals` con sus CHECKs y el `down` la elimina.
 - [ ] `CA-REQ-022`: El alta/edición/borrado de alquileres funciona por auto y rechaza fechas invertidas o montos negativos.
-- [ ] `CA-REQ-023`: Un alquiler pagado de 100/día del 30-ene al 2-feb aporta 200 en enero y 200 en febrero; un pendiente aporta a "por cobrar"; las facturas del servicio auto restan del neto.
+- [ ] `CA-REQ-023`: Un alquiler pagado de 100/día del 30-ene al 2-feb aporta 200 en enero y 200 en febrero; un pendiente aporta a "por cobrar"; las facturas del servicio auto y los mantenimientos del mes restan del neto.
 - [ ] `CA-REQ-024`: `/autos` muestra el resumen mensual con ingresos, gastos, neto y pendientes, y el neto en cada card.
 - [ ] `CA-REQ-025`: El detalle del auto permite crear/editar/borrar alquileres por día; el monto diario usa `NumberInput`.
 - [ ] `CA-REQ-026`: `check:i18n` pasa con las claves nuevas en `es` y `en`.
+- [ ] `CA-REQ-027`: El selector de taller muestra `Agregar` al final; crear un taller desde ahí lo deja seleccionado y no aparece el aviso de "no hay talleres".
+- [ ] `CA-REQ-028`: `/autos/2?tab=mantenimientos` muestra la flecha de volver y navega a `/autos` en desktop y móvil.
+- [ ] `CA-REQ-029`: El selector de centro de inspección muestra `Agregar` al final; crear un centro desde ahí lo deja seleccionado y no aparece el aviso de "no hay centros".
 - [ ] `CA-UI-SELECT`: Todos los selectores nuevos usan `Select`; `npm run check:ui` pasa.
 - [ ] `CA-UI-SELECT-ADD`: El alta rápida de institución conserva `app.add` con ícono `plus` al final.
 - [ ] `CA-UI-INPUT-TOKENS`: Los formularios usan `bg-card`/`text-text` y no colores hardcodeados.
@@ -684,3 +690,6 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 | 2026-11-28 | opencode | Issue de GitHub #170 creado con label `spec/draft`; impacto MCP validado por subagente `explore` (sesión `ses_ddab09d5effeAPsmHROYzVCIZH`) |
 | 2026-11-28 | opencode | Ampliación aprobada por el usuario: alquileres de vehículos por día y resumen de ingresos/gastos en `/autos` (REQ-021 a REQ-026, migración 0065) |
 | 2026-11-29 | opencode | Implementación completa e incorporación de la regla `DELIV-MCP-CRUD`: 9 tools MCP nuevas (`services_update/delete`, `institutions_update/delete`, `auto_rentals_list/create/update/delete`, `autos_finance_summary`), manifiesto `crud-coverage.json` y hook `check-mcp-crud-coverage.sh`. Catálogo MCP 63 → 72 tools. |
+| 2026-11-29 | opencode | Ajuste UX: el formulario de alquiler usa «Cliente» y el selector de taller permite crear una institución de categoría `workshop` desde el propio dropdown (REQ-027). |
+| 2026-11-29 | opencode | Fix: los mantenimientos cuentan como gasto del vehículo en el resumen mensual; el detalle del auto muestra flecha de volver en desktop (REQ-028). |
+| 2026-11-29 | opencode | Ajuste UX: el selector de centro de inspección permite crear una institución de categoría `mechanical_inspection` desde el dropdown (REQ-029). |

@@ -21,7 +21,8 @@ export default function InstitutionFormPage() {
   const [formData, setFormData] = useState({
     name: '',
     category_id: null as number | null,
-    scope: 'both' as 'home' | 'auto' | 'both',
+    visible_home: true,
+    visible_auto: true,
     analyzer_ids: [] as string[],
   })
   const [analyzers, setAnalyzers] = useState<AnalyzerInfo[]>([])
@@ -29,6 +30,7 @@ export default function InstitutionFormPage() {
   const [modalOpen, setModalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [nameError, setNameError] = useState(false)
+  const [scopeError, setScopeError] = useState(false)
 
   // La tab activa vive en la URL (?tab=info|analyzers) para que el formulario
   // se pueda compartir y sobreviva a una recarga (SPEC-116 REQ-010).
@@ -87,7 +89,8 @@ export default function InstitutionFormPage() {
           ...prev,
           name: inst.name,
           category_id: inst.category_id || null,
-          scope: inst.scope || 'both',
+          visible_home: inst.scope !== 'auto',
+          visible_auto: inst.scope !== 'home',
         }))
       }
       const instAnalyzers = await api.institutions.getAnalyzers(Number(id))
@@ -111,9 +114,21 @@ export default function InstitutionFormPage() {
       return
     }
     setNameError(false)
+    if (!formData.visible_home && !formData.visible_auto) {
+      setScopeError(true)
+      setActiveTab('info')
+      showToast(t('institutions.scope_required'), 'error')
+      return
+    }
+    setScopeError(false)
+    const scope: 'home' | 'auto' | 'both' = formData.visible_home && formData.visible_auto
+      ? 'both'
+      : formData.visible_home
+        ? 'home'
+        : 'auto'
     setLoading(true)
     try {
-      const payload = { name: formData.name, category_id: formData.category_id, scope: formData.scope }
+      const payload = { name: formData.name, category_id: formData.category_id, scope }
       if (isEdit) {
         await api.institutions.update(Number(id), payload)
         await api.institutions.setAnalyzers(Number(id), formData.analyzer_ids)
@@ -220,15 +235,63 @@ export default function InstitutionFormPage() {
 
             <div>
               <label className="block text-sm font-medium mb-1">{t('institutions.scope')}</label>
-              <Select
-                options={[
-                  { value: 'home', label: t('institutions.scope_home') },
-                  { value: 'auto', label: t('institutions.scope_auto') },
-                  { value: 'both', label: t('institutions.scope_both') },
-                ]}
-                value={formData.scope}
-                onChange={(value) => setFormData(prev => ({ ...prev, scope: value as 'home' | 'auto' | 'both' }))}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label={t('institutions.scope')}>
+                {([
+                  {
+                    key: 'home' as const,
+                    selected: formData.visible_home,
+                    icon: 'home',
+                    label: t('institutions.scope_home'),
+                    hint: t('institutions.scope_home_hint'),
+                  },
+                  {
+                    key: 'auto' as const,
+                    selected: formData.visible_auto,
+                    icon: 'car',
+                    label: t('institutions.scope_auto'),
+                    hint: t('institutions.scope_auto_hint'),
+                  },
+                ]).map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={option.selected}
+                    onClick={() => {
+                      setScopeError(false)
+                      setFormData(prev => option.key === 'home'
+                        ? { ...prev, visible_home: !prev.visible_home }
+                        : { ...prev, visible_auto: !prev.visible_auto })
+                    }}
+                    className={`text-left rounded-ios-sm border p-3 transition-colors min-h-[72px] ${
+                      option.selected
+                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                        : 'border-border bg-card hover:border-primary/50'
+                    }`}
+                  >
+                    <span className="flex items-start gap-2">
+                      <span className={`w-9 h-9 rounded-ios flex items-center justify-center shrink-0 ${
+                        option.selected ? 'bg-primary/10 text-primary' : 'bg-bg text-text-secondary'
+                      }`}>
+                        <Icon name={option.icon} className="w-5 h-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-sm">{option.label}</span>
+                          <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                            option.selected
+                              ? 'bg-primary border-primary text-white'
+                              : 'border-border text-transparent'
+                          }`}>
+                            <Icon name="check" className="w-3.5 h-3.5" />
+                          </span>
+                        </span>
+                        <span className="block text-xs text-text-secondary mt-1">{option.hint}</span>
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {scopeError && <p className="text-sm text-danger mt-1">{t('institutions.scope_required')}</p>}
             </div>
           </div>
         )}

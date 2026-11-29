@@ -1053,7 +1053,10 @@
     "empty_title": "No hay instituciones registradas",
     "empty_subtitle": "Las instituciones son proveedores de servicios que generan facturas",
     "new": "Nueva institución",
-    "categories": "Categorías de instituciones"
+    "categories": "Categorías de instituciones",
+    "scope_home_hint": "Aparece en el formulario y en los reportes de casas.",
+    "scope_auto_hint": "Aparece en el formulario y en los reportes de vehículos.",
+    "scope_required": "Seleccioná al menos una visibilidad."
   },
   "autos": {
     "title": "Autos",
@@ -1119,7 +1122,7 @@
     },
     "finance": {
       "title": "Resumen del mes",
-      "criteria": "Ingresos: alquileres cobrados prorrateados por día. Gastos: facturas de servicios asociados al vehículo. Por cobrar: alquileres pendientes del mes.",
+      "criteria": "Ingresos: alquileres cobrados prorrateados por día. Gastos: facturas de servicios y mantenimientos del vehículo. Por cobrar: alquileres pendientes del mes.",
       "income": "Ingresos",
       "expenses": "Gastos",
       "net": "Neto",
@@ -1177,8 +1180,6 @@
       "institution": "Taller",
       "select_institution": "Seleccionar taller",
       "institution_required": "Seleccioná un taller",
-      "no_workshops": "No hay talleres mecánicos registrados.",
-      "create_institution": "Crear institución",
       "description": "Descripción",
       "description_placeholder": "Ej: Cambio de aceite y filtros",
       "items": "Conceptos",
@@ -1205,7 +1206,9 @@
       "currency_required": "Seleccioná una moneda",
       "save_error": "Error al guardar el mantenimiento",
       "delete_title": "Eliminar mantenimiento",
-      "delete_subtitle": "¿Eliminar el mantenimiento del {date}?"
+      "delete_subtitle": "¿Eliminar el mantenimiento del {date}?",
+      "create_workshop": "Agregar taller",
+      "workshop_category_hint": "Se creará como institución de categoría {category}."
     },
     "inspections": {
       "title": "Inspecciones mecánicas",
@@ -1224,8 +1227,6 @@
       "first_due_hint": "Primera inspección: 1 de enero de {year}.",
       "institution": "Centro de inspección",
       "select_institution": "Seleccionar centro",
-      "no_centers": "No hay centros de inspección mecánica registrados.",
-      "create_institution": "Crear institución",
       "result": "Resultado",
       "select_result": "Seleccionar resultado",
       "result_approved": "Aprobada",
@@ -1240,7 +1241,9 @@
       "delete_subtitle": "¿Eliminar la inspección del año {year}?",
       "status_overdue": "Vencida",
       "status_due_soon": "Próxima",
-      "status_ok": "Al día"
+      "status_ok": "Al día",
+      "create_center": "Agregar centro de inspección",
+      "inspection_category_hint": "Se creará como institución de categoría {category}."
     },
     "attachments": {
       "title": "Comprobantes PDF",
