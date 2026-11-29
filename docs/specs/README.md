@@ -6,12 +6,12 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 
 | Métrica | Valor |
 |---------|-------|
-| **Total de specs** | 168 |
+| **Total de specs** | 169 |
 | **En draft** | 1 🟡 |
 | **Pending execution** | 0 🔵 |
 | **In progress** | 0 🟣 |
 | **Pending release** | 0 🟠 |
-| **Released** | 167 🟢 |
+| **Released** | 168 🟢 |
 | **Canceladas** | 0 ⚫ |
 | **Último ID usado** | SPEC-171 |
 
@@ -189,10 +189,11 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 | SPEC-167 | Servicios asociados a casas o vehículos | released | 2026-11-28 | opencode |
 | SPEC-168 | Corregir recorte de fotos de casas y autos (fondo negro) | released | 2026-11-29 | Arquitecto de Specs (opencode) |
 | SPEC-169 | Ignorar inspecciones mecánicas por año en autos | released | 2026-11-29 | opencode |
+| SPEC-170 | Editar un servicio conserva su webhook_uuid y su vínculo de automation | released | 2026-11-29 | opencode |
 
 ---
 
-Última actualización del tracker: 2026-11-29 — SPEC-168 released: corrección del recorte de fotos de casas y autos (fondo negro) con tests de regresión; merge `9bbfd45e`. SPEC-169 released: ignorar inspecciones mecánicas por año con migración `0068`, endpoint `POST /api/autos/{id}/inspections/ignored`, tool MCP `auto_inspections_ignore` (catálogo 75 → 76) y UI de año/motivo; merge `3e70a830`. Release conjunto: app `v0.5.27` (workflow `46238035264`), MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados; contenedores del iHost pendientes de actualización. SPEC-166 queda draft.
+Última actualización del tracker: 2026-11-29 — SPEC-170 released: editar un servicio conserva `webhook_uuid` y `automation_account_id`; app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado; MCP sin cambios. Release previo: SPEC-168 y SPEC-169 con app `v0.5.27` (workflow `46238035264`) y MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados. Contenedores del iHost pendientes de actualización. SPEC-166 queda draft.
 
 ## 🔄 Flujo de Estados
 
@@ -265,3 +266,5 @@ docs/specs/
 2026-11-29 — SPEC-167 released (servicios asociados a casas o vehículos, alquileres diarios y finanzas por auto, costo de inspecciones, fotos de autos/casas con recorte, tabs unificados y menús de 3 puntos; app `v0.5.26`; MCP `mcp-v0.6.6`; workflows `46232415652`/`46232418800`; issue #170 cerrado).
 
 2026-11-29 — SPEC-168 released (corrección del recorte de fotos de casas y autos: geometría del rect fuente, guard de límites y 66 tests; merge `9bbfd45e`; issue #171 cerrado). 2026-11-29 — SPEC-169 released (ignorar inspecciones mecánicas por año: migración `0068` con rebuild y CHECK, `result=ignored`, endpoint `POST /api/autos/{id}/inspections/ignored`, tool MCP `auto_inspections_ignore`, modal y detalle; app `v0.5.27`; MCP `mcp-v0.6.7`; workflows `46238035264`/`46238037232`; merge `3e70a830`; bump `f0a2d3a5`; issue #172 cerrado).
+
+2026-11-29 — SPEC-170 released (editar un servicio conserva `webhook_uuid` y su vínculo de automation; merge `285f3073`; app `v0.5.28`; workflow `46239631246`; bump `8ff79c21`; issue #173 cerrado).

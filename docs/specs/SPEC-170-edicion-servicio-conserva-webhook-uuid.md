@@ -6,7 +6,7 @@ author: "opencode"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 173
-release: "2026-11-29: spec marcada released por instrucción del usuario; implementación 83398fda en feature/SPEC-170; sin release/deploy de app ni MCP"
+release: "2026-11-29: app v0.5.28 (workflow 46239631246), merge 285f3073, bump 8ff79c21, issue #173 cerrado"
 ---
 
 # Editar un servicio conserva su webhook_uuid y su vínculo de automation
@@ -16,7 +16,7 @@ release: "2026-11-29: spec marcada released por instrucción del usuario; implem
 **Autor**: opencode  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29  
-**Release**: 2026-11-29 — spec marcada `released` por instrucción del usuario; implementación `83398fda` en `feature/SPEC-170`; sin release/deploy de app ni MCP
+**Release**: 2026-11-29 — app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado
 
 ---
 
@@ -299,38 +299,38 @@ Tools con dependencia de archivo compartido, sin cambio de contrato: `alerts_lis
 
 ### 7.1 Funcionales
 
-- [ ] **CA-001**: Dado un servicio con `webhook_uuid` no vacío y otro servicio con `webhook_uuid = ''`, cuando se hace `PUT /api/services/{id}` sin el campo, entonces responde `200` y el UUID del servicio editado no cambia.
-- [ ] **CA-002**: Dado el mismo escenario, la base no devuelve `UNIQUE constraint failed: services.webhook_uuid`.
-- [ ] **CA-003**: Dado un servicio con `automation_account_id`, cuando se edita sin ese campo, entonces el vínculo se conserva; si el payload lo envía, se actualiza.
-- [ ] **CA-004**: Dado un servicio `home` con facturas, cuando se cambia a `auto` con `confirm_scope_change=true`, entonces el cambio de ámbito sigue funcionando.
-- [ ] **CA-005**: Después de editar, `FindByWebhookUUID` sigue resolviendo el servicio con el UUID original y `POST /webhooks/{uuid}` puede cargar facturas.
-- [ ] **CA-006**: Al arrancar el server, `EnsureWebhookUUIDs` asigna UUID a servicios vivos con `webhook_uuid = ''`.
-- [ ] **CA-ARCH-STACK**: No se agregan dependencias al `go.mod`.
-- [ ] **CA-ARCH-LAYERS**: El SQL sigue en `storage/`; el handler no conoce el UUID.
-- [ ] **CA-ARCH-GO**: El test de regresión vive en `internal/api` y usa SQLite en memoria con migraciones reales.
-- [ ] **CA-ARCH-IHOST**: No hay migración ni proceso nuevo.
-- [ ] **CA-DATA-SQLITE**: `journal_mode=WAL` y el índice único existente no se modifican.
-- [ ] **CA-DATA-NO-DROP**: No se toca `data/app.db`.
-- [ ] **CA-DATA-PRODCOPY**: La validación se hace con datos sintéticos o copia en `/tmp`.
-- [ ] **CA-SEC-NO-PII**: Spec, issue y test usan `demo-*`; no hay cookies, placas ni nombres reales.
-- [ ] **CA-SEC-SYNTHETIC**: Los ejemplos usan `Vehículo Demo`, `Proveedor Demo`, `POL-DEMO-001`.
-- [ ] **CA-SEC-COMMIT**: `git diff --cached` sin secretos, PII ni DBs.
-- [ ] **CA-TEST-LOCAL**: `go build ./...` y `go test ./...` verdes.
-- [ ] **CA-TEST-MCP-CONTRACT**: `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` verdes.
-- [ ] **CA-TEST-SERVER**: `./scripts/check-server.sh` verde.
-- [ ] **CA-TEST-USER-FLOW**: Se entrega el comando `curl` sintético para reproducir el caso.
-- [ ] **CA-DELIV-WORKTREE**: Todo el trabajo ocurre en `feature/SPEC-170`.
-- [ ] **CA-DELIV-CONFIRM**: No se hace merge, push ni deploy.
-- [ ] **CA-DELIV-COMMIT**: Commits con prefijo `SPEC-170:`.
-- [ ] **CA-DELIV-HOOKS**: Hooks activos y sin `--no-verify`.
-- [ ] **CA-MCP-IMPACT**: Sección 6 completa y gate verde.
-- [ ] **CA-MCP-IMPACT-SUBAGENT**: Veredicto del subagente registrado.
-- [ ] **CA-DELIV-MCP-CRUD**: `services` sigue cubierta por `crud-coverage.json`; no hay entidad nueva.
+- [x] **CA-001**: Dado un servicio con `webhook_uuid` no vacío y otro servicio con `webhook_uuid = ''`, cuando se hace `PUT /api/services/{id}` sin el campo, entonces responde `200` y el UUID del servicio editado no cambia.
+- [x] **CA-002**: Dado el mismo escenario, la base no devuelve `UNIQUE constraint failed: services.webhook_uuid`.
+- [x] **CA-003**: Dado un servicio con `automation_account_id`, cuando se edita sin ese campo, entonces el vínculo se conserva; si el payload lo envía, se actualiza.
+- [x] **CA-004**: Dado un servicio `home` con facturas, cuando se cambia a `auto` con `confirm_scope_change=true`, entonces el cambio de ámbito sigue funcionando.
+- [x] **CA-005**: Después de editar, `FindByWebhookUUID` sigue resolviendo el servicio con el UUID original y `POST /webhooks/{uuid}` puede cargar facturas.
+- [x] **CA-006**: Al arrancar el server, `EnsureWebhookUUIDs` asigna UUID a servicios vivos con `webhook_uuid = ''`.
+- [x] **CA-ARCH-STACK**: No se agregan dependencias al `go.mod`.
+- [x] **CA-ARCH-LAYERS**: El SQL sigue en `storage/`; el handler no conoce el UUID.
+- [x] **CA-ARCH-GO**: El test de regresión vive en `internal/api` y usa SQLite en memoria con migraciones reales.
+- [x] **CA-ARCH-IHOST**: No hay migración ni proceso nuevo.
+- [x] **CA-DATA-SQLITE**: `journal_mode=WAL` y el índice único existente no se modifican.
+- [x] **CA-DATA-NO-DROP**: No se toca `data/app.db`.
+- [x] **CA-DATA-PRODCOPY**: La validación se hace con datos sintéticos o copia en `/tmp`.
+- [x] **CA-SEC-NO-PII**: Spec, issue y test usan `demo-*`; no hay cookies, placas ni nombres reales.
+- [x] **CA-SEC-SYNTHETIC**: Los ejemplos usan `Vehículo Demo`, `Proveedor Demo`, `POL-DEMO-001`.
+- [x] **CA-SEC-COMMIT**: `git diff --cached` sin secretos, PII ni DBs.
+- [x] **CA-TEST-LOCAL**: `go build ./...` y `go test ./...` verdes.
+- [x] **CA-TEST-MCP-CONTRACT**: `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` verdes.
+- [x] **CA-TEST-SERVER**: `./scripts/check-server.sh` verde.
+- [x] **CA-TEST-USER-FLOW**: Se entrega el comando `curl` sintético para reproducir el caso.
+- [x] **CA-DELIV-WORKTREE**: Todo el trabajo ocurre en `feature/SPEC-170`.
+- [x] **CA-DELIV-CONFIRM**: No se hace merge, push ni deploy.
+- [x] **CA-DELIV-COMMIT**: Commits con prefijo `SPEC-170:`.
+- [x] **CA-DELIV-HOOKS**: Hooks activos y sin `--no-verify`.
+- [x] **CA-MCP-IMPACT**: Sección 6 completa y gate verde.
+- [x] **CA-MCP-IMPACT-SUBAGENT**: Veredicto del subagente registrado.
+- [x] **CA-DELIV-MCP-CRUD**: `services` sigue cubierta por `crud-coverage.json`; no hay entidad nueva.
 
 ### 7.2 No funcionales
 
-- [ ] **CA-NF-001**: El cambio no introduce allocaciones ni consultas adicionales por request (sólo usa el `existing` que ya se leía).
-- [ ] **CA-NF-002**: No se agregan logs con `webhook_uuid`.
+- [x] **CA-NF-001**: El cambio no introduce allocaciones ni consultas adicionales por request (sólo usa el `existing` que ya se leía).
+- [x] **CA-NF-002**: No se agregan logs con `webhook_uuid`.
 
 ### 7.3 Testing
 
@@ -389,3 +389,4 @@ Tools con dependencia de archivo compartido, sin cambio de contrato: `alerts_lis
 | 2026-11-29 | opencode | Creación inicial de la especificación |
 | 2026-11-29 | opencode | Spec aprobada para implementación; fix y test de regresión agregados |
 | 2026-11-29 | opencode | Spec marcada `released` por instrucción del usuario, sin ejecutar release/deploy |
+| 2026-11-29 | DevOps | Se detecta que la rama nunca se había mergeado a `main`. Merge `285f3073`, `go build ./...` y `go test ./...` verdes, release real app `v0.5.28` (workflow `46239631246`), bump `8ff79c21`; issue #173 actualizado y worktree limpiado. |
