@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "node scripts/check-ui-rules.cjs && node scripts/check-i18n-keys.cjs && node scripts/check-number-inputs.cjs && node scripts/check-pwa-rules.cjs && node scripts/sync-i18n.cjs && tsc -b && vite build",
     "preview": "vite preview",
+    "test": "node --test \"tests/*.test.ts\"",
     "check:i18n": "node scripts/check-i18n-keys.cjs",
     "check:numbers": "node scripts/check-number-inputs.cjs"
   },

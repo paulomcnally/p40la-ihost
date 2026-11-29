@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18nStore } from '../stores/i18nStore'
+import {
+  clampCropRectToImage,
+  computeCropGeometry,
+  isCropRectWithinImage,
+} from '../utils/photoCrop'
 import { Icon } from './Icons'
 
 type Offset = { x: number; y: number }
@@ -45,14 +50,17 @@ export default function PhotoCropModal({
     return () => observer.disconnect()
   }, [])
 
-  const baseScale = natural.width > 0 && viewport.width > 0
-    ? Math.max(viewport.width / natural.width, viewport.height / natural.height)
-    : 1
-  const scale = baseScale * zoom
-  const displayWidth = natural.width * scale
-  const displayHeight = natural.height * scale
-  const maxX = Math.max(0, (displayWidth - viewport.width) / 2)
-  const maxY = Math.max(0, (displayHeight - viewport.height) / 2)
+  const geometry = computeCropGeometry({
+    imageWidth: natural.width,
+    imageHeight: natural.height,
+    viewportWidth: viewport.width,
+    viewportHeight: viewport.height,
+    zoom,
+    offsetX: offset.x,
+    offsetY: offset.y,
+  })
+  const maxX = geometry.maxOffsetX
+  const maxY = geometry.maxOffsetY
 
   useEffect(() => {
     setOffset((current) => {
@@ -97,10 +105,11 @@ export default function PhotoCropModal({
     setSaving(true)
     setError('')
     try {
-      const sourceX = -((displayWidth - viewport.width) / 2 + offset.x) / scale
-      const sourceY = -((displayHeight - viewport.height) / 2 + offset.y) / scale
-      const sourceWidth = viewport.width / scale
-      const sourceHeight = viewport.height / scale
+      if (!isCropRectWithinImage(geometry, natural.width, natural.height, 0.5)) {
+        setError(t('photo.invalid'))
+        return
+      }
+      const source = clampCropRectToImage(geometry, natural.width, natural.height)
 
       const canvas = document.createElement('canvas')
       canvas.width = outputWidth
@@ -110,7 +119,7 @@ export default function PhotoCropModal({
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(
         image,
-        sourceX, sourceY, sourceWidth, sourceHeight,
+        source.sx, source.sy, source.sw, source.sh,
         0, 0, canvas.width, canvas.height,
       )
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
@@ -161,11 +170,11 @@ export default function PhotoCropModal({
                 onError={() => setError(t('photo.invalid'))}
                 className="pointer-events-none absolute max-w-none"
                 style={{
-                  width: displayWidth > 0 ? displayWidth : undefined,
-                  height: displayHeight > 0 ? displayHeight : undefined,
-                  left: (viewport.width - displayWidth) / 2 + offset.x,
-                  top: (viewport.height - displayHeight) / 2 + offset.y,
-                  opacity: displayWidth > 0 ? 1 : 0,
+                  width: geometry.displayWidth > 0 ? geometry.displayWidth : undefined,
+                  height: geometry.displayHeight > 0 ? geometry.displayHeight : undefined,
+                  left: (viewport.width - geometry.displayWidth) / 2 + geometry.offsetX,
+                  top: (viewport.height - geometry.displayHeight) / 2 + geometry.offsetY,
+                  opacity: geometry.displayWidth > 0 ? 1 : 0,
                 }}
               />
             )}
