@@ -1271,6 +1271,9 @@
       "limit": "Se alcanzó el máximo de 20 adjuntos",
       "upload_error": "Error al subir el archivo",
       "delete_error": "Error al eliminar el archivo"
+    },
+    "insurance": {
+      "add": "Agregar seguro"
     }
   },
   "settings": {

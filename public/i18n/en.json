@@ -1271,6 +1271,9 @@
       "limit": "The maximum of 20 attachments was reached",
       "upload_error": "Error uploading the file",
       "delete_error": "Error deleting the file"
+    },
+    "insurance": {
+      "add": "Add insurance"
     }
   },
   "settings": {

@@ -154,6 +154,15 @@ export default function HomeShowPage() {
         <HomeFinancesTab homeId={homeId} />
       ) : (
         <div className="space-y-4">
+          <div className="flex justify-end">
+            <CardMenu
+              inline
+              options={[
+                { label: t('rental.lease.create'), icon: 'plus', onClick: () => navigate(`/leases/new?home=${home.id}`) },
+                { label: t('rental.reservation.create'), icon: 'plus', onClick: () => navigate(`/reservations/new?home=${home.id}`) },
+              ]}
+            />
+          </div>
           {status?.usage && status.usage !== 'rental' ? (
             <SectionCard title={t('rental.rental_title')}>
               <div className="border-2 border-dashed border-border rounded-ios p-6 text-center">
@@ -229,19 +238,7 @@ export default function HomeShowPage() {
               <div className="border-2 border-dashed border-border rounded-ios p-6 text-center">
                 <p className="font-medium">{t('rental.empty_rental')}</p>
                 <p className="text-sm text-text-secondary mt-1">{t('rental.empty_rental_hint')}</p>
-                <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
-                  <PrimaryButton onClick={() => navigate(`/leases/new?home=${home.id}`)}>
-                    <Icon name="plus" className="w-4 h-4" />
-                    {t('rental.lease.create')}
-                  </PrimaryButton>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/reservations/new?home=${home.id}`)}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-ios-sm border border-border font-medium hover:bg-bg min-h-[44px]"
-                  >
-                    {t('rental.reservation.create')}
-                  </button>
-                </div>
+
               </div>
             </SectionCard>
           )}

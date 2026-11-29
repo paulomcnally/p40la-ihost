@@ -11,7 +11,7 @@ export interface CardMenuOption {
   onClick: () => void
 }
 
-export default function CardMenu({ options, buttonClassName = '' }: { options: CardMenuOption[]; buttonClassName?: string }) {
+export default function CardMenu({ options, buttonClassName = '', inline = false }: { options: CardMenuOption[]; buttonClassName?: string; inline?: boolean }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -47,7 +47,7 @@ export default function CardMenu({ options, buttonClassName = '' }: { options: C
   }
 
   return (
-    <div className="absolute top-3 right-3 z-50">
+    <div className={inline ? 'relative z-50' : 'absolute top-3 right-3 z-50'}>
       <button
         ref={btnRef}
         data-no-dnd
@@ -56,7 +56,7 @@ export default function CardMenu({ options, buttonClassName = '' }: { options: C
           toggle()
         }}
         onKeyDown={(e) => e.stopPropagation()}
-        className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-bg transition-colors ${buttonClassName}`}
+        className={`${inline ? 'w-10 h-10 border border-border bg-card' : 'w-8 h-8'} rounded-full flex items-center justify-center hover:bg-bg transition-colors ${buttonClassName}`}
         aria-label="Acciones"
       >
         <Icon name="more" className="w-5 h-5 text-text-secondary" />

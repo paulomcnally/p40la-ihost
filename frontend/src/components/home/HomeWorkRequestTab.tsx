@@ -90,14 +90,12 @@ export default function HomeWorkRequestTab({ homeId }: { homeId: number }) {
             emptyLabel={t('app.no_results')}
           />
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(newURL)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-ios-sm hover:bg-primary-hover transition-colors min-h-[44px]"
-        >
-          <Icon name="plus" className="w-4 h-4" />
-          {t('homeWorkRequest.new')}
-        </button>
+        <CardMenu
+          inline
+          options={[
+            { label: t('homeWorkRequest.new'), icon: 'plus', onClick: () => navigate(newURL) },
+          ]}
+        />
       </div>
 
       {loading ? (
@@ -116,14 +114,6 @@ export default function HomeWorkRequestTab({ homeId }: { homeId: number }) {
           </div>
           <h3 className="text-lg font-semibold mt-3">{t('homeWorkRequest.empty_title')}</h3>
           <p className="text-sm text-text-secondary mt-1">{t('homeWorkRequest.empty_subtitle')}</p>
-          <button
-            type="button"
-            onClick={() => navigate(newURL)}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-ios-sm hover:bg-primary-hover transition-colors min-h-[44px]"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            {t('homeWorkRequest.empty_action')}
-          </button>
         </div>
       ) : (
         <>

@@ -266,13 +266,12 @@ export default function AutoShowPage() {
       {tab === 'seguros' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
         <div className="flex justify-end mb-4">
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 bg-primary text-white rounded-ios-sm hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm min-h-[44px]"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            Agregar Seguro
-          </button>
+          <CardMenu
+            inline
+            options={[
+              { label: t('autos.insurance.add'), icon: 'plus', onClick: () => setShowAddModal(true) },
+            ]}
+          />
         </div>
 
         {insurance.length === 0 ? (
@@ -388,16 +387,19 @@ export default function AutoShowPage() {
       {tab === 'alquileres' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
         <div className="flex justify-end mb-4">
-          <button
-            onClick={() => {
-              setEditRental(null)
-              setShowRentalModal(true)
-            }}
-            className="px-4 py-2 bg-primary text-white rounded-ios-sm hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm min-h-[44px]"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            {t('autos.rentals.add')}
-          </button>
+          <CardMenu
+            inline
+            options={[
+              {
+                label: t('autos.rentals.add'),
+                icon: 'plus',
+                onClick: () => {
+                  setEditRental(null)
+                  setShowRentalModal(true)
+                },
+              },
+            ]}
+          />
         </div>
 
         {rentals.length === 0 ? (
@@ -466,14 +468,12 @@ export default function AutoShowPage() {
       {tab === 'mantenimientos' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
         <div className="flex justify-end mb-4">
-          <button
-            onClick={() => setShowMaintenanceModal(true)}
-            className="px-3 sm:px-4 py-2 bg-primary text-white rounded-ios-sm hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm min-h-[44px] flex-shrink-0"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('autos.maintenances.add')}</span>
-            <span className="sm:hidden">{t('app.add')}</span>
-          </button>
+          <CardMenu
+            inline
+            options={[
+              { label: t('autos.maintenances.add'), icon: 'plus', onClick: () => setShowMaintenanceModal(true) },
+            ]}
+          />
         </div>
 
         {maintenances && (maintenances.latest_mileage > 0 || maintenances.totals_by_currency.length > 0) && (
@@ -576,14 +576,12 @@ export default function AutoShowPage() {
       {tab === 'inspecciones' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
         <div className="flex justify-end mb-4">
-          <button
-            onClick={() => setShowInspectionModal(true)}
-            className="px-3 sm:px-4 py-2 bg-primary text-white rounded-ios-sm hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm min-h-[44px] flex-shrink-0"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('autos.inspections.add')}</span>
-            <span className="sm:hidden">{t('app.add')}</span>
-          </button>
+          <CardMenu
+            inline
+            options={[
+              { label: t('autos.inspections.add'), icon: 'plus', onClick: () => setShowInspectionModal(true) },
+            ]}
+          />
         </div>
 
         {inspections && (
