@@ -1,7 +1,7 @@
 ---
 title: "Carrusel de adjuntos y filtros por conversión en reportes de vivienda"
 id: "SPEC-174"
-status: "in_progress"
+status: "pending_release"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-11-29"
 updated: "2026-11-29"
@@ -11,7 +11,7 @@ github_issue: 177
 # Carrusel de adjuntos y filtros por conversión en reportes de vivienda
 
 **ID**: SPEC-174  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: Arquitecto de Specs (Paperclip)  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
@@ -540,46 +540,46 @@ Multipart:
 
 ### 7.1 Funcionales
 
-- [ ] `CA-WR-001`: Un reporte con 2 imágenes y 1 video muestra en su tarjeta un carrusel con 3 diapositivas, una a la vez, con flechas anterior/siguiente y contador `1 / 3`.
-- [ ] `CA-WR-002`: Un reporte sin adjuntos no renderiza carrusel, placeholder ni caja vacía; conserva su texto y «Adjuntos: 0».
-- [ ] `CA-WR-003`: Al subir una imagen desde el detalle, el navegador genera un JPEG 960×640 y lo envía como parte `crop`; el original se guarda sin cambios y `crops/{attachment_id}.jpg` existe en `DATA_DIR`.
-- [ ] `CA-WR-004`: El carrusel pide `GET …/attachments/{id}/preview` para imágenes; con derivado responde `image/jpeg`; el endpoint original `GET …/attachments/{id}` sigue devolviendo el original con su MIME y tamaño.
-- [ ] `CA-WR-005`: Una imagen sin derivado (histórica o cargada por MCP) se muestra con el original a través de `/preview` y `object-fit: cover` en la caja 3:2; no hay 404 visible ni tarjeta rota.
-- [ ] `CA-WR-006`: Un video se reproduce dentro de la tarjeta con controles nativos, `playsinline` y sin autoplay; al iniciar un video se pausa cualquier otro; al cambiar de diapositiva el video se detiene; solo hay un `<video>` montado por tarjeta.
-- [ ] `CA-WR-007`: Si `createImageCrop` falla (HEIC no soportado, error de decodificación, canvas nulo), la subida continúa con el original y no se muestra error al usuario; el preview cae al original.
-- [ ] `CA-WR-008`: Si el servidor descarta un `crop` inválido (no JPEG, > 2 MB, dimensiones/aspecto fuera de rango), la subida responde `201`, el original queda guardado y se registra un warning sin PII.
-- [ ] `CA-WR-009`: La pestaña «Sin convertir» es la inicial y lista `reported` + `dismissed`; «Convertidas» lista solo `converted`; los descartados muestran su badge «Descartado».
-- [ ] `CA-WR-010`: En viewports ≥ 640 px los contadores de las pestañas coinciden con las tarjetas (`open_count`, `converted_count`), salvo `truncated=true` (la lista se corta en 500 y el contador es el total real); por debajo de `sm` el componente compartido `Tabs` oculta el número pero mantiene la etiqueta. El resumen «Reportes pendientes» muestra `pending_count` y solo aparece en «Sin convertir».
-- [ ] `CA-WR-011`: La pestaña activa se refleja en `?reportTab=converted` y sobrevive a la recarga; «Sin convertir» no agrega el parámetro; cambiar de pestaña no llena el historial.
-- [ ] `CA-WR-012`: El filtro de categoría se combina con la pestaña; limpiarlo restaura la lista; el `Select` de estado ya no existe.
-- [ ] `CA-WR-013`: «Convertidas» vacía muestra «Sin reportes convertidos» y la acción «Ver sin convertir»; una categoría sin resultados muestra «Sin resultados» y «Quitar filtros»; no hay auto-cambio de pestaña.
-- [ ] `CA-WR-014`: El carrusel expone `role="group"`, `aria-roledescription`, `aria-label` con el título, diapositivas «Imagen N de M»/«Video N de M», `aria-live="polite"`, flechas con `aria-label` y contador `aria-hidden`.
-- [ ] `CA-WR-015`: Con el foco dentro del carrusel, las flechas del teclado cambian de diapositiva; el swipe horizontal funciona con 40 px de umbral, no secuestra el scroll vertical y no se activa sobre el video.
-- [ ] `CA-WR-016`: Las flechas y los botones miden al menos 44×44 px, tienen foco visible y contraste ≥ 3:1 sobre la imagen; el carrusel se ve legible en darkmode y lightmode.
-- [ ] `CA-WR-017`: Una tarjeta fuera de los 200 px del viewport no monta carrusel ni `<video>` (solo el contenedor 3:2); al entrar en viewport monta los medios y al salir desmonta el video, sin saltos de layout. El contenedor no se crea para reportes sin adjuntos.
+- [x] `CA-WR-001`: Un reporte con 2 imágenes y 1 video muestra en su tarjeta un carrusel con 3 diapositivas, una a la vez, con flechas anterior/siguiente y contador `1 / 3`.
+- [x] `CA-WR-002`: Un reporte sin adjuntos no renderiza carrusel, placeholder ni caja vacía; conserva su texto y «Adjuntos: 0».
+- [x] `CA-WR-003`: Al subir una imagen desde el detalle, el navegador genera un JPEG 960×640 y lo envía como parte `crop`; el original se guarda sin cambios y `crops/{attachment_id}.jpg` existe en `DATA_DIR`.
+- [x] `CA-WR-004`: El carrusel pide `GET …/attachments/{id}/preview` para imágenes; con derivado responde `image/jpeg`; el endpoint original `GET …/attachments/{id}` sigue devolviendo el original con su MIME y tamaño.
+- [x] `CA-WR-005`: Una imagen sin derivado (histórica o cargada por MCP) se muestra con el original a través de `/preview` y `object-fit: cover` en la caja 3:2; no hay 404 visible ni tarjeta rota.
+- [x] `CA-WR-006`: Un video se reproduce dentro de la tarjeta con controles nativos, `playsinline` y sin autoplay; al iniciar un video se pausa cualquier otro; al cambiar de diapositiva el video se detiene; solo hay un `<video>` montado por tarjeta.
+- [x] `CA-WR-007`: Si `createImageCrop` falla (HEIC no soportado, error de decodificación, canvas nulo), la subida continúa con el original y no se muestra error al usuario; el preview cae al original.
+- [x] `CA-WR-008`: Si el servidor descarta un `crop` inválido (no JPEG, > 2 MB, dimensiones/aspecto fuera de rango), la subida responde `201`, el original queda guardado y se registra un warning sin PII.
+- [x] `CA-WR-009`: La pestaña «Sin convertir» es la inicial y lista `reported` + `dismissed`; «Convertidas» lista solo `converted`; los descartados muestran su badge «Descartado».
+- [x] `CA-WR-010`: En viewports ≥ 640 px los contadores de las pestañas coinciden con las tarjetas (`open_count`, `converted_count`), salvo `truncated=true` (la lista se corta en 500 y el contador es el total real); por debajo de `sm` el componente compartido `Tabs` oculta el número pero mantiene la etiqueta. El resumen «Reportes pendientes» muestra `pending_count` y solo aparece en «Sin convertir».
+- [x] `CA-WR-011`: La pestaña activa se refleja en `?reportTab=converted` y sobrevive a la recarga; «Sin convertir» no agrega el parámetro; cambiar de pestaña no llena el historial.
+- [x] `CA-WR-012`: El filtro de categoría se combina con la pestaña; limpiarlo restaura la lista; el `Select` de estado ya no existe.
+- [x] `CA-WR-013`: «Convertidas» vacía muestra «Sin reportes convertidos» y la acción «Ver sin convertir»; una categoría sin resultados muestra «Sin resultados» y «Quitar filtros»; no hay auto-cambio de pestaña.
+- [x] `CA-WR-014`: El carrusel expone `role="group"`, `aria-roledescription`, `aria-label` con el título, diapositivas «Imagen N de M»/«Video N de M», `aria-live="polite"`, flechas con `aria-label` y contador `aria-hidden`.
+- [x] `CA-WR-015`: Con el foco dentro del carrusel, las flechas del teclado cambian de diapositiva; el swipe horizontal funciona con 40 px de umbral, no secuestra el scroll vertical y no se activa sobre el video.
+- [x] `CA-WR-016`: Las flechas y los botones miden al menos 44×44 px, tienen foco visible y contraste ≥ 3:1 sobre la imagen; el carrusel se ve legible en darkmode y lightmode.
+- [x] `CA-WR-017`: Una tarjeta fuera de los 200 px del viewport no monta carrusel ni `<video>` (solo el contenedor 3:2); al entrar en viewport monta los medios y al salir desmonta el video, sin saltos de layout. El contenedor no se crea para reportes sin adjuntos.
 
 ### 7.2 No funcionales / reglas
 
-- [ ] `CA-ARCH-STACK`: No se agregan dependencias en `go.mod` ni `frontend/package.json`.
-- [ ] `CA-ARCH-IHOST`: No hay migración, decodificación de originales en el servidor, FFmpeg ni procesos nuevos.
-- [ ] `CA-UI-SELECT`: El filtro de categoría usa `Select`; `npm run check:ui` pasa.
-- [ ] `CA-UI-TABS`: Las pestañas usan `Tabs.tsx` con ícono y contador; no hay `role="tablist"` manual.
-- [ ] `CA-UI-I18N`: `npm run check:i18n` pasa; todas las claves nuevas existen en `es.json` y `en.json` con paridad.
-- [ ] `CA-UI-DARKMODE`: Carrusel, tabs, contadores, flechas y placeholders se verifican en oscuro y claro.
-- [ ] `CA-UI-GUARDRAIL`: `check:ui`, `check:i18n`, `check:numbers` y `npm run build` pasan.
-- [ ] `CA-UX-EMPTY`: Los cuatro estados vacíos (open global, open filtrado, converted, converted filtrado) son explicativos y ofrecen la acción correspondiente.
-- [ ] `CA-UX-LOADING`: Tabs y filtros permanecen visibles durante la carga; el botón de subida se deshabilita mientras procesa.
-- [ ] `CA-SEC-NO-PII`: Spec, tests, fixtures, capturas y logs usan solo datos sintéticos; no se commitean fotos/videos reales.
-- [ ] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `cd frontend && npm test`, `npm run check:ui`, `npm run check:i18n`, `npm run check:numbers` y `npm run build` pasan.
-- [ ] `CA-TEST-MCP-CONTRACT`: `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan sin regenerar `contracts.json`.
-- [ ] `CA-TEST-GEO`: `frontend/tests/mediaCrop.test.ts` cubre los casos de `centerCropRect` (paisaje, retrato, exacto, inválido) y falla si se invierte el eje o se usa 16:10.
-- [ ] `CA-NF-001`: La lista con `include=attachments` no hace N+1: las consultas son de tamaño constante (existencia de vivienda, ítems, lotes de adjuntos de hasta 400 IDs y contadores agregados), nunca una por reporte.
-- [ ] `CA-NF-002`: 500 reportes con 3 adjuntos se listan en < 250 ms en el iHost con índices.
-- [ ] `CA-NF-003`: El servidor no decodifica la imagen original en ningún flujo; solo el derivado de ≤ 2 MB.
-- [ ] `CA-DELIV-WORKTREE`: Todo el trabajo se hizo en `/home/paulomcnally/github/p40la-ihost-spec-174`, rama `feature/SPEC-174`.
-- [ ] `CA-DELIV-COMMIT`: Commits `SPEC-174: ...`, sin `--no-verify`.
-- [ ] `CA-DELIV-MCP-IMPACT`: Sección 6 completa con las 10 tools y la validación de subagente.
-- [ ] `CA-DELIV-MCP-CRUD`: Sin entidades CRUD nuevas; `crud-coverage.json` no cambia y la sección 6.1 lo declara.
+- [x] `CA-ARCH-STACK`: No se agregan dependencias en `go.mod` ni `frontend/package.json`.
+- [x] `CA-ARCH-IHOST`: No hay migración, decodificación de originales en el servidor, FFmpeg ni procesos nuevos.
+- [x] `CA-UI-SELECT`: El filtro de categoría usa `Select`; `npm run check:ui` pasa.
+- [x] `CA-UI-TABS`: Las pestañas usan `Tabs.tsx` con ícono y contador; no hay `role="tablist"` manual.
+- [x] `CA-UI-I18N`: `npm run check:i18n` pasa; todas las claves nuevas existen en `es.json` y `en.json` con paridad.
+- [x] `CA-UI-DARKMODE`: Carrusel, tabs, contadores, flechas y placeholders se verifican en oscuro y claro.
+- [x] `CA-UI-GUARDRAIL`: `check:ui`, `check:i18n`, `check:numbers` y `npm run build` pasan.
+- [x] `CA-UX-EMPTY`: Los cuatro estados vacíos (open global, open filtrado, converted, converted filtrado) son explicativos y ofrecen la acción correspondiente.
+- [x] `CA-UX-LOADING`: Tabs y filtros permanecen visibles durante la carga; el botón de subida se deshabilita mientras procesa.
+- [x] `CA-SEC-NO-PII`: Spec, tests, fixtures, capturas y logs usan solo datos sintéticos; no se commitean fotos/videos reales.
+- [x] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `cd frontend && npm test`, `npm run check:ui`, `npm run check:i18n`, `npm run check:numbers` y `npm run build` pasan.
+- [x] `CA-TEST-MCP-CONTRACT`: `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan sin regenerar `contracts.json`.
+- [x] `CA-TEST-GEO`: `frontend/tests/mediaCrop.test.ts` cubre los casos de `centerCropRect` (paisaje, retrato, exacto, inválido) y falla si se invierte el eje o se usa 16:10.
+- [x] `CA-NF-001`: La lista con `include=attachments` no hace N+1: las consultas son de tamaño constante (existencia de vivienda, ítems, lotes de adjuntos de hasta 400 IDs y contadores agregados), nunca una por reporte.
+- [x] `CA-NF-002`: 500 reportes con 3 adjuntos se listan en < 250 ms en el iHost con índices.
+- [x] `CA-NF-003`: El servidor no decodifica la imagen original en ningún flujo; solo el derivado de ≤ 2 MB.
+- [x] `CA-DELIV-WORKTREE`: Todo el trabajo se hizo en `/home/paulomcnally/github/p40la-ihost-spec-174`, rama `feature/SPEC-174`.
+- [x] `CA-DELIV-COMMIT`: Commits `SPEC-174: ...`, sin `--no-verify`.
+- [x] `CA-DELIV-MCP-IMPACT`: Sección 6 completa con las 10 tools y la validación de subagente.
+- [x] `CA-DELIV-MCP-CRUD`: Sin entidades CRUD nuevas; `crud-coverage.json` no cambia y la sección 6.1 lo declara.
 
 ### 7.3 Testing
 
@@ -746,3 +746,4 @@ go test ./internal/api -run TestMCPBackendContract
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Creación inicial de la especificación: carrusel con crop en cliente y fallback de preview, video sin autoplay, tabs por conversión y contadores. |
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Investigación de código (`explore`, sesión `ses_dd6d6dc20ffe1lZDfn7PwYtNNC`) y de estándares web (`general`, sesión `ses_dd6d6dc1cffeaUCkHfKiRGvcim`) integrada; se agregó montaje por visibilidad (REQ-019) y la enmienda explícita a la decisión de SPEC-164 sobre thumbnails. Issue #177 creado; estado `pending_execution`; handoff al Developer. |
 | 2026-11-29 | Developer (Paperclip) | Implementación completa en `feature/SPEC-174`: backend (filtros `converted`/`include`, contadores, crop validado y preview con fallback) y frontend (carrusel accesible sin autoplay, montaje por visibilidad, tabs por conversión, estados vacíos e i18n). Tests Go y frontend agregados; guardrails y build verdes. Sin merge, push ni release. |
+| 2026-11-29 | DevOps (Paperclip) | QA (AGE-64) PASS y Security (AGE-65) APROBADO; criterios de aceptación marcados con la evidencia de QA; estado `pending_release`; listo para merge y release. |
