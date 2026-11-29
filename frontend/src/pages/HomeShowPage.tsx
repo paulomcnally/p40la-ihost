@@ -24,10 +24,11 @@ export default function HomeShowPage() {
   const { t } = useI18nStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
-  const tab: Tab = rawTab === 'maintenance' ? 'maintenance'
-    : rawTab === 'finances' ? 'finances'
-      : rawTab === 'reports' ? 'reports'
-        : 'finances'
+  const tab: Tab = rawTab === 'rental' ? 'rental'
+    : rawTab === 'maintenance' ? 'maintenance'
+      : rawTab === 'finances' ? 'finances'
+        : rawTab === 'reports' ? 'reports'
+          : 'finances'
   const [home, setHome] = useState<Home | null>(null)
   const [status, setStatus] = useState<HomeRentalStatus | null>(null)
   const [draftLease, setDraftLease] = useState<Lease | null>(null)
