@@ -230,6 +230,9 @@ export default function InstitutionFormPage() {
                 value={formData.category_id || ''}
                 onChange={(value) => setFormData(prev => ({ ...prev, category_id: value ? Number(value) : null }))}
                 placeholder={t('institutions.select_category')}
+                searchable
+                searchPlaceholder={t('app.search')}
+                emptyLabel={t('app.no_results')}
               />
             </div>
 

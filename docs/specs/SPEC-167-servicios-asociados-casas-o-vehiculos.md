@@ -538,7 +538,7 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-REQ-003`: `POST /api/services` con `scope=auto` sin `auto_id` responde `400 invalid_request`; con `scope=home` sin `home_id`, ídem.
 - [ ] `CA-REQ-004`: Crear un servicio `auto` con `policy` deja exactamente una fila en `services` y una en `auto_services`; si la póliza falla, no queda servicio (rollback verificable).
 - [ ] `CA-REQ-005`: `/services/new` muestra `Tipo de servicio` como primer campo con `Casa` seleccionado; al elegir `Auto` desaparece el selector de casa y aparece el de vehículo; con una institución `insurance` aparece el bloque de póliza; al volver a `Casa`, el vehículo se limpia. Sin casas, un servicio `Auto` se puede crear y editar; el aviso "primero creá una casa" solo aparece con el tipo `Casa`.
-- [ ] `CA-REQ-006`: Al crear/editar una institución se puede elegir `Casa`, `Auto` o `Ambos`; sin elección queda `Ambos`; la API devuelve `scope`.
+- [ ] `CA-REQ-006`: Al crear/editar una institución se eligen `Casa` y/o `Auto` con tarjetas de selección múltiple; ambas quedan activas por defecto, ninguna se rechaza con aviso y la API devuelve `scope`.
 - [ ] `CA-REQ-007`: `GET /api/institutions?scope=auto` devuelve solo instituciones `auto` y `both`; `?scope=home` devuelve `home` y `both`; sin parámetro devuelve todas.
 - [ ] `CA-REQ-008`: Un servicio `auto` con facturas no aparece en el resumen de gastos por casa ni en los listados filtrados por casa; el resumen no falla por `home_id NULL`.
 - [ ] `CA-REQ-008A`: Una factura pendiente de un servicio `auto` aparece en `ListPendingWithDetails` (resumen diario, email y Telegram) agrupada por el label del vehículo; no se pierde ni rompe el render.
@@ -692,4 +692,4 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 | 2026-11-29 | opencode | Implementación completa e incorporación de la regla `DELIV-MCP-CRUD`: 9 tools MCP nuevas (`services_update/delete`, `institutions_update/delete`, `auto_rentals_list/create/update/delete`, `autos_finance_summary`), manifiesto `crud-coverage.json` y hook `check-mcp-crud-coverage.sh`. Catálogo MCP 63 → 72 tools. |
 | 2026-11-29 | opencode | Ajuste UX: el formulario de alquiler usa «Cliente» y el selector de taller permite crear una institución de categoría `workshop` desde el propio dropdown (REQ-027). |
 | 2026-11-29 | opencode | Fix: los mantenimientos cuentan como gasto del vehículo en el resumen mensual; el detalle del auto muestra flecha de volver en desktop (REQ-028). |
-| 2026-11-29 | opencode | Ajuste UX: el selector de centro de inspección permite crear una institución de categoría `mechanical_inspection` desde el dropdown (REQ-029). |
+| 2026-11-29 | opencode | Ajuste UX: el selector de centro de inspección permite crear una institución de categoría `mechanical_inspection` desde el dropdown (REQ-029); la visibilidad de institución usa tarjetas de selección múltiple en lugar de un dropdown. |
