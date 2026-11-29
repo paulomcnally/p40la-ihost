@@ -1,7 +1,7 @@
 {
   "name": "p40la-ihost-frontend",
   "private": true,
-  "version": "0.5.28",
+  "version": "0.5.29",
   "type": "module",
   "scripts": {
     "check:ui": "node scripts/check-ui-rules.cjs",
