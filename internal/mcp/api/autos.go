@@ -18,6 +18,7 @@ type AutosAPI interface {
 	GetMaintenance(ctx context.Context, autoID, maintenanceID int64) (*Maintenance, error)
 	CreateMaintenanceItem(ctx context.Context, autoID, maintenanceID int64, req MaintenanceItemRequest) (*MaintenanceItem, error)
 	CreateInspection(ctx context.Context, autoID int64, req InspectionRequest) (*Inspection, error)
+	IgnoreInspection(ctx context.Context, autoID int64, req InspectionIgnoreRequest) (*Inspection, error)
 	ListInspections(ctx context.Context, autoID int64) (*InspectionList, error)
 	ListInsurances(ctx context.Context, autoID int64) ([]InsuranceDetail, error)
 	CreateInsurance(ctx context.Context, autoID int64, req InsuranceRequest) (*Insurance, error)
@@ -114,6 +115,13 @@ type InspectionRequest struct {
 	CurrencyID     *int64  `json:"currency_id,omitempty"`
 }
 
+// InspectionIgnoreRequest es el contrato de
+// POST /api/autos/{id}/inspections/ignored (SPEC-169).
+type InspectionIgnoreRequest struct {
+	InspectionYear int64  `json:"inspection_year"`
+	Reason         string `json:"reason,omitempty"`
+}
+
 // Inspection es una inspección mecánica registrada.
 type Inspection struct {
 	ID              int64   `json:"id"`
@@ -138,6 +146,7 @@ type InspectionSchedule struct {
 	DaysUntilDue  int64   `json:"days_until_due"`
 	ApprovedYears []int64 `json:"approved_years"`
 	RejectedYears []int64 `json:"rejected_years"`
+	IgnoredYears  []int64 `json:"ignored_years"`
 }
 
 // InspectionList es la respuesta de GET /api/autos/{id}/inspections.
@@ -331,6 +340,16 @@ func (c *Client) CreateMaintenanceItem(ctx context.Context, autoID, maintenanceI
 func (c *Client) CreateInspection(ctx context.Context, autoID int64, req InspectionRequest) (*Inspection, error) {
 	var inspection Inspection
 	path := fmt.Sprintf("/api/autos/%d/inspections", autoID)
+	if err := c.doJSON(ctx, "POST", path, req, &inspection, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &inspection, nil
+}
+
+// IgnoreInspection registra un año como inspección ignorada.
+func (c *Client) IgnoreInspection(ctx context.Context, autoID int64, req InspectionIgnoreRequest) (*Inspection, error) {
+	var inspection Inspection
+	path := fmt.Sprintf("/api/autos/%d/inspections/ignored", autoID)
 	if err := c.doJSON(ctx, "POST", path, req, &inspection, sourceHeaders()); err != nil {
 		return nil, err
 	}

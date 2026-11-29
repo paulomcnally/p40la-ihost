@@ -1256,7 +1256,22 @@
       "amount_invalid": "El costo no puede ser negativo.",
       "currency": "Moneda",
       "currency_required": "Seleccioná una moneda para el costo.",
-      "select_currency": "Seleccionar moneda"
+      "select_currency": "Seleccionar moneda",
+      "ignore": "Ignorar",
+      "ignore_title": "Ignorar año de inspección",
+      "ignore_year": "Año a ignorar",
+      "ignore_reason": "Motivo (opcional)",
+      "reason": "Motivo",
+      "ignore_reason_placeholder": "Ej. se realizó pero no se conserva el comprobante",
+      "ignore_hint": "El año quedará como atendido/ignorado; no se registra costo ni centro y el próximo vencimiento se recalcula.",
+      "ignore_confirm": "Ignorar año",
+      "ignore_success": "Año ignorado",
+      "ignore_empty": "No hay años pendientes por ignorar.",
+      "ignored": "Ignorada",
+      "ignored_years": "Años ignorados",
+      "delete_ignored_title": "Eliminar año ignorado",
+      "delete_ignored_subtitle": "¿Quitar el registro ignorado del año {year}? El año volverá a figurar como pendiente.",
+      "ignore_conflict": "Ese año ya tiene una inspección aprobada o un registro ignorado."
     },
     "attachments": {
       "title": "Comprobantes PDF",

@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -62,7 +63,11 @@ func (s *AutoInspectionService) List(ctx context.Context, autoID int64) (*models
 	if err != nil {
 		return nil, err
 	}
-	schedule := BuildInspectionSchedule(auto.Year, approved, rejected, s.now())
+	ignored, err := s.storage.YearsByResult(ctx, autoID, models.InspectionResultIgnored)
+	if err != nil {
+		return nil, err
+	}
+	schedule := BuildInspectionSchedule(auto.Year, approved, rejected, ignored, s.now())
 
 	return &models.AutoInspectionList{Items: items, Schedule: schedule}, nil
 }
@@ -95,11 +100,63 @@ func (s *AutoInspectionService) Create(ctx context.Context, autoID int64, input 
 	return s.get(ctx, autoID, created.ID)
 }
 
+// Ignore registra un año como inspección ignorada (SPEC-169).
+func (s *AutoInspectionService) Ignore(ctx context.Context, autoID int64, input models.AutoInspectionIgnoreInput) (*models.AutoInspectionDetail, error) {
+	auto, err := s.requireAuto(ctx, autoID)
+	if err != nil {
+		return nil, err
+	}
+
+	minYear := auto.Year + 2
+	currentYear := int64(s.now().Year())
+	if input.InspectionYear < minYear {
+		return nil, fmt.Errorf("el año de inspección no puede ser anterior a %d", minYear)
+	}
+	if input.InspectionYear > currentYear {
+		return nil, fmt.Errorf("el año de inspección no puede ser posterior a %d", currentYear)
+	}
+
+	approved, err := s.storage.HasApprovedYear(ctx, autoID, input.InspectionYear)
+	if err != nil {
+		return nil, err
+	}
+	if approved {
+		return nil, fmt.Errorf("%w: el año %d", ErrInspectionYearApproved, input.InspectionYear)
+	}
+
+	ignored, err := s.storage.IgnoredExists(ctx, autoID, input.InspectionYear)
+	if err != nil {
+		return nil, err
+	}
+	if ignored {
+		return nil, fmt.Errorf("%w: el año %d", ErrInspectionIgnoredExists, input.InspectionYear)
+	}
+
+	created, err := s.storage.CreateIgnored(ctx, autoID, input.InspectionYear, strings.TrimSpace(input.Reason))
+	if err != nil {
+		if errors.Is(err, storage.ErrInspectionIgnoredConflict) {
+			return nil, fmt.Errorf("%w: el año %d", ErrInspectionIgnoredExists, input.InspectionYear)
+		}
+		return nil, err
+	}
+	return s.get(ctx, autoID, created.ID)
+}
+
 // Update actualiza una inspección mecánica.
 func (s *AutoInspectionService) Update(ctx context.Context, autoID, id int64, input models.AutoInspectionInput) (*models.AutoInspectionDetail, error) {
 	auto, err := s.requireAuto(ctx, autoID)
 	if err != nil {
 		return nil, err
+	}
+	current, err := s.storage.GetByID(ctx, autoID, id)
+	if err != nil {
+		return nil, err
+	}
+	if current == nil {
+		return nil, ErrInspectionNotFound
+	}
+	if current.Result == models.InspectionResultIgnored {
+		return nil, ErrInspectionIgnoredReadOnly
 	}
 	if err := s.validate(ctx, auto, &input); err != nil {
 		return nil, err
@@ -143,10 +200,14 @@ func (s *AutoInspectionService) Alerts(ctx context.Context) ([]models.AutoInspec
 	if err != nil {
 		return nil, err
 	}
+	ignoredYears, err := s.storage.IgnoredYearsByAuto(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	alerts := make([]models.AutoInspectionAlert, 0, len(autos))
 	for _, auto := range autos {
-		schedule := BuildInspectionSchedule(auto.Year, approvedYears[auto.ID], nil, s.now())
+		schedule := BuildInspectionSchedule(auto.Year, approvedYears[auto.ID], nil, ignoredYears[auto.ID], s.now())
 		alerts = append(alerts, models.AutoInspectionAlert{
 			AutoID:       auto.ID,
 			NextDueYear:  schedule.NextDueYear,

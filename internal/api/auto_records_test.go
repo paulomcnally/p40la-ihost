@@ -320,6 +320,166 @@ func TestAutoInspectionHandlerListSchedule(t *testing.T) {
 	}
 }
 
+func TestAutoInspectionHandlerIgnoreAndSchedule(t *testing.T) {
+	api := newAutoRecordAPI(t)
+	autoPath := "/api/autos/" + strconv.FormatInt(api.autoID, 10)
+
+	ignoreReq := httptest.NewRequest(http.MethodPost, autoPath+"/inspections/ignored", bytes.NewBufferString(`{
+		"inspection_year":2022,"reason":"  demo: se realizó sin comprobante  "
+	}`))
+	ignoreReq.AddCookie(api.cookie)
+	ignoreReq.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+	ignoreRR := httptest.NewRecorder()
+	AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.IgnoreInspection)).ServeHTTP(ignoreRR, ignoreReq)
+	if ignoreRR.Code != http.StatusCreated {
+		t.Fatalf("ignorar: esperado 201, got %d: %s", ignoreRR.Code, ignoreRR.Body.String())
+	}
+	var ignored models.AutoInspectionDetail
+	if err := json.Unmarshal(ignoreRR.Body.Bytes(), &ignored); err != nil {
+		t.Fatalf("decodificar ignorado: %v", err)
+	}
+	if ignored.Result != models.InspectionResultIgnored || ignored.PerformedAt != "" ||
+		ignored.InstitutionID != 0 || ignored.Amount != 0 || ignored.CurrencyID != nil {
+		t.Fatalf("registro ignorado inesperado: %+v", ignored)
+	}
+	if ignored.Notes != "demo: se realizó sin comprobante" {
+		t.Fatalf("motivo sin trim: %q", ignored.Notes)
+	}
+
+	listRR := httptest.NewRecorder()
+	listReq := httptest.NewRequest(http.MethodGet, autoPath+"/inspections", nil)
+	listReq.AddCookie(api.cookie)
+	listReq.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+	AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.ListInspections)).ServeHTTP(listRR, listReq)
+	if listRR.Code != http.StatusOK {
+		t.Fatalf("listar: esperado 200, got %d: %s", listRR.Code, listRR.Body.String())
+	}
+	var list models.AutoInspectionList
+	if err := json.Unmarshal(listRR.Body.Bytes(), &list); err != nil {
+		t.Fatalf("decodificar listado: %v", err)
+	}
+	if len(list.Items) != 1 || list.Items[0].Result != models.InspectionResultIgnored {
+		t.Fatalf("items inesperados: %+v", list.Items)
+	}
+	if len(list.Schedule.IgnoredYears) != 1 || list.Schedule.IgnoredYears[0] != 2022 {
+		t.Fatalf("ignored_years inesperados: %+v", list.Schedule)
+	}
+	if list.Schedule.NextDueYear != 2023 {
+		t.Fatalf("next_due_year: esperado 2023, got %d", list.Schedule.NextDueYear)
+	}
+
+	updateReq := httptest.NewRequest(http.MethodPut, autoPath+"/inspections/"+strconv.FormatInt(ignored.ID, 10), bytes.NewBufferString(`{
+		"performed_at":"2026-01-10","inspection_year":2022,"institution_id":1,"result":"approved"
+	}`))
+	updateReq.AddCookie(api.cookie)
+	updateReq.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+	updateReq.SetPathValue("inspection_id", strconv.FormatInt(ignored.ID, 10))
+	updateRR := httptest.NewRecorder()
+	AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.UpdateInspection)).ServeHTTP(updateRR, updateReq)
+	if updateRR.Code != http.StatusConflict {
+		t.Fatalf("editar ignorado: esperado 409, got %d: %s", updateRR.Code, updateRR.Body.String())
+	}
+	var updateErr errorResponse
+	if err := json.Unmarshal(updateRR.Body.Bytes(), &updateErr); err != nil {
+		t.Fatalf("decodificar error: %v", err)
+	}
+	if updateErr.Error != "inspection_ignored_read_only" {
+		t.Fatalf("código inesperado: %+v", updateErr)
+	}
+
+	deleteReq := httptest.NewRequest(http.MethodDelete, autoPath+"/inspections/"+strconv.FormatInt(ignored.ID, 10), nil)
+	deleteReq.AddCookie(api.cookie)
+	deleteReq.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+	deleteReq.SetPathValue("inspection_id", strconv.FormatInt(ignored.ID, 10))
+	deleteRR := httptest.NewRecorder()
+	AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.DeleteInspection)).ServeHTTP(deleteRR, deleteReq)
+	if deleteRR.Code != http.StatusOK {
+		t.Fatalf("borrar ignorado: esperado 200, got %d: %s", deleteRR.Code, deleteRR.Body.String())
+	}
+
+	listRR = httptest.NewRecorder()
+	listReq = httptest.NewRequest(http.MethodGet, autoPath+"/inspections", nil)
+	listReq.AddCookie(api.cookie)
+	listReq.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+	AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.ListInspections)).ServeHTTP(listRR, listReq)
+	if err := json.Unmarshal(listRR.Body.Bytes(), &list); err != nil {
+		t.Fatalf("decodificar listado posterior: %v", err)
+	}
+	if len(list.Schedule.IgnoredYears) != 0 || list.Schedule.NextDueYear != 2022 {
+		t.Fatalf("cronograma no retrocedió: %+v", list.Schedule)
+	}
+}
+
+func TestAutoInspectionHandlerIgnoreValidaciones(t *testing.T) {
+	api := newAutoRecordAPI(t)
+	autoPath := "/api/autos/" + strconv.FormatInt(api.autoID, 10)
+
+	postIgnore := func(year int64) *httptest.ResponseRecorder {
+		t.Helper()
+		body := fmt.Sprintf(`{"inspection_year":%d}`, year)
+		req := httptest.NewRequest(http.MethodPost, autoPath+"/inspections/ignored", bytes.NewBufferString(body))
+		req.AddCookie(api.cookie)
+		req.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+		rr := httptest.NewRecorder()
+		AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.IgnoreInspection)).ServeHTTP(rr, req)
+		return rr
+	}
+
+	if rr := postIgnore(2021); rr.Code != http.StatusBadRequest {
+		t.Fatalf("año anterior: esperado 400, got %d: %s", rr.Code, rr.Body.String())
+	}
+	futureYear := int64(time.Now().Year() + 1)
+	if rr := postIgnore(futureYear); rr.Code != http.StatusBadRequest {
+		t.Fatalf("año futuro: esperado 400, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := postIgnore(2022); rr.Code != http.StatusCreated {
+		t.Fatalf("primer ignorado: esperado 201, got %d: %s", rr.Code, rr.Body.String())
+	}
+	duplicate := postIgnore(2022)
+	if duplicate.Code != http.StatusConflict {
+		t.Fatalf("duplicado: esperado 409, got %d: %s", duplicate.Code, duplicate.Body.String())
+	}
+	var duplicateErr errorResponse
+	if err := json.Unmarshal(duplicate.Body.Bytes(), &duplicateErr); err != nil {
+		t.Fatalf("decodificar conflicto: %v", err)
+	}
+	if duplicateErr.Error != "inspection_year_conflict" {
+		t.Fatalf("código de conflicto inesperado: %+v", duplicateErr)
+	}
+
+	approvedBody := fmt.Sprintf(`{
+		"performed_at":"2023-01-10","inspection_year":2023,"institution_id":%d,
+		"result":"approved"
+	}`, api.centerID)
+	approvedReq := httptest.NewRequest(http.MethodPost, autoPath+"/inspections", bytes.NewBufferString(approvedBody))
+	approvedReq.AddCookie(api.cookie)
+	approvedReq.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+	approvedRR := httptest.NewRecorder()
+	AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.CreateInspection)).ServeHTTP(approvedRR, approvedReq)
+	if approvedRR.Code != http.StatusCreated {
+		t.Fatalf("crear aprobada: esperado 201, got %d: %s", approvedRR.Code, approvedRR.Body.String())
+	}
+	if rr := postIgnore(2023); rr.Code != http.StatusConflict {
+		t.Fatalf("conflicto con aprobada: esperado 409, got %d: %s", rr.Code, rr.Body.String())
+	}
+
+	rejectedBody := fmt.Sprintf(`{
+		"performed_at":"2026-01-10","inspection_year":2024,"institution_id":%d,
+		"result":"rejected"
+	}`, api.centerID)
+	rejectedReq := httptest.NewRequest(http.MethodPost, autoPath+"/inspections", bytes.NewBufferString(rejectedBody))
+	rejectedReq.AddCookie(api.cookie)
+	rejectedReq.SetPathValue("id", strconv.FormatInt(api.autoID, 10))
+	rejectedRR := httptest.NewRecorder()
+	AuthMiddleware(api.auth)(http.HandlerFunc(api.inspection.CreateInspection)).ServeHTTP(rejectedRR, rejectedReq)
+	if rejectedRR.Code != http.StatusCreated {
+		t.Fatalf("crear rechazada: esperado 201, got %d: %s", rejectedRR.Code, rejectedRR.Body.String())
+	}
+	if rr := postIgnore(2024); rr.Code != http.StatusCreated {
+		t.Fatalf("ignorar año rechazado: esperado 201, got %d: %s", rr.Code, rr.Body.String())
+	}
+}
+
 func TestAutoAttachmentHandlerUploadDownloadDelete(t *testing.T) {
 	api := newAutoRecordAPI(t)
 	maintenance := api.createMaintenance(t)

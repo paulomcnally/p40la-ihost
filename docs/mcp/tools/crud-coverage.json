@@ -60,11 +60,14 @@
       "entity": "auto_inspections",
       "kind": "crud",
       "specs": [
-        "SPEC-167"
+        "SPEC-167",
+        "SPEC-169"
       ],
       "migrations": [
         "0066_auto_inspection_cost.up.sql",
-        "0066_auto_inspection_cost.down.sql"
+        "0066_auto_inspection_cost.down.sql",
+        "0068_auto_inspection_ignored.up.sql",
+        "0068_auto_inspection_ignored.down.sql"
       ],
       "operations": {
         "create": "autos_inspection_register",

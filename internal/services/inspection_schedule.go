@@ -7,23 +7,27 @@ import (
 )
 
 // BuildInspectionSchedule calcula el cronograma de inspecciones mecánicas
-// (SPEC-124). La primera inspección vence el 1 de enero del año modelo + 2 y
-// luego todos los años. La próxima inspección es el primer año del calendario
-// sin una inspección aprobada; las rechazadas no completan el ciclo.
-func BuildInspectionSchedule(autoYear int64, approvedYears, rejectedYears []int64, today time.Time) models.InspectionSchedule {
+// (SPEC-124, SPEC-169). La primera inspección vence el 1 de enero del año
+// modelo + 2 y luego todos los años. La próxima inspección es el primer año del
+// calendario sin una inspección aprobada ni un registro ignorado; las
+// rechazadas no completan el ciclo.
+func BuildInspectionSchedule(autoYear int64, approvedYears, rejectedYears, ignoredYears []int64, today time.Time) models.InspectionSchedule {
 	firstDueYear := autoYear + 2
 	if firstDueYear < 1902 {
 		firstDueYear = 1902
 	}
 
-	approvedSet := make(map[int64]struct{}, len(approvedYears))
+	completedSet := make(map[int64]struct{}, len(approvedYears)+len(ignoredYears))
 	for _, year := range approvedYears {
-		approvedSet[year] = struct{}{}
+		completedSet[year] = struct{}{}
+	}
+	for _, year := range ignoredYears {
+		completedSet[year] = struct{}{}
 	}
 
 	nextDueYear := firstDueYear
 	for {
-		if _, ok := approvedSet[nextDueYear]; !ok {
+		if _, ok := completedSet[nextDueYear]; !ok {
 			break
 		}
 		nextDueYear++
@@ -49,6 +53,7 @@ func BuildInspectionSchedule(autoYear int64, approvedYears, rejectedYears []int6
 		DaysUntilDue:  days,
 		ApprovedYears: uniqueSortedYears(approvedYears),
 		RejectedYears: uniqueSortedYears(rejectedYears),
+		IgnoredYears:  uniqueSortedYears(ignoredYears),
 	}
 }
 

@@ -111,6 +111,14 @@ func (t *Toolset) Register(server *mcp.Server) {
 	}, t.inspectionRegister)
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_inspections_ignore",
+		Description: "Marca un año de inspección como atendido/ignorado, sin fecha, centro, costo ni moneda; " +
+			"el año deja de figurar como pendiente y el cronograma se recalcula. Requiere auto_id e inspection_year; " +
+			"reason es opcional. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
+	}, t.inspectionIgnore)
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name: "auto_inspections_list",
 		Description: "Lista las inspecciones mecánicas de un auto con su cronograma, resultado, institución, " +
 			"costo y moneda. Solo lectura.",

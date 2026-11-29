@@ -100,6 +100,11 @@ func (t *Toolset) autoInspectionsUpdate(ctx context.Context, _ *mcp.CallToolRequ
 	if current == nil {
 		return toolError("not_found", "La inspección no existe para ese auto.", "")
 	}
+	if current.Result == "ignored" {
+		return toolError("invalid_request",
+			"Los registros ignorados no se editan.",
+			"Borralos con auto_inspections_delete y volvé a crearlos si necesitás cambiar el año o el motivo.")
+	}
 
 	req := api.InspectionRequest{
 		PerformedAt:    current.PerformedAt,

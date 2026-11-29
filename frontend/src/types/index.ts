@@ -389,7 +389,7 @@ export interface AutoMaintenanceList {
   totals_by_currency: AutoMaintenanceCurrencyTotal[]
 }
 
-export type AutoInspectionResult = 'approved' | 'rejected'
+export type AutoInspectionResult = 'approved' | 'rejected' | 'ignored'
 export type InspectionStatus = 'overdue' | 'due_soon' | 'ok'
 
 export interface AutoInspection {
@@ -417,6 +417,12 @@ export interface InspectionSchedule {
   days_until_due: number
   approved_years: number[]
   rejected_years: number[]
+  ignored_years: number[]
+}
+
+export interface AutoInspectionIgnoreInput {
+  inspection_year: number
+  reason?: string
 }
 
 export interface AutoInspectionList {

@@ -14,7 +14,9 @@ import CardMenu from '../components/CardMenu'
 import Tabs from '../components/Tabs'
 import MaintenanceModal from '../components/MaintenanceModal'
 import InspectionModal from '../components/InspectionModal'
+import IgnoreInspectionModal from '../components/IgnoreInspectionModal'
 import InspectionStatusBadge from '../components/InspectionStatusBadge'
+import { useToast } from '../components/Toast'
 import AutoFinancesTab from '../components/auto/AutoFinancesTab'
 import EntityPhoto from '../components/EntityPhoto'
 import type {
@@ -41,6 +43,7 @@ export default function AutoShowPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { t } = useI18nStore()
+  const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   const tab: TabKey =
@@ -72,6 +75,7 @@ export default function AutoShowPage() {
   const [showMaintenanceModal, setShowMaintenanceModal] = useState(false)
   const [deleteMaintenanceTarget, setDeleteMaintenanceTarget] = useState<AutoMaintenance | null>(null)
   const [showInspectionModal, setShowInspectionModal] = useState(false)
+  const [showIgnoreModal, setShowIgnoreModal] = useState(false)
 
   const [deleteInspectionTarget, setDeleteInspectionTarget] = useState<AutoInspection | null>(null)
 
@@ -158,6 +162,26 @@ export default function AutoShowPage() {
     setShowInspectionModal(false)
     loadInspections()
   }, [loadInspections])
+
+  const handleIgnoreSaved = useCallback(() => {
+    setShowIgnoreModal(false)
+    loadInspections()
+    showToast(t('autos.inspections.ignore_success'), 'success')
+  }, [loadInspections, showToast, t])
+
+  const pendingInspectionYears: number[] = (() => {
+    if (!auto || !inspections) return []
+    const currentYear = new Date().getFullYear()
+    const completed = new Set<number>([
+      ...(inspections.schedule.approved_years || []),
+      ...(inspections.schedule.ignored_years || []),
+    ])
+    const years: number[] = []
+    for (let year = inspections.schedule.first_due_year; year <= currentYear; year++) {
+      if (!completed.has(year)) years.push(year)
+    }
+    return years
+  })()
 
   const handleRentalSaved = useCallback(() => {
     setShowRentalModal(false)
@@ -562,6 +586,7 @@ export default function AutoShowPage() {
             inline
             options={[
               { label: t('autos.inspections.add'), icon: 'plus', onClick: () => setShowInspectionModal(true) },
+              { label: t('autos.inspections.ignore'), icon: 'calendar', onClick: () => setShowIgnoreModal(true) },
             ]}
           />
         </div>
@@ -575,6 +600,11 @@ export default function AutoShowPage() {
             <span className="text-xs text-text-secondary">
               {t('autos.inspections.first_due_hint').replace('{year}', String(inspections.schedule.first_due_year))}
             </span>
+            {inspections.schedule.ignored_years.length > 0 && (
+              <span className="text-xs text-text-secondary">
+                {t('autos.inspections.ignored_years')}: {inspections.schedule.ignored_years.join(', ')}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setShowInspectionModal(true)}
@@ -600,41 +630,57 @@ export default function AutoShowPage() {
               <div key={item.id} className="relative rounded-ios-sm border border-border p-3 pr-12 bg-bg">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="text-sm font-semibold">{t('autos.inspections.cycle_year')} {item.inspection_year}</span>
-                  <span className="text-xs text-text-secondary">{item.performed_at}</span>
+                  {item.result !== 'ignored' && (
+                    <span className="text-xs text-text-secondary">{item.performed_at}</span>
+                  )}
                   <span
                     className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                       item.result === 'approved'
                         ? 'bg-success/10 text-success'
-                        : 'bg-danger/10 text-danger'
+                        : item.result === 'ignored'
+                          ? 'bg-bg text-text-secondary border border-border'
+                          : 'bg-danger/10 text-danger'
                     }`}
                   >
                     {item.result === 'approved'
                       ? t('autos.inspections.result_approved')
-                      : t('autos.inspections.result_rejected')}
+                      : item.result === 'ignored'
+                        ? t('autos.inspections.ignored')
+                        : t('autos.inspections.result_rejected')}
                   </span>
                 </div>
-                <p className="text-sm text-text-secondary mt-1 break-words">{item.institution_name}</p>
-                {item.amount > 0 && (
-                  <p className="text-sm text-text-secondary mt-1">
-                    {t('autos.inspections.amount')}: {formatMoney(item.amount, item.currency_code || '')}
-                  </p>
-                )}
-                {item.notes && <p className="text-sm text-text-secondary mt-1 break-words">{item.notes}</p>}
-                {item.attachments.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {item.attachments.map((attachment) => (
-                      <a
-                        key={attachment.id}
-                        href={api.autos.inspectionAttachmentUrl(auto.id, item.id, attachment.id)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-card border border-border text-xs hover:border-primary/50 transition-colors max-w-full"
-                      >
-                        <Icon name="pdf" className="w-3.5 h-3.5 text-danger flex-shrink-0" />
-                        <span className="truncate max-w-[12rem]">{attachment.file_name}</span>
-                      </a>
-                    ))}
-                  </div>
+                {item.result === 'ignored' ? (
+                  item.notes && (
+                    <p className="text-sm text-text-secondary mt-1 break-words">
+                      <span className="font-medium">{t('autos.inspections.reason')}:</span> {item.notes}
+                    </p>
+                  )
+                ) : (
+                  <>
+                    <p className="text-sm text-text-secondary mt-1 break-words">{item.institution_name}</p>
+                    {item.amount > 0 && (
+                      <p className="text-sm text-text-secondary mt-1">
+                        {t('autos.inspections.amount')}: {formatMoney(item.amount, item.currency_code || '')}
+                      </p>
+                    )}
+                    {item.notes && <p className="text-sm text-text-secondary mt-1 break-words">{item.notes}</p>}
+                    {item.attachments.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {item.attachments.map((attachment) => (
+                          <a
+                            key={attachment.id}
+                            href={api.autos.inspectionAttachmentUrl(auto.id, item.id, attachment.id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-card border border-border text-xs hover:border-primary/50 transition-colors max-w-full"
+                          >
+                            <Icon name="pdf" className="w-3.5 h-3.5 text-danger flex-shrink-0" />
+                            <span className="truncate max-w-[12rem]">{attachment.file_name}</span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
                 <CardMenu
                   options={[
@@ -705,10 +751,23 @@ export default function AutoShowPage() {
           onCancel={() => setShowInspectionModal(false)}
         />
       )}
+      {showIgnoreModal && (
+        <IgnoreInspectionModal
+          autoId={auto.id}
+          years={pendingInspectionYears}
+          defaultYear={pendingInspectionYears[0]}
+          onSaved={handleIgnoreSaved}
+          onCancel={() => setShowIgnoreModal(false)}
+        />
+      )}
       {deleteInspectionTarget && (
         <DeleteModal
-          title={t('autos.inspections.delete_title')}
-          subtitle={t('autos.inspections.delete_subtitle').replace('{year}', String(deleteInspectionTarget.inspection_year))}
+          title={deleteInspectionTarget.result === 'ignored'
+            ? t('autos.inspections.delete_ignored_title')
+            : t('autos.inspections.delete_title')}
+          subtitle={(deleteInspectionTarget.result === 'ignored'
+            ? t('autos.inspections.delete_ignored_subtitle')
+            : t('autos.inspections.delete_subtitle')).replace('{year}', String(deleteInspectionTarget.inspection_year))}
           onConfirm={handleRemoveInspection}
           onCancel={() => setDeleteInspectionTarget(null)}
         />

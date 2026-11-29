@@ -1,14 +1,14 @@
 ---
 title: "Tools de autos"
 sidebar_position: 5
-description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el registro de mantenimientos, inspecciones y seguros, y los alquileres diarios"
+description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el registro de mantenimientos, inspecciones y seguros, la omisión de años de inspección y los alquileres diarios"
 ---
 
 # Tools de autos
 
-Las quince tools operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo.
+Las dieciséis tools —once de escritura y cinco de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo.
 
-El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/services`, `/api/autos/{id}/rentals` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/rentals` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
 
 ## Resumen
 
@@ -26,6 +26,7 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`
 | `autos_maintenance_register` | Escritura | Registra un mantenimiento y sus líneas de mano de obra e insumos | No |
 | `auto_inspections_list` | Lectura | Lista las inspecciones de un auto con su cronograma | — |
 | `autos_inspection_register` | Escritura | Registra una inspección mecánica y devuelve el cronograma | No |
+| `auto_inspections_ignore` | Escritura | Marca un año como atendido/ignorado y devuelve el cronograma | No (repetir devuelve `inspection_year_conflict`) |
 | `auto_inspections_update` | Escritura | Edita una inspección con merge parcial | Sí |
 | `auto_inspections_delete` | Escritura | Elimina una inspección y sus adjuntos | No (repetir devuelve `not_found`) |
 | `autos_insurance_register` | Escritura | Asocia un servicio de seguro al auto | No (repetir devuelve `already_exists`) |
@@ -820,7 +821,7 @@ Registra una inspección mecánica de un auto y devuelve el cronograma actualiza
     "performed_at": "2026-11-20",
     "inspection_year": 2026,
     "institution_id": 9,
-    "institution_name": "Centro de Inspección Demo",
+    "institution_name": "Centro Demo",
     "result": "approved",
     "notes": "Inspección demo aprobada",
     "amount": 450,
@@ -836,12 +837,13 @@ Registra una inspección mecánica de un auto y devuelve el cronograma actualiza
     "approved_years": [
       2026
     ],
-    "rejected_years": []
+    "rejected_years": [],
+    "ignored_years": []
   }
 }
 ```
 
-El ejemplo usa un auto año 2024 y la fecha de referencia 2026-11-24. El cronograma real depende de las inspecciones aprobadas y de la fecha actual. `status` puede ser `ok`, `due_soon` (vence en 60 días o menos) u `overdue`; `next_due_date` es el 1 de enero del primer año sin inspección aprobada.
+El ejemplo usa un auto año 2024 y la fecha de referencia 2026-11-24. El cronograma real depende de las inspecciones aprobadas e ignoradas y de la fecha actual. `status` puede ser `ok`, `due_soon` (vence en 60 días o menos) u `overdue`; `next_due_date` es el 1 de enero del primer año sin inspección aprobada ni ignorada.
 
 ### Reglas
 
@@ -852,7 +854,109 @@ El ejemplo usa un auto año 2024 y la fecha de referencia 2026-11-24. El cronogr
 - `amount` no puede ser negativo. Si es mayor que cero, `currency_id` es obligatorio y debe existir; si es cero, la moneda se descarta.
 - El costo se contabiliza como gasto del auto en el resumen mensual (`autos_finance_summary`) del mes de `performed_at`.
 - Después de crear, la tool vuelve a leer las inspecciones para devolver `schedule`. Si esa lectura falla, la inspección queda creada y la respuesta incluye `warnings` sin `schedule`.
+- Solo acepta `approved` o `rejected`: para marcar un año como atendido sin una inspección formal usá `auto_inspections_ignore`. Las inspecciones rechazadas no completan el ciclo y se pueden ignorar después.
 - **No es idempotente**: repetir la llamada crea otra inspección para el mismo auto y año.
+
+## `auto_inspections_ignore`
+
+Marca un año de inspección como **atendido/ignorado**, sin registrar una inspección formal. El año deja de figurar como pendiente, el cronograma se recalcula y la fila queda visible en `auto_inspections_list` con `result: "ignored"`. Es una tool de escritura: `dry_run` viene activado por defecto y requiere `P40LA_MCP_ALLOW_WRITES=true` para escribir.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `inspection_year` | integer | Sí | Año del ciclo a ignorar |
+| `reason` | string | No | Motivo por el que se ignora el año; se guarda trimmeado en `notes` |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "inspection_year": 2026,
+  "reason": "demo: el auto no circuló ese año",
+  "dry_run": true
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "planned": {
+    "inspection_year": 2026,
+    "reason": "demo: el auto no circuló ese año"
+  }
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "created",
+  "dry_run": false,
+  "inspection": {
+    "id": 12,
+    "auto_id": 1,
+    "performed_at": "",
+    "inspection_year": 2026,
+    "institution_id": 0,
+    "institution_name": "",
+    "result": "ignored",
+    "notes": "demo: el auto no circuló ese año",
+    "amount": 0
+  },
+  "schedule": {
+    "first_due_year": 2026,
+    "next_due_year": 2027,
+    "next_due_date": "2027-01-01",
+    "status": "due_soon",
+    "days_until_due": 38,
+    "approved_years": [],
+    "rejected_years": [],
+    "ignored_years": [
+      2026
+    ]
+  }
+}
+```
+
+El ejemplo usa el auto `DEMO-001` (año 2024) y la fecha de referencia 2026-11-24. La fila ignorada no tiene `currency_id` ni `currency_code`; `performed_at` viene vacío, `institution_id` es `0`, `institution_name` es `""` y `amount` es `0`.
+
+### Reglas
+
+- `dry_run=true` (default) verifica que el auto exista y devuelve `planned`; no escribe.
+- El preflight de `dry_run` **no** valida el rango del año ni los conflictos: esas reglas las aplica el backend al escribir.
+- `inspection_year` debe ser mayor o igual que `auto.year + 2` y menor o igual que el año actual del servidor. Un año fuera de ese rango devuelve `invalid_request`.
+- Si el año ya tiene una inspección `approved` o un registro `ignored`, devuelve `inspection_year_conflict` y no crea otra fila. Un año con una inspección `rejected` sí se puede ignorar.
+- Si el auto no existe, devuelve `not_found`.
+- El registro ignorado no tiene fecha, centro, costo, moneda ni adjuntos. El motivo se guarda en `notes`; el detalle es de **solo lectura**.
+- Para revertir la omisión, borrá el registro con `auto_inspections_delete`; el año vuelve a quedar pendiente.
+- Después de crear, la tool vuelve a leer las inspecciones para devolver `schedule`. Si esa lectura falla, el año queda ignorado y la respuesta incluye `warnings` sin `schedule`.
+- **No es idempotente**: repetir la llamada con el mismo año devuelve `inspection_year_conflict`; no duplica el registro.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `invalid_request` | `auto_id` o `inspection_year` menores o iguales a `0`, o año fuera del rango `auto.year + 2 .. año actual` |
+| `inspection_year_conflict` | El año ya tiene una inspección aprobada o un registro ignorado |
+| `not_found` | El `auto_id` no existe |
+| `writes_disabled` | `dry_run=false` sin la compuerta de escritura |
+| `auth_failed` | API key inválida, revocada o rotada |
+| `upstream_error` | La API no responde o hay un error de red |
+
+### Notas
+
+- El registro ignorado no suma gasto en `autos_finance_summary` ni tiene adjuntos que borrar.
+- En `auto_inspections_list` aparece como una fila más: `count` la incluye y `schedule.ignored_years` lista el año.
+- Los años ignorados completan el ciclo igual que los aprobados en `autos_inspection_alerts`.
+- No se puede editar con `auto_inspections_update`: esa tool devuelve `invalid_request` con un hint para borrar y recrear.
 
 ## `auto_inspections_list`
 
@@ -885,7 +989,7 @@ Lista las inspecciones mecánicas de un auto y devuelve su cronograma. Solo lect
       "performed_at": "2026-11-20",
       "inspection_year": 2026,
       "institution_id": 9,
-      "institution_name": "Centro de Inspección Demo",
+      "institution_name": "Centro Demo",
       "result": "approved",
       "notes": "Inspección demo aprobada",
       "amount": 450,
@@ -902,7 +1006,44 @@ Lista las inspecciones mecánicas de un auto y devuelve su cronograma. Solo lect
     "approved_years": [
       2026
     ],
-    "rejected_years": []
+    "rejected_years": [],
+    "ignored_years": []
+  }
+}
+```
+
+### Salida con un año ignorado
+
+Si el auto no tiene una inspección aprobada para un año y ese año se marcó como ignorado, `items` incluye una fila sin fecha, centro, costo ni moneda, y `count` la cuenta. Con el auto `DEMO-001` (año 2024) y la fecha de referencia 2026-11-24:
+
+```json
+{
+  "auto_id": 1,
+  "count": 1,
+  "items": [
+    {
+      "id": 12,
+      "auto_id": 1,
+      "performed_at": "",
+      "inspection_year": 2026,
+      "institution_id": 0,
+      "institution_name": "",
+      "result": "ignored",
+      "notes": "demo: el auto no circuló ese año",
+      "amount": 0
+    }
+  ],
+  "schedule": {
+    "first_due_year": 2026,
+    "next_due_year": 2027,
+    "next_due_date": "2027-01-01",
+    "status": "due_soon",
+    "days_until_due": 38,
+    "approved_years": [],
+    "rejected_years": [],
+    "ignored_years": [
+      2026
+    ]
   }
 }
 ```
@@ -910,7 +1051,10 @@ Lista las inspecciones mecánicas de un auto y devuelve su cronograma. Solo lect
 ### Reglas
 
 - Ordena por año de inspección, fecha e ID, de más reciente a más antiguo.
-- Los adjuntos no se incluyen en el listado; se consultan desde la API de la inspección.
+- Los registros ignorados aparecen en `items` con `result: "ignored"`, `performed_at: ""`, `institution_id: 0`, `institution_name: ""` y `amount: 0`; no incluyen `currency_id` ni `currency_code`.
+- `count` es la cantidad de filas devueltas e **incluye** los años ignorados.
+- `schedule.ignored_years` lista los años ignorados; junto con `approved_years` determina el próximo año pendiente.
+- Los adjuntos no se incluyen en el listado; se consultan desde la API de la inspección. Un registro ignorado no tiene adjuntos.
 - No modifica datos.
 
 ## `auto_inspections_update`
@@ -956,7 +1100,7 @@ Edita una inspección existente con merge parcial: solo cambia los campos enviad
     "performed_at": "2026-11-20",
     "inspection_year": 2026,
     "institution_id": 9,
-    "institution_name": "Centro de Inspección Demo",
+    "institution_name": "Centro Demo",
     "result": "approved",
     "notes": "Inspección demo aprobada",
     "amount": 500,
@@ -969,13 +1113,14 @@ Edita una inspección existente con merge parcial: solo cambia los campos enviad
 ### Reglas
 
 - La tool lee la inspección actual y aplica el merge; si no existe para ese auto, devuelve `not_found`.
+- Si el registro es `ignored`, devuelve `invalid_request` con un hint para borrarlo y recrearlo, incluso con `dry_run=true`; los años ignorados no se editan. La API responde `inspection_ignored_read_only` (409), que la tool traduce a ese error.
 - Si el costo resultante es mayor que cero, `currency_id` es obligatorio; si es cero, la moneda se descarta.
 - El backend repite las validaciones de fecha, año y categoría del centro.
 - Es idempotente: repetir la misma edición deja el mismo estado.
 
 ## `auto_inspections_delete`
 
-Elimina una inspección y sus adjuntos.
+Elimina una inspección y sus adjuntos. También elimina un registro ignorado; en ese caso el año vuelve a quedar pendiente.
 
 ### Entrada
 
@@ -1008,7 +1153,8 @@ Elimina una inspección y sus adjuntos.
 ### Reglas
 
 - Verifica que la inspección exista para el auto antes de borrar; si no, devuelve `not_found`.
-- El borrado elimina también los adjuntos de la inspección.
+- El borrado elimina también los adjuntos de la inspección normal.
+- Si el registro es `ignored`, lo borra y el año vuelve a figurar como pendiente en el cronograma; no tiene adjuntos.
 - Repetir la llamada devuelve `not_found`.
 
 ## `autos_insurance_register`
@@ -1096,7 +1242,7 @@ Asocia un servicio de seguro a un auto.
 
 ## Compuerta de escritura
 
-Las ocho tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
+Las once tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
 
 | Transporte | Lectura y `dry_run=true` | `dry_run=false` |
 |---|---|---|
@@ -1121,13 +1267,15 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 
 | Código | Cuándo |
 |---|---|
-| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id` menores o iguales a `0`, o un auto/moneda inexistente que rechaza la API |
+| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id` menores o iguales a `0`, `inspection_year` fuera del rango permitido, o un auto/moneda inexistente que rechaza la API |
 | `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura; en alquileres, `start_date`/`end_date` mal formadas o `end_date` anterior a `start_date` |
 | `invalid_value` | `daily_amount` negativo o `status` de alquiler fuera de `pending`/`paid` |
 | `invalid_period` | `year` fuera de `2000..2100` o `month` fuera de `1..12` en `autos_finance_summary` |
 | `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto |
 | `prerequisite_missing` | El `service_id` no está disponible para asociar al auto: no es un servicio `scope=auto` del mismo vehículo con institución visible para autos, o ya no está en la lista de disponibles |
 | `already_exists` | El auto ya tiene ese `service_id` como seguro |
+| `inspection_year_conflict` | El año de inspección ya tiene una inspección aprobada o un registro ignorado |
+| `inspection_ignored_read_only` | La API rechaza editar un registro ignorado; la tool `auto_inspections_update` lo traduce a `invalid_request` con hint |
 | `writes_disabled` | `dry_run=false` sin la compuerta de escritura |
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | La API no responde o hay un error de red |
@@ -1139,7 +1287,7 @@ Las tools son adaptadores delgados: validan forma y hacen el preflight de `dry_r
 
 - **Auto**: marca, modelo y color obligatorios; color de la paleta canónica; año entre 1900 y 2100.
 - **Mantenimiento**: fecha no futura, kilometraje no negativo, moneda existente e institución de categoría taller.
-- **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica.
+- **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica. Un año se puede **ignorar** entre `auto.year + 2` y el año actual, siempre que no tenga una aprobada ni otro ignorado; una rechazada sí se puede ignorar. El registro ignorado no tiene fecha, centro, costo, moneda ni adjuntos, y su motivo se guarda en `notes`.
 - **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio `scope=auto` del mismo vehículo con institución visible para autos (`auto`/`both`).
 - **Alquiler**: rango inclusivo con `end_date >= start_date`, `daily_amount >= 0`, moneda existente y estado `pending`/`paid`; `total = daily_amount × days`.
 - **Resumen financiero**: ingresos de alquileres pagados prorrateados por día, gastos de facturas de servicios auto y mantenimientos, neto y pendientes por moneda; `year`/`month` válidos.
@@ -1184,9 +1332,10 @@ La respuesta es un **array** con un elemento por auto; no viene envuelta en un o
 ### Reglas
 
 - `status` es `ok`, `due_soon` (vence en **60 días o menos**) u `overdue`.
-- `next_due_year` y `next_due_date` corresponden al primer año sin inspección aprobada; `days_until_due` puede ser negativo si está vencida.
+- `next_due_year` y `next_due_date` corresponden al primer año sin inspección aprobada ni ignorada; `days_until_due` puede ser negativo si está vencida.
+- Los años ignorados completan el ciclo igual que los aprobados: dejan de contar como pendientes y pueden cambiar `status`, `next_due_year` y `days_until_due`. El shape de la alerta no cambia.
 - La tool **no** devuelve marca, modelo, placa ni VIN: para identificar el auto, cruzar `auto_id` con `autos_list`.
-- No registra inspecciones: para eso existe `autos_inspection_register`.
+- No registra inspecciones: para eso existe `autos_inspection_register`; para marcar un año como atendido sin inspección, `auto_inspections_ignore`.
 
 ### Errores
 
@@ -1199,11 +1348,11 @@ Es la forma más rápida de responder «¿qué autos tienen inspección pendient
 
 ## Flujo recomendado para un agente
 
-1. `autos_list` para ubicar el `auto_id`; `auto_rentals_list` para ver sus alquileres y `autos_finance_summary` para el resumen del mes.
+1. `autos_list` para ubicar el `auto_id`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección y `autos_finance_summary` para el resumen del mes.
 2. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
 3. Pedir confirmación explícita.
 4. Repetir con `dry_run=false` y la compuerta activa.
 5. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
-6. Verificar el resultado con `autos_list`, `auto_rentals_list` o volviendo a consultar en la UI.
+6. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list` o volviendo a consultar en la UI.
 
-`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_rentals_create` y `auto_rentals_delete` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. `autos_update` y `auto_rentals_update` sí son idempotentes.
+`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create` y `auto_rentals_delete` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año. `autos_update` y `auto_rentals_update` sí son idempotentes.

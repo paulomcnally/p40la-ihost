@@ -88,6 +88,10 @@ func hintForCode(code string) string {
 		return "El mantenimiento requiere un taller y la inspección un centro de inspección mecánica."
 	case "writes_disabled":
 		return "Definí P40LA_MCP_ALLOW_WRITES=true para ejecutar cambios."
+	case "inspection_year_conflict":
+		return "Ese año ya tiene una inspección aprobada o un registro ignorado; usá auto_inspections_list para verificarlo."
+	case "inspection_ignored_read_only":
+		return "Los registros ignorados no se editan; borralos con auto_inspections_delete y volvé a crearlos."
 	default:
 		return ""
 	}

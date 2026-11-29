@@ -38,6 +38,7 @@ type fakeAPI struct {
 	itemErr   error
 
 	inspectionReq       *api.InspectionRequest
+	inspectionIgnoreReq *api.InspectionIgnoreRequest
 	inspectionResult    *api.Inspection
 	inspectionErr       error
 	inspectionList      *api.InspectionList
@@ -180,6 +181,17 @@ func (f *fakeAPI) CreateInspection(_ context.Context, _ int64, req api.Inspectio
 		return f.inspectionResult, nil
 	}
 	return &api.Inspection{ID: 11, AutoID: 1, PerformedAt: req.PerformedAt, InspectionYear: req.InspectionYear, Result: req.Result}, nil
+}
+
+func (f *fakeAPI) IgnoreInspection(_ context.Context, autoID int64, req api.InspectionIgnoreRequest) (*api.Inspection, error) {
+	f.inspectionIgnoreReq = &req
+	if f.inspectionErr != nil {
+		return nil, f.inspectionErr
+	}
+	if f.inspectionResult != nil {
+		return f.inspectionResult, nil
+	}
+	return &api.Inspection{ID: 12, AutoID: autoID, InspectionYear: req.InspectionYear, Result: "ignored", Notes: req.Reason}, nil
 }
 
 func (f *fakeAPI) ListInspections(context.Context, int64) (*api.InspectionList, error) {
@@ -402,6 +414,74 @@ func TestInspectionReturnsSchedule(t *testing.T) {
 	result := output.(WriteOutput)
 	if result.Status != "created" || result.Schedule == nil || result.Schedule.NextDueYear != 2028 {
 		t.Fatalf("esperaba cronograma: %+v", result)
+	}
+}
+
+func TestInspectionIgnoreDryRunNoEscribe(t *testing.T) {
+	fake := &fakeAPI{}
+	toolset := newToolset(fake, true)
+
+	_, output, err := toolset.inspectionIgnore(context.Background(), nil, InspectionIgnoreInput{
+		AutoID: 1, InspectionYear: 2024, Reason: strPtr("demo: sin comprobante"),
+	})
+	if err != nil {
+		t.Fatalf("ignore devolvió error: %v", err)
+	}
+	result := output.(WriteOutput)
+	if result.Status != "planned" || !result.DryRun {
+		t.Fatalf("esperaba planned: %+v", result)
+	}
+	if fake.inspectionIgnoreReq != nil {
+		t.Fatal("dry_run no debería escribir")
+	}
+}
+
+func TestInspectionIgnoreEscribeYDevuelveSchedule(t *testing.T) {
+	fake := &fakeAPI{
+		inspectionList: &api.InspectionList{Schedule: api.InspectionSchedule{NextDueYear: 2027, IgnoredYears: []int64{2024}}},
+	}
+	toolset := newToolset(fake, true)
+
+	_, output, err := toolset.inspectionIgnore(context.Background(), nil, InspectionIgnoreInput{
+		AutoID: 1, InspectionYear: 2024, Reason: strPtr("  demo: sin comprobante  "), DryRun: boolPtr(false),
+	})
+	if err != nil {
+		t.Fatalf("ignore devolvió error: %v", err)
+	}
+	result := output.(WriteOutput)
+	if result.Status != "created" || result.Inspection == nil || result.Schedule == nil {
+		t.Fatalf("alta inesperada: %+v", result)
+	}
+	if fake.inspectionIgnoreReq == nil || fake.inspectionIgnoreReq.Reason != "demo: sin comprobante" {
+		t.Fatalf("request inesperado: %+v", fake.inspectionIgnoreReq)
+	}
+	if len(result.Schedule.IgnoredYears) != 1 || result.Schedule.IgnoredYears[0] != 2024 {
+		t.Fatalf("cronograma inesperado: %+v", result.Schedule)
+	}
+}
+
+func TestAutoInspectionsUpdateRechazaIgnorado(t *testing.T) {
+	fake := &fakeAPI{
+		inspectionList: &api.InspectionList{Items: []api.Inspection{{
+			ID: 3, AutoID: 1, InspectionYear: 2024, Result: "ignored",
+		}}},
+	}
+	toolset := newToolset(fake, true)
+
+	result, output, err := toolset.autoInspectionsUpdate(context.Background(), nil, AutoInspectionsUpdateInput{
+		AutoID: 1, InspectionID: 3, DryRun: boolPtr(false),
+	})
+	if err != nil {
+		t.Fatalf("update devolvió error: %v", err)
+	}
+	if result == nil || !result.IsError {
+		t.Fatal("esperaba error de solo lectura")
+	}
+	if output.(map[string]any)["error"] != "invalid_request" {
+		t.Fatalf("error inesperado: %+v", output)
+	}
+	if fake.inspectionUpdateReq != nil {
+		t.Fatal("no debería intentar actualizar un ignorado")
 	}
 }
 

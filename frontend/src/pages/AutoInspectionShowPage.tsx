@@ -63,57 +63,80 @@ export default function AutoInspectionShowPage() {
     )
   }
 
+  const isIgnored = inspection.result === 'ignored'
+
   return (
     <div>
       <div className="relative bg-card rounded-ios shadow-ios p-4 sm:p-6 mb-6">
         <CardMenu
-          options={[
-            { label: t('app.edit'), icon: 'edit', onClick: () => setEditOpen(true) },
-            { label: t('app.delete'), icon: 'delete', danger: true, onClick: () => setDeleteOpen(true) },
-          ]}
+          options={isIgnored
+            ? [
+                { label: t('app.delete'), icon: 'delete', danger: true, onClick: () => setDeleteOpen(true) },
+              ]
+            : [
+                { label: t('app.edit'), icon: 'edit', onClick: () => setEditOpen(true) },
+                { label: t('app.delete'), icon: 'delete', danger: true, onClick: () => setDeleteOpen(true) },
+              ]}
         />
         <div className="pr-10">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-xl sm:text-2xl font-bold break-words">{inspection.performed_at}</h2>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-              {t('autos.inspections.cycle_year')} {inspection.inspection_year}
-            </span>
+            <h2 className="text-xl sm:text-2xl font-bold break-words">
+              {isIgnored
+                ? `${t('autos.inspections.cycle_year')} ${inspection.inspection_year}`
+                : inspection.performed_at}
+            </h2>
+            {!isIgnored && (
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                {t('autos.inspections.cycle_year')} {inspection.inspection_year}
+              </span>
+            )}
             <span
               className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                 inspection.result === 'approved'
                   ? 'bg-success/10 text-success'
-                  : 'bg-danger/10 text-danger'
+                  : isIgnored
+                    ? 'bg-bg text-text-secondary border border-border'
+                    : 'bg-danger/10 text-danger'
               }`}
             >
               {inspection.result === 'approved'
                 ? t('autos.inspections.result_approved')
-                : t('autos.inspections.result_rejected')}
+                : isIgnored
+                  ? t('autos.inspections.ignored')
+                  : t('autos.inspections.result_rejected')}
             </span>
           </div>
-          <p className="text-text-secondary mt-1 break-words">{inspection.institution_name}</p>
-          {inspection.amount > 0 && (
+          {!isIgnored && (
+            <p className="text-text-secondary mt-1 break-words">{inspection.institution_name}</p>
+          )}
+          {!isIgnored && inspection.amount > 0 && (
             <p className="text-sm text-text-secondary mt-1">
               {t('autos.inspections.amount')}: {formatMoney(inspection.amount, inspection.currency_code || '')}
             </p>
           )}
           {inspection.notes && (
-            <p className="text-sm text-text-secondary mt-2 break-words">{inspection.notes}</p>
+            <p className="text-sm text-text-secondary mt-2 break-words">
+              {isIgnored && <span className="font-medium">{t('autos.inspections.reason')}:</span>}
+              {isIgnored ? ` ${inspection.notes}` : inspection.notes}
+            </p>
           )}
         </div>
       </div>
 
-      <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
-        <AutoAttachmentsField
-          attachments={inspection.attachments}
-          attachmentUrl={(attachment) =>
-            api.autos.inspectionAttachmentUrl(Number(id), inspection.id, attachment.id)
-          }
-          onUpload={handleUploadFiles}
-          onDelete={(attachment) => handleDeleteAttachment(attachment.id)}
-        />
-      </div>
+      {!isIgnored && (
+        <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
+          <AutoAttachmentsField
+            attachments={inspection.attachments}
+            attachmentUrl={(attachment) =>
+              api.autos.inspectionAttachmentUrl(Number(id), inspection.id, attachment.id)
+            }
+            onUpload={handleUploadFiles}
+            onDelete={(attachment) => handleDeleteAttachment(attachment.id)}
+          />
+        </div>
+      )}
 
-      {editOpen && (
+      {!isIgnored && editOpen && (
         <InspectionModal
           autoId={Number(id)}
           autoYear={inspection.inspection_year}
@@ -128,8 +151,12 @@ export default function AutoInspectionShowPage() {
 
       {deleteOpen && (
         <DeleteModal
-          title={t('autos.inspections.delete_title')}
-          subtitle={t('autos.inspections.delete_subtitle').replace('{year}', String(inspection.inspection_year))}
+          title={isIgnored
+            ? t('autos.inspections.delete_ignored_title')
+            : t('autos.inspections.delete_title')}
+          subtitle={(isIgnored
+            ? t('autos.inspections.delete_ignored_subtitle')
+            : t('autos.inspections.delete_subtitle')).replace('{year}', String(inspection.inspection_year))}
           onConfirm={handleDelete}
           onCancel={() => setDeleteOpen(false)}
         />

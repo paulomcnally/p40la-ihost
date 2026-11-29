@@ -156,6 +156,10 @@ func (contractAPI) CreateInspection(context.Context, int64, api.InspectionReques
 	return &api.Inspection{}, nil
 }
 
+func (contractAPI) IgnoreInspection(context.Context, int64, api.InspectionIgnoreRequest) (*api.Inspection, error) {
+	return &api.Inspection{}, nil
+}
+
 func (contractAPI) ListInspections(context.Context, int64) (*api.InspectionList, error) {
 	return &api.InspectionList{}, nil
 }
