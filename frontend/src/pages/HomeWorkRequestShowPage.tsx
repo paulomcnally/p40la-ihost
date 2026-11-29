@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useI18nStore } from '../stores/i18nStore'
@@ -50,6 +50,7 @@ export default function HomeWorkRequestShowPage() {
   const [convertArea, setConvertArea] = useState<HomeMaintenanceArea>('other')
   const [converting, setConverting] = useState(false)
   const [statusSaving, setStatusSaving] = useState(false)
+  const titleCardRef = useRef<HTMLDivElement>(null)
 
   usePageTitle(t('homeWorkRequest.detail_title'))
 
@@ -139,7 +140,9 @@ export default function HomeWorkRequestShowPage() {
     },
     ...(record.status === 'reported'
       ? [{
-          label: t('homeWorkRequest.convert'),
+          label: t('homeWorkRequest.convert_action'),
+          hint: t('homeWorkRequest.convert'),
+          ariaLabel: t('homeWorkRequest.convert'),
           icon: 'wrench',
           onClick: () => setConvertOpen(true),
         }, {
@@ -165,8 +168,8 @@ export default function HomeWorkRequestShowPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <div className="relative bg-card rounded-ios shadow-ios p-4 sm:p-6">
-        <CardMenu options={menu} />
+      <div ref={titleCardRef} className="relative bg-card rounded-ios shadow-ios p-4 sm:p-6">
+        <CardMenu options={menu} anchorRef={titleCardRef} />
         <div className="flex items-start gap-3">
           <div className="w-12 h-12 rounded-ios bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Icon name="warning" className="w-6 h-6" />

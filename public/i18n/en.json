@@ -2576,6 +2576,7 @@
     "reactivate": "Reactivate",
     "reactivated_ok": "Report reactivated",
     "convert": "Convert to repair",
+    "convert_action": "To repair",
     "convert_title": "Convert to repair",
     "convert_hint": "An empty repair linked to this report will be created. Evidence stays on the report.",
     "converted_ok": "Report converted to repair",
