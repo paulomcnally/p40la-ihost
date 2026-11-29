@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
 import CardMenu from '../components/CardMenu'
+import CreateMenu from '../components/CreateMenu'
 import Tabs from '../components/Tabs'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -114,20 +115,30 @@ export default function BankDetailPage() {
 
       {tab === 'tarjetas' && <CreditCardsTab bankId={bank.id} />}
 
-      {tab === 'cuentas' && (accounts.length === 0 ? (
+      {tab === 'cuentas' && (
+        <div>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
+              {t('banks.accounts')}
+            </h3>
+            <CreateMenu
+              title={t('banks.create_account')}
+              options={[
+                {
+                  label: t('banks.create_account'),
+                  icon: 'plus',
+                  onClick: () => navigate(`/bancos/${bank.id}/cuentas/new`),
+                },
+              ]}
+            />
+          </div>
+        {accounts.length === 0 ? (
         <div className="bg-card rounded-ios shadow-ios p-8 text-center max-w-md mx-auto mt-4">
           <div className="w-14 h-14 mx-auto mb-4 text-primary opacity-80">
             <Icon name="bank" className="w-full h-full" />
           </div>
           <h4 className="text-lg font-semibold mb-2">{t('banks.empty_accounts_title')}</h4>
-          <p className="text-text-secondary mb-5">{t('banks.empty_accounts_subtitle')}</p>
-          <button
-            onClick={() => navigate(`/bancos/${bank.id}/cuentas/new`)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white rounded-ios-sm hover:opacity-90 min-h-[44px]"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            {t('banks.create_account')}
-          </button>
+          <p className="text-text-secondary">{t('banks.empty_accounts_subtitle')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -170,7 +181,9 @@ export default function BankDetailPage() {
             </div>
           ))}
         </div>
-      ))}
+        )}
+        </div>
+      )}
 
       {deleteTarget && (
         <DeleteModal

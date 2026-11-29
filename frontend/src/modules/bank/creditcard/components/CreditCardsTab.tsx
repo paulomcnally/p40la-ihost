@@ -75,14 +75,7 @@ export default function CreditCardsTab({ bankId }: { bankId: number }) {
             <Icon name="credit" className="w-full h-full" />
           </div>
           <h4 className="text-lg font-semibold mb-2">{t('creditCards.empty_title')}</h4>
-          <p className="text-text-secondary mb-5">{t('creditCards.empty_subtitle')}</p>
-          <button
-            onClick={() => navigate(`/bancos/${bankId}/tarjetas/new`)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white rounded-ios-sm hover:opacity-90 min-h-[44px]"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            {t('creditCards.create')}
-          </button>
+          <p className="text-text-secondary">{t('creditCards.empty_subtitle')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
