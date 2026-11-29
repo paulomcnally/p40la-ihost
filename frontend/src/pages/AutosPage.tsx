@@ -9,6 +9,7 @@ import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import InspectionStatusBadge from '../components/InspectionStatusBadge'
+import EntityPhoto from '../components/EntityPhoto'
 import AutoFinanceSummary from '../components/auto/AutoFinanceSummary'
 import { Money } from '../components/rental/RentalUI'
 import { autoSubtitle } from '../utils/auto'
@@ -126,35 +127,51 @@ export default function AutosPage() {
           <div
             key={auto.id}
             onClick={() => navigate(`/autos/${auto.id}`)}
-            className="bg-card rounded-ios shadow-ios p-4 relative cursor-pointer hover:shadow-ios-lg transition-shadow"
+            className="bg-card rounded-ios shadow-ios relative cursor-pointer overflow-hidden hover:shadow-ios-lg transition-shadow"
           >
             <CardMenu
+              buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
               options={[
                 { label: 'Editar', icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
                 { label: 'Eliminar', icon: 'delete', danger: true, onClick: () => setDeleteTarget({ id: auto.id, name: `${auto.brand} ${auto.model}` }) },
               ]}
             />
-            <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
-              <Icon name={auto.icon} className="w-6 h-6" />
+            {auto.photo_updated_at && (
+              <div className="aspect-[16/10] w-full bg-bg">
+                <EntityPhoto
+                  src={api.autos.photoUrl(auto.id, auto.photo_updated_at)}
+                  icon={auto.icon}
+                  alt={`${auto.brand} ${auto.model}`}
+                />
+              </div>
+            )}
+            <div className="p-4">
+              <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
+                <Icon name={auto.icon} className="w-6 h-6" />
+              </div>
+              <h3 className="font-semibold text-base truncate">{auto.brand} {auto.model}</h3>
+              <p className="text-sm text-text-secondary mt-1 truncate">{autoSubtitle(t, auto)}</p>
+              {summaries.get(auto.id) && (
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm mt-2">
+                  <span className="text-xs text-text-secondary">{t('autos.finance.month_net')}:</span>
+                  {summaries.get(auto.id)!.net.length > 0 ? (
+                    summaries.get(auto.id)!.net.map((item) => (
+                      <Money key={item.currency} amount={item.amount} currency={item.currency} />
+                    ))
+                  ) : (
+                    <span className="text-text-secondary">—</span>
+                  )}
+                </div>
+              )}
+              {inspectionAlerts[auto.id] && (
+                <div className="mt-2 flex items-center gap-2">
+                  <InspectionStatusBadge status={inspectionAlerts[auto.id].status} compact />
+                  <span className="text-[11px] text-text-secondary truncate">
+                    {inspectionAlerts[auto.id].next_due_date}
+                  </span>
+                </div>
+              )}
             </div>
-            <h3 className="font-semibold text-base truncate">{auto.brand} {auto.model}</h3>
-            <p className="text-sm text-text-secondary mt-1 truncate">{autoSubtitle(t, auto)}</p>
-            {summaries.get(auto.id) && summaries.get(auto.id)!.net.length > 0 && (
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm mt-2">
-                <span className="text-xs text-text-secondary">{t('autos.finance.month_net')}:</span>
-                {summaries.get(auto.id)!.net.map((item) => (
-                  <Money key={item.currency} amount={item.amount} currency={item.currency} />
-                ))}
-              </div>
-            )}
-            {inspectionAlerts[auto.id] && (
-              <div className="mt-2 flex items-center gap-2">
-                <InspectionStatusBadge status={inspectionAlerts[auto.id].status} compact />
-                <span className="text-[11px] text-text-secondary truncate">
-                  {inspectionAlerts[auto.id].next_due_date}
-                </span>
-              </div>
-            )}
           </div>
         ))}
       </div>

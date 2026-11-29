@@ -11,7 +11,7 @@ export interface CardMenuOption {
   onClick: () => void
 }
 
-export default function CardMenu({ options }: { options: CardMenuOption[] }) {
+export default function CardMenu({ options, buttonClassName = '' }: { options: CardMenuOption[]; buttonClassName?: string }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -56,7 +56,7 @@ export default function CardMenu({ options }: { options: CardMenuOption[] }) {
           toggle()
         }}
         onKeyDown={(e) => e.stopPropagation()}
-        className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-bg transition-colors"
+        className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-bg transition-colors ${buttonClassName}`}
         aria-label="Acciones"
       >
         <Icon name="more" className="w-5 h-5 text-text-secondary" />

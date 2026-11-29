@@ -164,6 +164,27 @@ func TestAutoRentalSummaryProratesByDayAndIncludesServiceBills(t *testing.T) {
 	if !autoMoneyEqual(row.PendingIncome, "NIO", 150) {
 		t.Fatalf("pendiente febrero = %+v, quiero 150", row.PendingIncome)
 	}
+
+	detail, err := service.Detail(ctx, 1, 2026, 2)
+	if err != nil {
+		t.Fatalf("Detail febrero: %v", err)
+	}
+	if len(detail.Months) != 12 {
+		t.Fatalf("meses = %d, quiero 12", len(detail.Months))
+	}
+	last := detail.Months[len(detail.Months)-1]
+	if last.Year != 2026 || last.Month != 2 {
+		t.Fatalf("último mes = %d-%d, quiero 2026-2", last.Year, last.Month)
+	}
+	if !autoMoneyEqual(last.Income, "NIO", 200) {
+		t.Fatalf("ingreso del mes = %+v, quiero 200", last.Income)
+	}
+	if !autoMoneyEqual(detail.PendingIncome, "NIO", 150) {
+		t.Fatalf("pendiente del detalle = %+v, quiero 150", detail.PendingIncome)
+	}
+	if len(detail.Currencies) != 1 || detail.Currencies[0] != "NIO" {
+		t.Fatalf("monedas = %+v, quiero NIO", detail.Currencies)
+	}
 }
 
 func autoMoneyEqual(items []models.AutoFinanceMoney, currency string, amount float64) bool {

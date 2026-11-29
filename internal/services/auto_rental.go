@@ -181,13 +181,9 @@ func (s *AutoRentalService) Summary(ctx context.Context, year, month int) (*mode
 		for currency, amount := range expenses[auto.ID] {
 			net[currency] -= amount
 		}
-		name := strings.TrimSpace(auto.Brand + " " + auto.Model)
-		if auto.Placa != "" {
-			name += " (" + auto.Placa + ")"
-		}
 		summary.Autos = append(summary.Autos, models.AutoFinanceRow{
 			AutoID:          auto.ID,
-			Name:            name,
+			Name:            autoName(&auto),
 			Income:          autoMoney(income[auto.ID]),
 			Expenses:        autoMoney(expenses[auto.ID]),
 			Net:             autoMoney(net),
@@ -209,6 +205,118 @@ func (s *AutoRentalService) Summary(ctx context.Context, year, month int) (*mode
 		PendingExpenses: autoMoney(totals.pendingExpenses),
 	}
 	return summary, nil
+}
+
+// Detail devuelve la serie de 12 meses y el mes elegido de un vehículo.
+func (s *AutoRentalService) Detail(ctx context.Context, autoID int64, year, month int) (*models.AutoFinanceDetail, error) {
+	if autoID <= 0 {
+		return nil, fmt.Errorf("el auto es requerido")
+	}
+	if year < 2000 || year > 2100 || month < 1 || month > 12 {
+		return nil, fmt.Errorf("período inválido")
+	}
+	auto, err := s.autos.GetByID(ctx, autoID)
+	if err != nil {
+		return nil, err
+	}
+	if auto == nil {
+		return nil, fmt.Errorf("el auto no existe")
+	}
+
+	selectedStart := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
+	months := make([]models.AutoFinanceMonth, 0, 12)
+	currencies := make(map[string]struct{})
+	for i := 11; i >= 0; i-- {
+		start := selectedStart.AddDate(0, -i, 0)
+		end := start.AddDate(0, 1, 0)
+		income, err := s.rentals.AutoIncomeByAuto(ctx, start.Format("2006-01-02"), end.Format("2006-01-02"), models.AutoRentalStatusPaid)
+		if err != nil {
+			return nil, err
+		}
+		expenses, _, err := s.rentals.AutoExpensesByAuto(ctx, start.Year(), int(start.Month()))
+		if err != nil {
+			return nil, err
+		}
+		net := make(map[string]float64)
+		for currency, amount := range income[autoID] {
+			net[currency] += amount
+			currencies[currency] = struct{}{}
+		}
+		for currency, amount := range expenses[autoID] {
+			net[currency] -= amount
+			currencies[currency] = struct{}{}
+		}
+		months = append(months, models.AutoFinanceMonth{
+			Year:     start.Year(),
+			Month:    int(start.Month()),
+			Income:   autoMoney(income[autoID]),
+			Expenses: autoMoney(expenses[autoID]),
+			Net:      autoMoney(net),
+		})
+	}
+
+	selectedEnd := selectedStart.AddDate(0, 1, 0)
+	pendingIncome, err := s.rentals.AutoIncomeByAuto(ctx, selectedStart.Format("2006-01-02"), selectedEnd.Format("2006-01-02"), models.AutoRentalStatusPending)
+	if err != nil {
+		return nil, err
+	}
+	selectedExpenses, pendingExpenses, err := s.rentals.AutoExpensesByAuto(ctx, year, month)
+	if err != nil {
+		return nil, err
+	}
+	selectedIncomeMap := make(map[string]float64)
+	for _, item := range selectedIncome(months) {
+		selectedIncomeMap[item.Currency] += item.Amount
+	}
+	selectedNet := make(map[string]float64)
+	for currency, amount := range selectedIncomeMap {
+		selectedNet[currency] += amount
+		currencies[currency] = struct{}{}
+	}
+	for currency, amount := range selectedExpenses[autoID] {
+		selectedNet[currency] -= amount
+		currencies[currency] = struct{}{}
+	}
+	for currency := range pendingIncome[autoID] {
+		currencies[currency] = struct{}{}
+	}
+	for currency := range pendingExpenses[autoID] {
+		currencies[currency] = struct{}{}
+	}
+	currencyList := make([]string, 0, len(currencies))
+	for currency := range currencies {
+		currencyList = append(currencyList, currency)
+	}
+	sort.Strings(currencyList)
+
+	return &models.AutoFinanceDetail{
+		AutoID:          autoID,
+		Name:            autoName(auto),
+		Year:            year,
+		Month:           month,
+		Currencies:      currencyList,
+		Income:          selectedIncome(months),
+		Expenses:        autoMoney(selectedExpenses[autoID]),
+		Net:             autoMoney(selectedNet),
+		PendingIncome:   autoMoney(pendingIncome[autoID]),
+		PendingExpenses: autoMoney(pendingExpenses[autoID]),
+		Months:          months,
+	}, nil
+}
+
+func selectedIncome(months []models.AutoFinanceMonth) []models.AutoFinanceMoney {
+	if len(months) == 0 {
+		return []models.AutoFinanceMoney{}
+	}
+	return months[len(months)-1].Income
+}
+
+func autoName(auto *models.Auto) string {
+	name := strings.TrimSpace(auto.Brand + " " + auto.Model)
+	if auto.Placa != "" {
+		name += " (" + auto.Placa + ")"
+	}
+	return name
 }
 
 func autoMoney(source map[string]float64) []models.AutoFinanceMoney {

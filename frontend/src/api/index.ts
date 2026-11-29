@@ -1,4 +1,4 @@
-import type { Home, Currency, Service, ServiceInput, ServiceCycle, Bill, AutoRental, AutoFinanceSummary, BillHistoryEntry, Settings, Institution, InstitutionCategory, AnalyzerInfo, Auto, AutoService, ServiceAuto, AutoAttachment, AutoMaintenance, AutoMaintenanceInput, AutoMaintenanceItem, AutoMaintenanceItemInput, AutoMaintenanceList, AutoInspection, AutoInspectionList, AutoInspectionAlert, Alert, Notification, Child, Salary, PensionCategory, PensionCategoryKeyword, PensionImportPreview, PensionImportBatch, PensionImportConfirmRow, PensionImportConfirmResult, SupportRecord, SalaryPayment, MonthClosing, ChildSupportConfig, Debt, DebtBill, DebtHistoryResponse, DebtInformationTemplate, DebtInformationField, DebtPaymentInformation, DebtInformationToken, DebtInformationVariable, DebtInformationValue, Bank, BankAccount, BankTransferFormat, BankTransferKind, CategoryGroup, BudgetCategory, Account, Assignment, BudgetTransaction, BudgetMonthView, RecurringRule, SuggestedAssignment, Transfer, AutomationAccount, AutomationAccountOption, AutomationPlugin, AutomationBill, AutomationWebhookLog, AutomationCredentialField, AutomationBillItem, AutomationAccountInput, ServiceBillDetail, ServiceBillSummaryResponse, ServiceProjectionResponse, DocumentRecognition, ConfirmRecognitionInput, AssociationResult } from '../types'
+import type { Home, Currency, Service, ServiceInput, ServiceCycle, Bill, AutoRental, AutoFinanceSummary, AutoFinanceDetail, BillHistoryEntry, Settings, Institution, InstitutionCategory, AnalyzerInfo, Auto, AutoService, ServiceAuto, AutoAttachment, AutoMaintenance, AutoMaintenanceInput, AutoMaintenanceItem, AutoMaintenanceItemInput, AutoMaintenanceList, AutoInspection, AutoInspectionList, AutoInspectionAlert, Alert, Notification, Child, Salary, PensionCategory, PensionCategoryKeyword, PensionImportPreview, PensionImportBatch, PensionImportConfirmRow, PensionImportConfirmResult, SupportRecord, SalaryPayment, MonthClosing, ChildSupportConfig, Debt, DebtBill, DebtHistoryResponse, DebtInformationTemplate, DebtInformationField, DebtPaymentInformation, DebtInformationToken, DebtInformationVariable, DebtInformationValue, Bank, BankAccount, BankTransferFormat, BankTransferKind, CategoryGroup, BudgetCategory, Account, Assignment, BudgetTransaction, BudgetMonthView, RecurringRule, SuggestedAssignment, Transfer, AutomationAccount, AutomationAccountOption, AutomationPlugin, AutomationBill, AutomationWebhookLog, AutomationCredentialField, AutomationBillItem, AutomationAccountInput, ServiceBillDetail, ServiceBillSummaryResponse, ServiceProjectionResponse, DocumentRecognition, ConfirmRecognitionInput, AssociationResult } from '../types'
 
 import { rentalApi } from './rental'
 import { homeMaintenanceApi } from './homeMaintenance'
@@ -92,6 +92,10 @@ export const api = {
     update: (id: number, body: Partial<Home>) => put<Home>(`/api/homes/${id}`, body),
     delete: (id: number) => del(`/api/homes/${id}`),
     reorder: (ids: number[]) => put<{ message: string }>('/api/homes/reorder', { ids }),
+    uploadPhoto: (id: number, file: File) => postFormData<Home>(`/api/homes/${id}/photo`, file),
+    deletePhoto: (id: number) => del<Home>(`/api/homes/${id}/photo`),
+    photoUrl: (id: number, version?: string | null) =>
+      `/api/homes/${id}/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`,
   },
   services: {
     list: (homeId?: number, scope?: 'home' | 'auto') => {
@@ -281,11 +285,16 @@ export const api = {
     create: (body: Partial<Auto>) => post<Auto>('/api/autos', body),
     update: (id: number, body: Partial<Auto>) => put<Auto>(`/api/autos/${id}`, body),
     delete: (id: number) => del(`/api/autos/${id}`),
+    uploadPhoto: (id: number, file: File) => postFormData<Auto>(`/api/autos/${id}/photo`, file),
+    deletePhoto: (id: number) => del<Auto>(`/api/autos/${id}/photo`),
+    photoUrl: (id: number, version?: string | null) =>
+      `/api/autos/${id}/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`,
     listRentals: (id: number) => get<AutoRental[]>(`/api/autos/${id}/rentals`),
     createRental: (id: number, body: Partial<AutoRental>) => post<AutoRental>(`/api/autos/${id}/rentals`, body),
     updateRental: (id: number, rentalId: number, body: Partial<AutoRental>) => put<AutoRental>(`/api/autos/${id}/rentals/${rentalId}`, body),
     deleteRental: (id: number, rentalId: number) => del(`/api/autos/${id}/rentals/${rentalId}`),
     financeSummary: (year: number, month: number) => get<AutoFinanceSummary>(`/api/autos/finance/summary?year=${year}&month=${month}`),
+    financeDetail: (id: number, year: number, month: number) => get<AutoFinanceDetail>(`/api/autos/${id}/finances?year=${year}&month=${month}`),
     listServices: (id: number) => get<AutoService[]>(`/api/autos/${id}/services`),
     addService: (id: number, body: { service_id: number; coverage_type: string; policy_number: string; certificate?: string; insurer_number: string }) => post(`/api/autos/${id}/services`, body),
     updateService: (id: number, serviceId: number, body: { coverage_type: string; policy_number: string; certificate?: string; insurer_number: string }) => put(`/api/autos/${id}/services/${serviceId}`, body),

@@ -7,6 +7,7 @@ export interface Home {
   address: string
   sort_order: number
   usage: HomeUsage
+  photo_updated_at?: string | null
 }
 
 export interface Currency {
@@ -101,6 +102,28 @@ export interface AutoFinanceSummary {
   month: number
   autos: AutoFinanceRow[]
   totals: AutoFinanceTotals
+}
+
+export interface AutoFinanceMonth {
+  year: number
+  month: number
+  income: AutoFinanceMoney[]
+  expenses: AutoFinanceMoney[]
+  net: AutoFinanceMoney[]
+}
+
+export interface AutoFinanceDetail {
+  auto_id: number
+  name: string
+  year: number
+  month: number
+  currencies: string[]
+  income: AutoFinanceMoney[]
+  expenses: AutoFinanceMoney[]
+  net: AutoFinanceMoney[]
+  pending_income: AutoFinanceMoney[]
+  pending_expenses: AutoFinanceMoney[]
+  months: AutoFinanceMonth[]
 }
 
 export interface AutoService {
@@ -294,6 +317,7 @@ export interface Auto {
   chasis: string
   vin: string
   placa: string
+  photo_updated_at?: string | null
   created_at: string
   updated_at: string
 }

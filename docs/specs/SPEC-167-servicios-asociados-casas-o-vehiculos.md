@@ -64,7 +64,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 | `UX-FEEDBACK` | Errores de validación junto al campo; toast de éxito al guardar | `CA-UX-FEEDBACK` |
 | `UX-FORMS` | Guardar/Cancelar únicos; el tipo de servicio es el primer campo y controla la visibilidad del resto | `CA-UX-FORMS` |
 | `DATA-SQLITE` | Migración SQLite sin ORM; `journal_mode=WAL` intacto | `CA-DATA-SQLITE` |
-| `DATA-MIGRATIONS` | `migrations/0064_services_scope_institutions_scope.up.sql`, `0065_auto_rentals.up.sql`, `0066_auto_inspection_cost.up.sql` y sus `.down.sql`; down reversible con pérdida documentada | `CA-DATA-MIGRATIONS` |
+| `DATA-MIGRATIONS` | `migrations/0064_services_scope_institutions_scope.up.sql`, `0065_auto_rentals.up.sql`, `0066_auto_inspection_cost.up.sql`, `0067_entity_photos.up.sql` y sus `.down.sql`; down reversible con pérdida documentada | `CA-DATA-MIGRATIONS` |
 | `DATA-NO-DROP` | No se toca `data/app.db`; pruebas con DB sintética en `/tmp` | `CA-DATA-NO-DROP` |
 | `DATA-PRODCOPY` | La migración y los reportes se validan contra una copia de producción en `/tmp` (conteos, no datos) | `CA-DATA-PRODCOPY` |
 | `DATA-PROTECTED-SCHEMA` | N/A: no se toca el esquema de `debts` / `debt_bills` | — |
@@ -115,6 +115,8 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 21. **REQ-028**: El detalle `/autos/{id}` (incluida la pestaña `mantenimientos`) muestra la flecha de volver a `/autos` también en desktop, igual que las páginas de detalle de mantenimiento/inspección (`UX-BACK`).
 22. **REQ-029**: En el formulario de inspección, el selector de centro incluye la opción genérica `Agregar` al final (`UI-SELECT-ADD`). Al elegirla se abre un modal que crea una institución con categoría `mechanical_inspection` y la selecciona; se elimina el aviso "No hay centros de inspección mecánica registrados. Crear institución".
 23. **REQ-030**: Las inspecciones mecánicas aceptan un costo opcional (`amount >= 0`) con moneda (`currency_id`, obligatoria si el costo es mayor que cero). La migración `0066` agrega ambas columnas a `auto_inspections`; el costo se persiste, se muestra en el detalle y el listado de inspecciones, y **se contabiliza como gasto del vehículo** en el resumen mensual (`autos_finance_summary` y `/autos`) del mes de `performed_at`, junto a facturas de servicios `auto` y mantenimientos. El formulario de inspección usa `NumberInput` y `Select` de monedas. Las tools MCP `autos_inspection_register`, `auto_inspections_list`, `auto_inspections_update` y `auto_inspections_delete` exponen el costo y su moneda.
+24. **REQ-031**: Los autos y las casas pueden tener una foto. La foto se elige al crear o editar, se recorta en el cliente con una relación 16:10 y **solo se sube y persiste el recorte**; el archivo original se descarta. El servidor valida que sea JPEG/PNG, limita a 8 MB y 2400 px por lado, re-codifica a JPEG y guarda un archivo determinístico por entidad. El listado `/autos` y `/home` muestra la foto como banner de la card; sin foto se mantiene el ícono. Los endpoints son `POST/GET/DELETE /api/autos/{id}/photo` y `POST/GET/DELETE /api/homes/{id}/photo`, autenticados. `photo_updated_at` versiona la URL para invalidar caché y se limpia al quitar la foto o borrar la entidad.
+25. **REQ-032**: El detalle `/autos/{id}` incluye la pestaña `Finanzas`, con el resumen del mes elegido (ingresos, gastos, neto, por cobrar y por pagar), navegación de mes, selector de moneda y una serie de 12 meses. El endpoint es `GET /api/autos/{id}/finances?year=&month=`; reutiliza el prorrateo de alquileres y los gastos de servicios, mantenimientos e inspecciones.
 
 ### 3.2 Requerimientos Funcionales (P1 - Importantes)
 
@@ -328,6 +330,10 @@ Entidad: auto_inspections (ALTER en 0066)
 - amount: REAL NOT NULL DEFAULT 0 CHECK (amount >= 0)
 - currency_id: INTEGER NULL REFERENCES currencies(id)
 - El costo se imputa al mes de performed_at en el resumen financiero del auto.
+
+Entidad: autos y homes (ALTER en 0067)
+- photo_updated_at: DATETIME NULL
+- La foto vive en DATA_DIR/photos/{autos|homes}/{id}.jpg; la columna solo versiona la URL.
 ```
 
 **Migración `0064_services_scope_institutions_scope`**:
@@ -347,6 +353,12 @@ Entidad: auto_inspections (ALTER en 0066)
 2. `ALTER TABLE auto_inspections ADD COLUMN currency_id INTEGER NULL REFERENCES currencies(id)`.
 - **Down**: eliminar `currency_id` y `amount`; la pérdida del costo queda documentada.
 - **Test obligatorio**: `internal/db/migrate_066_test.go` verifica las columnas, inserta una inspección con costo y moneda, rechaza `amount` negativo y comprueba que el `down` elimina ambas columnas.
+
+**Migración `0067_entity_photos`**:
+1. `ALTER TABLE autos ADD COLUMN photo_updated_at DATETIME`.
+2. `ALTER TABLE homes ADD COLUMN photo_updated_at DATETIME`.
+- **Down**: eliminar las dos columnas; los archivos de foto quedan huérfanos y se documenta la pérdida.
+- **Test obligatorio**: `internal/db/migrate_067_test.go` verifica las columnas en ambas tablas, escribe una versión y comprueba que el `down` las elimina.
 
 ### 5.4 APIs / Contratos
 
@@ -577,6 +589,8 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-REQ-028`: `/autos/2?tab=mantenimientos` muestra la flecha de volver y navega a `/autos` en desktop y móvil.
 - [ ] `CA-REQ-029`: El selector de centro de inspección muestra `Agregar` al final; crear un centro desde ahí lo deja seleccionado y no aparece el aviso de "no hay centros".
 - [ ] `CA-REQ-030`: Una inspección con costo 40 NIO del 20-ene aparece en el resumen de enero con gasto +40 y reduce el neto; sin costo no altera los gastos. Guardar un costo sin moneda responde `400`; un costo negativo también. El detalle y el listado muestran el monto con su moneda.
+- [ ] `CA-REQ-031`: Al crear/editar un auto o una casa se elige una foto, se abre el recorte 16:10, se guarda solo el recorte y la card del listado lo muestra. Quitar la foto vuelve al ícono. El servidor rechaza archivos que no sean imágenes, mayores a 8 MB o de más de 2400 px; `GET` sin foto responde `404` y el archivo original nunca queda en disco.
+- [ ] `CA-REQ-032`: `/autos/{id}?tab=finanzas` muestra la pestaña, el resumen del mes, la navegación de mes, el selector de moneda y la serie de 12 meses; el detalle `/home/{id}` muestra la flecha de volver en desktop igual que `/autos/{id}`.
 - [ ] `CA-UI-SELECT`: Todos los selectores nuevos usan `Select`; `npm run check:ui` pasa.
 - [ ] `CA-UI-SELECT-ADD`: El alta rápida de institución conserva `app.add` con ícono `plus` al final.
 - [ ] `CA-UI-INPUT-TOKENS`: Los formularios usan `bg-card`/`text-text` y no colores hardcodeados.
@@ -595,7 +609,7 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-MCP-002`: `autos_insurance_register` y `GET /api/autos/{id}/available-services` solo ofrecen servicios `scope='auto'` de instituciones `auto`/`both`.
 - [ ] `CA-MCP-003`: `institutions_create` acepta y devuelve `scope`; `entities_search` expone `scope` sin romper `home_id`.
 - [ ] `CA-DATA-SQLITE`: La migración es SQL puro sin ORM y no altera `journal_mode=WAL`.
-- [ ] `CA-DATA-MIGRATIONS`: 0064, 0065 y 0066 tienen `up` y `down`; los `up` verifican `foreign_key_check`; los `down` están probados y 0066 rechaza `amount` negativo.
+- [ ] `CA-DATA-MIGRATIONS`: 0064, 0065, 0066 y 0067 tienen `up` y `down`; los `up` verifican `foreign_key_check`; los `down` están probados y 0066 rechaza `amount` negativo.
 - [ ] `CA-DATA-NO-DROP`: No se tocó `data/app.db`; las pruebas usaron `/tmp`.
 - [ ] `CA-DATA-PRODCOPY`: Migración y reportes validados sobre copia de producción en `/tmp` (solo conteos).
 - [ ] `CA-SEC-NO-PII`: Sin datos reales en spec, issue, tests ni capturas.
@@ -708,3 +722,5 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 | 2026-11-29 | opencode | Fix: los mantenimientos cuentan como gasto del vehículo en el resumen mensual; el detalle del auto muestra flecha de volver en desktop (REQ-028). |
 | 2026-11-29 | opencode | Ajuste UX: el selector de centro de inspección permite crear una institución de categoría `mechanical_inspection` desde el dropdown (REQ-029); la visibilidad de institución usa tarjetas de selección múltiple en lugar de un dropdown. |
 | 2026-11-29 | opencode | Costo de inspecciones mecánicas (REQ-030): migración 0066, gasto del vehículo en el resumen mensual, UI y tools `auto_inspections_list/update/delete`. Catálogo MCP 72 → 75 tools. |
+| 2026-11-29 | opencode | Fotos de autos y casas (REQ-031): migración 0067, recorte 16:10 en el cliente, endpoints autenticados, banners en los listados y limpieza del archivo original. |
+| 2026-11-29 | opencode | Pestaña Finanzas en el detalle del auto (REQ-032) con serie de 12 meses y selector de moneda; flecha de volver en desktop en el detalle de casa. |

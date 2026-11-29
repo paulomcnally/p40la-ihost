@@ -762,7 +762,8 @@
         "active": "Activa",
         "forfeited": "Perdida",
         "done": "Realizada"
-      }
+      },
+      "criteria": "Los ingresos se calculan con los cobros registrados. Los cargos impagos aparecen en Por cobrar."
     },
     "filter": {
       "title": "Filtrar por estado",
@@ -1090,7 +1091,8 @@
       "insurance": "Seguros",
       "maintenances": "Mantenimientos",
       "inspections": "Inspecciones",
-      "rentals": "Alquileres"
+      "rentals": "Alquileres",
+      "finances": "Finanzas"
     },
     "form_tabs": {
       "information": "Información",
@@ -1131,7 +1133,13 @@
       "month_net": "Neto del mes",
       "prev_month": "Mes anterior",
       "next_month": "Mes siguiente",
-      "load_error": "No se pudo cargar el resumen del mes."
+      "load_error": "No se pudo cargar el resumen del mes.",
+      "detail_title": "Finanzas del vehículo",
+      "detail_criteria": "El mes elegido y los últimos 12 meses. Ingresos por alquileres cobrados; gastos por servicios, mantenimientos e inspecciones del vehículo.",
+      "series_title": "Últimos 12 meses",
+      "currency": "Moneda",
+      "retry": "Reintentar",
+      "no_data": "Todavía no hay movimientos para este vehículo."
     },
     "icons": {
       "van": "Van",
@@ -2191,7 +2199,12 @@
       "created": "Contrato creado",
       "updated": "Contrato actualizado",
       "active_edit_hint": "Podés editar inmobiliaria, agente, comisión, datos de cobro, notas y personas. Las condiciones económicas quedan bloqueadas porque ya generaron cargos.",
-      "no_agency_hint": "Sin inmobiliaria: la gestión es directa del propietario."
+      "no_agency_hint": "Sin inmobiliaria: la gestión es directa del propietario.",
+      "draft_title": "Contrato en borrador",
+      "draft_hint": "Activalo para generar los cargos mensuales. Los ingresos aparecen cuando registrás un cobro.",
+      "missing_tenant_title": "Falta el inquilino",
+      "missing_tenant_hint": "Agregá una persona con email como inquilino para poder activar el contrato.",
+      "add_tenant": "Agregar inquilino"
     },
     "lease_status": {
       "draft": "Borrador",
@@ -2558,5 +2571,19 @@
     "delete_attachment_title": "Eliminar evidencia",
     "delete_attachment_subtitle": "Se eliminará «{name}».",
     "invalid_file": "Tipo de archivo no permitido"
+  },
+  "photo": {
+    "vehicle_label": "Foto del vehículo",
+    "home_label": "Foto de la casa",
+    "upload": "Subir foto",
+    "upload_hint": "JPG o PNG; se recorta antes de guardar",
+    "change": "Cambiar foto",
+    "remove": "Quitar foto",
+    "crop_title": "Recortar foto",
+    "crop_hint": "Arrastrá la imagen y ajustá el zoom. Se guarda solo el recorte, sin la foto original.",
+    "zoom": "Zoom",
+    "apply": "Usar recorte",
+    "invalid": "No pudimos leer la imagen. Probá con una foto JPG o PNG.",
+    "save_error": "Se guardó el registro, pero no se pudo guardar la foto. Podés reintentarlo desde Editar."
   }
 }

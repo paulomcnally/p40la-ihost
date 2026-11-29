@@ -73,6 +73,39 @@
         "update": "auto_inspections_update",
         "delete": "auto_inspections_delete"
       }
+    },
+    {
+      "entity": "autos_homes_photos",
+      "kind": "support",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0067_entity_photos.up.sql",
+        "0067_entity_photos.down.sql"
+      ]
+    },
+    {
+      "entity": "autos",
+      "kind": "support",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0067_entity_photos.up.sql",
+        "0067_entity_photos.down.sql"
+      ]
+    },
+    {
+      "entity": "homes",
+      "kind": "support",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0067_entity_photos.up.sql",
+        "0067_entity_photos.down.sql"
+      ]
     }
   ]
 }

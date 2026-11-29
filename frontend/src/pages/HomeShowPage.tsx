@@ -6,13 +6,14 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import LoadingSpinner from '../components/LoadingSpinner'
 import CardMenu from '../components/CardMenu'
 import { Icon } from '../components/Icons'
+import EntityPhoto from '../components/EntityPhoto'
 import { Badge, Money, PrimaryButton, SectionCard } from '../components/rental/RentalUI'
 import HomeMaintenanceTab from '../components/home/HomeMaintenanceTab'
 import HomeWorkRequestTab from '../components/home/HomeWorkRequestTab'
 import HomeFinancesTab from '../components/home/HomeFinancesTab'
 import HomeStateBadge from '../components/home/HomeStateBadge'
 import type { Home } from '../types'
-import type { HomeRentalStatus } from '../types/rental'
+import type { HomeRentalStatus, Lease } from '../types/rental'
 
 type Tab = 'summary' | 'maintenance' | 'rental' | 'finances' | 'reports'
 
@@ -30,6 +31,7 @@ export default function HomeShowPage() {
           : 'summary'
   const [home, setHome] = useState<Home | null>(null)
   const [status, setStatus] = useState<HomeRentalStatus | null>(null)
+  const [draftLease, setDraftLease] = useState<Lease | null>(null)
   const [loading, setLoading] = useState(true)
 
   usePageTitle(home ? home.name : t('home.title'))
@@ -42,9 +44,14 @@ export default function HomeShowPage() {
     }
     setLoading(true)
     try {
-      const [h, s] = await Promise.all([api.homes.get(homeId), api.rental.homes.status(homeId)])
+      const [h, s, leases] = await Promise.all([
+        api.homes.get(homeId),
+        api.rental.homes.status(homeId),
+        api.rental.leases.list({ homeId }).catch(() => [] as Lease[]),
+      ])
       setHome(h)
       setStatus(s)
+      setDraftLease((leases || []).find((lease) => lease.status === 'draft') || null)
     } catch {
       setHome(null)
     } finally {
@@ -74,22 +81,38 @@ export default function HomeShowPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <div className="relative bg-card rounded-ios shadow-ios p-4 sm:p-6">
-        <CardMenu options={[
-          { label: t('app.edit'), onClick: () => navigate(`/home/edit/${home.id}`) },
-        ]} />
-        <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-ios bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Icon name="home" className="w-6 h-6" />
+      <div className="relative bg-card rounded-ios shadow-ios overflow-hidden">
+        {home.photo_updated_at && (
+          <div className="aspect-[16/10] w-full sm:max-h-72 overflow-hidden">
+            <EntityPhoto
+              src={api.homes.photoUrl(home.id, home.photo_updated_at)}
+              icon="home"
+              alt={home.name}
+            />
           </div>
-          <div className="min-w-0 pr-10">
-            <h2 className="text-xl font-bold truncate">{home.name}</h2>
-            {home.address && <p className="text-sm text-text-secondary mt-0.5">{home.address}</p>}
-            {status && (
-              <div className="mt-2">
-                <HomeStateBadge state={status.listing_status} />
+        )}
+        <div className="relative p-4 sm:p-6">
+          <CardMenu
+            buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
+            options={[
+              { label: t('app.edit'), onClick: () => navigate(`/home/edit/${home.id}`) },
+            ]}
+          />
+          <div className="flex items-start gap-3">
+            {!home.photo_updated_at && (
+              <div className="w-12 h-12 rounded-ios bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <Icon name="home" className="w-6 h-6" />
               </div>
             )}
+            <div className="min-w-0 pr-10">
+              <h2 className="text-xl font-bold truncate">{home.name}</h2>
+              {home.address && <p className="text-sm text-text-secondary mt-0.5">{home.address}</p>}
+              {status && (
+                <div className="mt-2">
+                  <HomeStateBadge state={status.listing_status} />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -189,6 +212,22 @@ export default function HomeShowPage() {
                 </p>
                 <PrimaryButton onClick={() => navigate(`/reservations/${status.active_reservation!.id}`)}>
                   {t('rental.reservation.open')}
+                </PrimaryButton>
+              </div>
+            </SectionCard>
+          ) : draftLease ? (
+            <SectionCard
+              title={t('rental.lease.draft_title')}
+              action={<Badge tone="warning">{t('rental.lease_status.draft')}</Badge>}
+            >
+              <div className="space-y-2 text-sm">
+                <p className="font-medium">{draftLease.start_date} → {draftLease.end_date}</p>
+                <p className="text-text-secondary">
+                  {t('rental.rent')}: <Money amount={draftLease.rent_amount} currency={draftLease.currency} />
+                </p>
+                <p className="text-text-secondary">{t('rental.lease.draft_hint')}</p>
+                <PrimaryButton onClick={() => navigate(`/leases/${draftLease.id}`)}>
+                  {t('rental.lease.open')}
                 </PrimaryButton>
               </div>
             </SectionCard>

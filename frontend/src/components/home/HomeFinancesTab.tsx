@@ -178,6 +178,7 @@ export default function HomeFinancesTab({ homeId }: { homeId: number }) {
             <p className="text-sm text-text-secondary mt-0.5">
               {t(`months.${data.month}`)} {data.year}
             </p>
+            <p className="text-xs text-text-secondary mt-1 max-w-xl">{t('home.finances.criteria')}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {currencyOptions.length > 1 && (

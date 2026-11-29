@@ -14,6 +14,8 @@ import CardMenu from '../components/CardMenu'
 import MaintenanceModal from '../components/MaintenanceModal'
 import InspectionModal from '../components/InspectionModal'
 import InspectionStatusBadge from '../components/InspectionStatusBadge'
+import AutoFinancesTab from '../components/auto/AutoFinancesTab'
+import EntityPhoto from '../components/EntityPhoto'
 import type {
   Auto,
   AutoService,
@@ -26,7 +28,7 @@ import type {
 import { resolveCurrency } from '../utils/currency'
 import { autoSubtitle } from '../utils/auto'
 
-type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres'
+type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres' | 'finanzas'
 
 type ServiceCost = {
   yearTotal: number
@@ -41,7 +43,7 @@ export default function AutoShowPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   const tab: TabKey =
-    tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' ? tabParam : 'seguros'
+    tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' ? tabParam : 'seguros'
   const setTab = (key: TabKey) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
@@ -188,32 +190,46 @@ export default function AutoShowPage() {
 
   return (
     <div>
-      <div className="relative bg-card rounded-ios shadow-ios p-4 sm:p-6 mb-6">
-        <CardMenu
-          options={[
-            { label: t('app.edit'), icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
-          ]}
-        />
-        <div className="flex items-start gap-4 pr-8">
-          <div className="w-14 h-14 rounded-ios bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-            <Icon name={auto.icon} className="w-8 h-8" />
+      <div className="relative bg-card rounded-ios shadow-ios overflow-hidden mb-6">
+        {auto.photo_updated_at && (
+          <div className="aspect-[16/10] w-full sm:max-h-72 overflow-hidden">
+            <EntityPhoto
+              src={api.autos.photoUrl(auto.id, auto.photo_updated_at)}
+              icon={auto.icon}
+              alt={`${auto.brand} ${auto.model}`}
+            />
           </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="text-xl sm:text-2xl font-bold break-words">{auto.brand} {auto.model}</h2>
-            <p className="text-text-secondary mt-1 break-words">{autoSubtitle(t, auto)}</p>
-            {(auto.motor || auto.chasis || auto.vin) && (
-              <div className="mt-3 space-y-1 text-sm text-text-secondary">
-                {auto.motor && (
-                  <p className="break-words"><span className="font-medium">{t('autos.motor')}:</span> {auto.motor}</p>
-                )}
-                {auto.chasis && (
-                  <p className="break-words"><span className="font-medium">{t('autos.chasis')}:</span> {auto.chasis}</p>
-                )}
-                {auto.vin && (
-                  <p className="break-words"><span className="font-medium">{t('autos.vin')}:</span> {auto.vin}</p>
-                )}
+        )}
+        <div className="relative p-4 sm:p-6">
+          <CardMenu
+            buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
+            options={[
+              { label: t('app.edit'), icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
+            ]}
+          />
+          <div className="flex items-start gap-4 pr-8">
+            {!auto.photo_updated_at && (
+              <div className="w-14 h-14 rounded-ios bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                <Icon name={auto.icon} className="w-8 h-8" />
               </div>
             )}
+            <div className="flex-1 min-w-0">
+              <h2 className="text-xl sm:text-2xl font-bold break-words">{auto.brand} {auto.model}</h2>
+              <p className="text-text-secondary mt-1 break-words">{autoSubtitle(t, auto)}</p>
+              {(auto.motor || auto.chasis || auto.vin) && (
+                <div className="mt-3 space-y-1 text-sm text-text-secondary">
+                  {auto.motor && (
+                    <p className="break-words"><span className="font-medium">{t('autos.motor')}:</span> {auto.motor}</p>
+                  )}
+                  {auto.chasis && (
+                    <p className="break-words"><span className="font-medium">{t('autos.chasis')}:</span> {auto.chasis}</p>
+                  )}
+                  {auto.vin && (
+                    <p className="break-words"><span className="font-medium">{t('autos.vin')}:</span> {auto.vin}</p>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -224,6 +240,7 @@ export default function AutoShowPage() {
           { key: 'mantenimientos' as TabKey, label: t('autos.tabs.maintenances'), icon: 'wrench', count: maintenances?.items.length ?? 0 },
           { key: 'inspecciones' as TabKey, label: t('autos.tabs.inspections'), icon: 'calendar', count: inspections?.items.length ?? 0 },
           { key: 'alquileres' as TabKey, label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },
+          { key: 'finanzas' as TabKey, label: t('autos.tabs.finances'), icon: 'chart' },
         ]).map((item) => (
           <button
             key={item.key}
@@ -746,6 +763,8 @@ export default function AutoShowPage() {
         />
       )}
 
+
+      {tab === 'finanzas' && <AutoFinancesTab autoId={auto.id} />}
     </div>
   )
 }

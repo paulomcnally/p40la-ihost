@@ -127,6 +127,41 @@ func (h *AutoRentalHandlers) DeleteAutoRental(w http.ResponseWriter, r *http.Req
 	respondJSON(w, http.StatusOK, map[string]string{"message": "Alquiler eliminado"})
 }
 
+// AutoFinanceDetail responde con la serie de 12 meses y el mes elegido de un
+// vehículo (SPEC-167 ampliación).
+func (h *AutoRentalHandlers) AutoFinanceDetail(w http.ResponseWriter, r *http.Request) {
+	autoID, err := parsePathID(r, "id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	now := time.Now()
+	year := now.Year()
+	month := int(now.Month())
+	if raw := r.URL.Query().Get("year"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, "invalid_year", "year inválido")
+			return
+		}
+		year = parsed
+	}
+	if raw := r.URL.Query().Get("month"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 || parsed > 12 {
+			respondError(w, http.StatusBadRequest, "invalid_month", "month inválido")
+			return
+		}
+		month = parsed
+	}
+	detail, err := h.service.Detail(r.Context(), autoID, year, month)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, detail)
+}
+
 // AutoFinanceSummary responde con ingresos, gastos y pendientes del mes por
 // vehículo (SPEC-167 ampliación).
 func (h *AutoRentalHandlers) AutoFinanceSummary(w http.ResponseWriter, r *http.Request) {

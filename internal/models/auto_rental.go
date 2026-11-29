@@ -59,3 +59,28 @@ type AutoFinanceSummary struct {
 	Autos  []AutoFinanceRow  `json:"autos"`
 	Totals AutoFinanceTotals `json:"totals"`
 }
+
+// AutoFinanceMonth es un punto de la serie mensual de un vehículo.
+type AutoFinanceMonth struct {
+	Year     int                `json:"year"`
+	Month    int                `json:"month"`
+	Income   []AutoFinanceMoney `json:"income"`
+	Expenses []AutoFinanceMoney `json:"expenses"`
+	Net      []AutoFinanceMoney `json:"net"`
+}
+
+// AutoFinanceDetail es el detalle financiero de un vehículo: el mes elegido,
+// la serie de 12 meses y las monedas presentes.
+type AutoFinanceDetail struct {
+	AutoID          int64              `json:"auto_id"`
+	Name            string             `json:"name"`
+	Year            int                `json:"year"`
+	Month           int                `json:"month"`
+	Currencies      []string           `json:"currencies"`
+	Income          []AutoFinanceMoney `json:"income"`
+	Expenses        []AutoFinanceMoney `json:"expenses"`
+	Net             []AutoFinanceMoney `json:"net"`
+	PendingIncome   []AutoFinanceMoney `json:"pending_income"`
+	PendingExpenses []AutoFinanceMoney `json:"pending_expenses"`
+	Months          []AutoFinanceMonth `json:"months"`
+}

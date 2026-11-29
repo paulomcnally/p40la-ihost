@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 )
@@ -21,7 +22,7 @@ func NewHomeStorage(db *sql.DB) *HomeStorage {
 // List devuelve todos los hogares no eliminados en el orden definido por el usuario.
 func (s *HomeStorage) List(ctx context.Context) ([]models.Home, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, name, address, sort_order, usage, deleted_at, created_at, updated_at
+		SELECT id, name, address, sort_order, usage, deleted_at, created_at, updated_at, photo_updated_at
 		FROM homes
 		WHERE deleted_at IS NULL
 		ORDER BY sort_order ASC, name ASC
@@ -37,7 +38,7 @@ func (s *HomeStorage) List(ctx context.Context) ([]models.Home, error) {
 // GetByID busca un hogar por su ID.
 func (s *HomeStorage) GetByID(ctx context.Context, id int64) (*models.Home, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, name, address, sort_order, usage, deleted_at, created_at, updated_at
+		SELECT id, name, address, sort_order, usage, deleted_at, created_at, updated_at, photo_updated_at
 		FROM homes
 		WHERE id = ? AND deleted_at IS NULL
 	`, id)
@@ -147,20 +148,46 @@ func (s *HomeStorage) Reorder(ctx context.Context, ids []int64) error {
 	return nil
 }
 
-func scanHome(row *sql.Row) (*models.Home, error) {
-	var h models.Home
+// UpdatePhoto marca la versión de la foto o la limpia con nil.
+func (s *HomeStorage) UpdatePhoto(ctx context.Context, id int64, updatedAt *time.Time) (*models.Home, error) {
+	_, err := s.db.ExecContext(ctx, `
+		UPDATE homes SET photo_updated_at = ? WHERE id = ? AND deleted_at IS NULL
+	`, updatedAt, id)
+	if err != nil {
+		return nil, fmt.Errorf("actualizar foto del hogar: %w", err)
+	}
+	return s.GetByID(ctx, id)
+}
+
+// scanHomeRecord centraliza el escaneo de las columnas de hogares.
+func scanHomeRecord(scan func(...any) error, h *models.Home) error {
 	var deletedAt sql.NullTime
 	var address sql.NullString
-	if err := row.Scan(&h.ID, &h.Name, &address, &h.SortOrder, &h.Usage, &deletedAt, &h.CreatedAt, &h.UpdatedAt); err != nil {
-		if err == sql.ErrNoRows {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("escanear hogar: %w", err)
+	var photoUpdatedAt sql.NullTime
+	if err := scan(
+		&h.ID, &h.Name, &address, &h.SortOrder, &h.Usage, &deletedAt, &h.CreatedAt,
+		&h.UpdatedAt, &photoUpdatedAt,
+	); err != nil {
+		return err
 	}
 	if deletedAt.Valid {
 		h.DeletedAt = &deletedAt.Time
 	}
 	h.Address = address.String
+	if photoUpdatedAt.Valid {
+		h.PhotoUpdatedAt = &photoUpdatedAt.Time
+	}
+	return nil
+}
+
+func scanHome(row *sql.Row) (*models.Home, error) {
+	var h models.Home
+	if err := scanHomeRecord(row.Scan, &h); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("escanear hogar: %w", err)
+	}
 	return &h, nil
 }
 
@@ -168,15 +195,9 @@ func scanHomes(rows *sql.Rows) ([]models.Home, error) {
 	var homes []models.Home
 	for rows.Next() {
 		var h models.Home
-		var deletedAt sql.NullTime
-		var address sql.NullString
-		if err := rows.Scan(&h.ID, &h.Name, &address, &h.SortOrder, &h.Usage, &deletedAt, &h.CreatedAt, &h.UpdatedAt); err != nil {
+		if err := scanHomeRecord(rows.Scan, &h); err != nil {
 			return nil, fmt.Errorf("escanear hogar: %w", err)
 		}
-		if deletedAt.Valid {
-			h.DeletedAt = &deletedAt.Time
-		}
-		h.Address = address.String
 		homes = append(homes, h)
 	}
 	if err := rows.Err(); err != nil {

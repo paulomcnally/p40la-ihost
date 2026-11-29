@@ -68,6 +68,11 @@ func BuildRouter(handler *Handler, auth *services.AuthService, staticDir string)
 	mux.Handle("GET /api/homes/count", authMiddleware(http.HandlerFunc(handler.home.CountHomes)))
 	mux.Handle("GET /api/homes/{id}", authMiddleware(http.HandlerFunc(handler.home.GetHome)))
 	mux.Handle("POST /api/homes", authMiddleware(http.HandlerFunc(handler.home.CreateHome)))
+	if handler.photo != nil {
+		mux.Handle("POST /api/homes/{id}/photo", authMiddleware(http.HandlerFunc(handler.photo.UploadHomePhoto)))
+		mux.Handle("GET /api/homes/{id}/photo", authMiddleware(http.HandlerFunc(handler.photo.DownloadHomePhoto)))
+		mux.Handle("DELETE /api/homes/{id}/photo", authMiddleware(http.HandlerFunc(handler.photo.DeleteHomePhoto)))
+	}
 	mux.Handle("PUT /api/homes/reorder", authMiddleware(http.HandlerFunc(handler.home.ReorderHomes)))
 	mux.Handle("PUT /api/homes/{id}", authMiddleware(http.HandlerFunc(handler.home.UpdateHome)))
 	mux.Handle("DELETE /api/homes/{id}", authMiddleware(http.HandlerFunc(handler.home.DeleteHome)))
@@ -147,12 +152,18 @@ func BuildRouter(handler *Handler, auth *services.AuthService, staticDir string)
 	mux.Handle("GET /api/autos", authMiddleware(http.HandlerFunc(handler.auto.ListAutos)))
 	mux.Handle("GET /api/autos/{id}", authMiddleware(http.HandlerFunc(handler.auto.GetAuto)))
 	mux.Handle("POST /api/autos", authMiddleware(http.HandlerFunc(handler.auto.CreateAuto)))
+	if handler.photo != nil {
+		mux.Handle("POST /api/autos/{id}/photo", authMiddleware(http.HandlerFunc(handler.photo.UploadAutoPhoto)))
+		mux.Handle("GET /api/autos/{id}/photo", authMiddleware(http.HandlerFunc(handler.photo.DownloadAutoPhoto)))
+		mux.Handle("DELETE /api/autos/{id}/photo", authMiddleware(http.HandlerFunc(handler.photo.DeleteAutoPhoto)))
+	}
 	mux.Handle("PUT /api/autos/{id}", authMiddleware(http.HandlerFunc(handler.auto.UpdateAuto)))
 	mux.Handle("DELETE /api/autos/{id}", authMiddleware(http.HandlerFunc(handler.auto.DeleteAuto)))
 
 	// APIs de mantenimientos e inspecciones mecánicas (SPEC-124)
 	if handler.autoRental != nil {
 		mux.Handle("GET /api/autos/finance/summary", authMiddleware(http.HandlerFunc(handler.autoRental.AutoFinanceSummary)))
+		mux.Handle("GET /api/autos/{id}/finances", authMiddleware(http.HandlerFunc(handler.autoRental.AutoFinanceDetail)))
 		mux.Handle("GET /api/autos/{id}/rentals", authMiddleware(http.HandlerFunc(handler.autoRental.ListAutoRentals)))
 		mux.Handle("POST /api/autos/{id}/rentals", authMiddleware(http.HandlerFunc(handler.autoRental.CreateAutoRental)))
 		mux.Handle("PUT /api/autos/{id}/rentals/{rental_id}", authMiddleware(http.HandlerFunc(handler.autoRental.UpdateAutoRental)))

@@ -15,12 +15,13 @@ var HomeUsages = []string{HomeUsageRental, HomeUsageInhabited, HomeUsageUnused}
 
 // Home representa una casa o propiedad que agrupa servicios.
 type Home struct {
-	ID        int64      `json:"id"`
-	Name      string     `json:"name"`
-	Address   string     `json:"address,omitempty"`
-	SortOrder int64      `json:"sort_order"`
-	Usage     string     `json:"usage"`
-	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	ID             int64      `json:"id"`
+	Name           string     `json:"name"`
+	Address        string     `json:"address,omitempty"`
+	SortOrder      int64      `json:"sort_order"`
+	Usage          string     `json:"usage"`
+	PhotoUpdatedAt *time.Time `json:"photo_updated_at,omitempty"`
+	DeletedAt      *time.Time `json:"deleted_at,omitempty"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }

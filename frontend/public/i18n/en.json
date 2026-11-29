@@ -762,7 +762,8 @@
         "active": "Active",
         "forfeited": "Forfeited",
         "done": "Done"
-      }
+      },
+      "criteria": "Income is calculated from recorded payments. Unpaid charges appear under To collect."
     },
     "filter": {
       "title": "Filter by status",
@@ -1090,7 +1091,8 @@
       "insurance": "Insurance",
       "maintenances": "Maintenance",
       "inspections": "Inspections",
-      "rentals": "Rentals"
+      "rentals": "Rentals",
+      "finances": "Finances"
     },
     "form_tabs": {
       "information": "Information",
@@ -1131,7 +1133,13 @@
       "month_net": "Monthly net",
       "prev_month": "Previous month",
       "next_month": "Next month",
-      "load_error": "Could not load the monthly summary."
+      "load_error": "Could not load the monthly summary.",
+      "detail_title": "Vehicle finances",
+      "detail_criteria": "The selected month and the last 12 months. Income from paid rentals; expenses from services, maintenance and inspections for the vehicle.",
+      "series_title": "Last 12 months",
+      "currency": "Currency",
+      "retry": "Retry",
+      "no_data": "There are no movements for this vehicle yet."
     },
     "icons": {
       "van": "Van",
@@ -2191,7 +2199,12 @@
       "created": "Lease created",
       "updated": "Lease updated",
       "active_edit_hint": "You can edit the agency, agent, commission, collection details, notes and people. Financial terms are locked because charges were already generated.",
-      "no_agency_hint": "No agency: managed directly by the owner."
+      "no_agency_hint": "No agency: managed directly by the owner.",
+      "draft_title": "Draft lease",
+      "draft_hint": "Activate it to generate monthly charges. Income appears when you record a payment.",
+      "missing_tenant_title": "Tenant missing",
+      "missing_tenant_hint": "Add a person with an email as tenant before activating the lease.",
+      "add_tenant": "Add tenant"
     },
     "lease_status": {
       "draft": "Draft",
@@ -2558,5 +2571,19 @@
     "delete_attachment_title": "Delete evidence",
     "delete_attachment_subtitle": "\"{name}\" will be deleted.",
     "invalid_file": "File type not allowed"
+  },
+  "photo": {
+    "vehicle_label": "Vehicle photo",
+    "home_label": "Home photo",
+    "upload": "Upload photo",
+    "upload_hint": "JPG or PNG; cropped before saving",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "crop_title": "Crop photo",
+    "crop_hint": "Drag the image and adjust the zoom. Only the crop is saved; the original is discarded.",
+    "zoom": "Zoom",
+    "apply": "Use crop",
+    "invalid": "We could not read the image. Try a JPG or PNG photo.",
+    "save_error": "The record was saved, but the photo could not be saved. You can retry from Edit."
   }
 }
