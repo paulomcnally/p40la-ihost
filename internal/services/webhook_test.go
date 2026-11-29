@@ -439,6 +439,21 @@ func TestServiceWebhookUUIDAssignedAndBackfilled(t *testing.T) {
 	if regenerated.WebhookUUID == svc.WebhookUUID {
 		t.Error("el uuid regenerado debe ser distinto")
 	}
+
+	// Un UUID vacío (dato legacy) se rellena en el siguiente backfill.
+	if err := serviceSvc.services.SetWebhookUUID(ctx, svc.ID, ""); err != nil {
+		t.Fatalf("vaciar webhook_uuid: %v", err)
+	}
+	if err := serviceSvc.EnsureWebhookUUIDs(ctx); err != nil {
+		t.Fatalf("backfill de uuid vacío: %v", err)
+	}
+	backfilled, err := serviceSvc.GetByID(ctx, svc.ID)
+	if err != nil {
+		t.Fatalf("GetByID tras backfill: %v", err)
+	}
+	if backfilled == nil || backfilled.WebhookUUID == "" {
+		t.Error("EnsureWebhookUUIDs debe rellenar el webhook_uuid vacío")
+	}
 }
 
 func TestRecordWebhookRequest(t *testing.T) {
