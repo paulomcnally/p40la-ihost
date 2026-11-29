@@ -1,20 +1,22 @@
 ---
 title: "Editar un servicio conserva su webhook_uuid y su vínculo de automation"
 id: "SPEC-170"
-status: "in_progress"
+status: "released"
 author: "opencode"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 173
+release: "2026-11-29: spec marcada released por instrucción del usuario; implementación 83398fda en feature/SPEC-170; sin release/deploy de app ni MCP"
 ---
 
 # Editar un servicio conserva su webhook_uuid y su vínculo de automation
 
 **ID**: SPEC-170  
-**Estado**: in_progress  
+**Estado**: released  
 **Autor**: opencode  
 **Creado**: 2026-11-29  
-**Actualizado**: 2026-11-29
+**Actualizado**: 2026-11-29  
+**Release**: 2026-11-29 — spec marcada `released` por instrucción del usuario; implementación `83398fda` en `feature/SPEC-170`; sin release/deploy de app ni MCP
 
 ---
 
@@ -386,3 +388,4 @@ Tools con dependencia de archivo compartido, sin cambio de contrato: `alerts_lis
 |-------|-------|-------------|
 | 2026-11-29 | opencode | Creación inicial de la especificación |
 | 2026-11-29 | opencode | Spec aprobada para implementación; fix y test de regresión agregados |
+| 2026-11-29 | opencode | Spec marcada `released` por instrucción del usuario, sin ejecutar release/deploy |
