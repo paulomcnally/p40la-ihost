@@ -7,6 +7,7 @@ import { api } from '../api'
 import { Icon } from '../components/Icons'
 import AnalyzerPickerModal from '../components/AnalyzerPickerModal'
 import Select from '../components/Select'
+import Tabs from '../components/Tabs'
 import type { AnalyzerInfo, InstitutionCategory } from '../types'
 
 type FormTab = 'info' | 'analyzers'
@@ -176,26 +177,17 @@ export default function InstitutionFormPage() {
     <div className="max-w-xl mx-auto bg-card rounded-ios shadow-ios p-4 sm:p-6">
       <h2 className="text-lg sm:text-xl font-bold mb-4 sm:mb-6">{isEdit ? t('institutions.edit') : t('institutions.create')}</h2>
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        <div className="flex gap-1 p-1 bg-bg rounded-ios-sm">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              aria-current={activeTab === tab.key ? 'page' : undefined}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[40px] ${
-                activeTab === tab.key
-                  ? 'bg-card text-primary shadow-ios'
-                  : 'text-text-secondary hover:text-text'
-              }`}
-            >
-              {t(tab.labelKey)}
-              {tab.hasError && (
-                <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" aria-hidden="true" />
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs<FormTab>
+          id="institution-form-tabs"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={tabs.map((tab) => ({
+            key: tab.key,
+            label: t(tab.labelKey),
+            icon: tab.key === 'info' ? 'info' : 'chart',
+            dot: tab.hasError ? 'danger' as const : undefined,
+          }))}
+        />
 
         {activeTab === 'info' && (
           <div className="space-y-5">

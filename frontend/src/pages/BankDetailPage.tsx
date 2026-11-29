@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
 import CardMenu from '../components/CardMenu'
+import Tabs from '../components/Tabs'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { bankAccountTypeLabel } from '../utils/bank'
@@ -99,32 +100,17 @@ export default function BankDetailPage() {
         </div>
       </div>
 
-      <div
-        className="flex gap-1 p-1 bg-card rounded-ios shadow-ios mb-4 max-w-sm"
-        role="tablist"
-        aria-label={t('creditCards.title')}
-      >
-        <button
-          role="tab"
-          aria-selected={tab === 'cuentas'}
-          onClick={() => setSearchParams({ tab: 'cuentas' }, { replace: true })}
-          className={`flex-1 px-3 py-2 rounded-ios-sm text-sm font-medium min-h-[40px] transition-colors ${
-            tab === 'cuentas' ? 'bg-primary text-white' : 'text-text-secondary hover:bg-bg'
-          }`}
-        >
-          {t('creditCards.tab_accounts')}
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === 'tarjetas'}
-          onClick={() => setSearchParams({ tab: 'tarjetas' }, { replace: true })}
-          className={`flex-1 px-3 py-2 rounded-ios-sm text-sm font-medium min-h-[40px] transition-colors ${
-            tab === 'tarjetas' ? 'bg-primary text-white' : 'text-text-secondary hover:bg-bg'
-          }`}
-        >
-          {t('creditCards.tab')}
-        </button>
-      </div>
+      <Tabs<'cuentas' | 'tarjetas'>
+        id="bank-tabs"
+        ariaLabel={t('creditCards.title')}
+        className="mb-4 max-w-xl"
+        value={tab}
+        onChange={(key) => setSearchParams({ tab: key }, { replace: true })}
+        items={[
+          { key: 'cuentas', label: t('creditCards.tab_accounts'), icon: 'bank' },
+          { key: 'tarjetas', label: t('creditCards.tab'), icon: 'credit' },
+        ]}
+      />
 
       {tab === 'tarjetas' && <CreditCardsTab bankId={bank.id} />}
 

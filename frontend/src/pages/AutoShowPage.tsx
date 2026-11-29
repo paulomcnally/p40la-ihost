@@ -11,6 +11,7 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import AddInsuranceModal from '../components/AddInsuranceModal'
 import AutoRentalModal from '../components/AutoRentalModal'
 import CardMenu from '../components/CardMenu'
+import Tabs from '../components/Tabs'
 import MaintenanceModal from '../components/MaintenanceModal'
 import InspectionModal from '../components/InspectionModal'
 import InspectionStatusBadge from '../components/InspectionStatusBadge'
@@ -48,9 +49,6 @@ export default function AutoShowPage() {
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
     setSearchParams(next, { replace: false })
-    requestAnimationFrame(() => {
-      document.getElementById('auto-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
   }
   const formatMoney = useCurrencyFormatStore(s => s.formatMoney)
   const { currencies, loadCurrencies } = useAppStore()
@@ -230,41 +228,22 @@ export default function AutoShowPage() {
         </div>
       </div>
 
-      <div id="auto-tabs" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4 scroll-mt-20">
-        {([
-          { key: 'finanzas' as TabKey, label: t('autos.tabs.finances'), icon: 'chart' },
-          { key: 'alquileres' as TabKey, label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },
-          { key: 'mantenimientos' as TabKey, label: t('autos.tabs.maintenances'), icon: 'wrench', count: maintenances?.items.length ?? 0 },
-          { key: 'inspecciones' as TabKey, label: t('autos.tabs.inspections'), icon: 'calendar', count: inspections?.items.length ?? 0 },
-          { key: 'seguros' as TabKey, label: t('autos.tabs.insurance'), icon: 'insurance', count: insurance.length },
-        ]).map((item) => (
-          <button
-            key={item.key}
-            onClick={() => setTab(item.key)}
-            aria-pressed={tab === item.key}
-            className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-4 py-2 rounded-ios-sm text-[11px] sm:text-sm font-medium transition-colors min-h-[44px] ${
-              tab === item.key ? 'bg-primary text-white' : 'bg-card text-text-secondary hover:bg-border'
-            }`}
-          >
-            <Icon name={item.icon} className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">{item.label}</span>
-            <span
-              className={`hidden sm:inline-flex items-center justify-center min-w-5 px-1.5 py-0.5 rounded-full text-[10px] ${
-                tab === item.key ? 'bg-white/20 text-white' : 'bg-bg text-text-secondary'
-              }`}
-            >
-              {item.count}
-            </span>
-            {item.key === 'inspecciones' && inspections && inspections.schedule.status !== 'ok' && (
-              <span
-                className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                  inspections.schedule.status === 'overdue' ? 'bg-danger' : 'bg-warning'
-                }`}
-              />
-            )}
-          </button>
-        ))}
-      </div>
+      <Tabs<TabKey>
+        id="auto-tabs"
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { key: 'finanzas', label: t('autos.tabs.finances'), icon: 'chart' },
+          { key: 'alquileres', label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },
+          { key: 'mantenimientos', label: t('autos.tabs.maintenances'), icon: 'wrench', count: maintenances?.items.length ?? 0 },
+          { key: 'inspecciones', label: t('autos.tabs.inspections'), icon: 'calendar', count: inspections?.items.length ?? 0,
+            dot: inspections && inspections.schedule.status !== 'ok'
+              ? (inspections.schedule.status === 'overdue' ? 'danger' : 'warning')
+              : undefined },
+          { key: 'seguros', label: t('autos.tabs.insurance'), icon: 'insurance', count: insurance.length },
+        ]}
+      />
 
       {tab === 'seguros' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">

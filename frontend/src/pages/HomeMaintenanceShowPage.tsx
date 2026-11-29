@@ -8,6 +8,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { useToast } from '../components/Toast'
 import { Icon } from '../components/Icons'
 import CardMenu from '../components/CardMenu'
+import Tabs from '../components/Tabs'
 import CreateMenu from '../components/CreateMenu'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -247,34 +248,14 @@ export default function HomeMaintenanceShowPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        {([
-          { key: 'labor' as TabKey, label: t('homeMaintenance.labor'), icon: 'wrench', count: laborCount },
-          { key: 'supplies' as TabKey, label: t('homeMaintenance.supplies'), icon: 'recycling', count: suppliesCount },
-        ]).map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setTab(item.key)}
-            aria-pressed={tab === item.key}
-            className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[44px] ${
-              tab === item.key ? 'bg-primary text-white' : 'bg-card text-text-secondary hover:bg-border'
-            }`}
-          >
-            <Icon name={item.icon} className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">{item.label}</span>
-            {item.count > 0 && (
-              <span
-                className={`inline-flex items-center justify-center min-w-5 px-1.5 py-0.5 rounded-full text-[10px] ${
-                  tab === item.key ? 'bg-white/20 text-white' : 'bg-bg text-text-secondary'
-                }`}
-              >
-                {item.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <Tabs<TabKey>
+        value={tab}
+        onChange={setTab}
+        items={[
+          { key: 'labor', label: t('homeMaintenance.labor'), icon: 'wrench', count: laborCount },
+          { key: 'supplies', label: t('homeMaintenance.supplies'), icon: 'recycling', count: suppliesCount },
+        ]}
+      />
 
       {renderItems(tab)}
 

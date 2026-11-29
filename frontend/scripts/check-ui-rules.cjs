@@ -20,10 +20,14 @@ const path = require('path')
 const srcDir = path.join(__dirname, '..', 'src')
 const selectOffenders = []
 const checkboxOffenders = []
+const tabOffenders = []
 let scanned = 0
 
 // Implementación del toggle: es el único lugar donde vive el checkbox nativo.
 const CHECKBOX_ALLOWLIST = new Set(['src/components/Toggle.tsx'])
+
+// Único lugar donde vive un tab bar: el resto debe usar el componente Tabs.
+const TABS_ALLOWLIST = new Set(['src/components/Tabs.tsx'])
 
 // Comentarios de línea o bloques de comentario JSX que solo mencionan el tag.
 function isCommentLine(trimmed) {
@@ -55,6 +59,9 @@ function walk(dir) {
       if (/type=("|')checkbox\1/.test(line) && !CHECKBOX_ALLOWLIST.has(rel)) {
         checkboxOffenders.push(`${rel}:${i + 1}`)
       }
+      if (/role=("|')tab(list)?\1/.test(line) && !TABS_ALLOWLIST.has(rel)) {
+        tabOffenders.push(`${rel}:${i + 1}`)
+      }
     })
   }
 }
@@ -76,6 +83,16 @@ if (selectOffenders.length > 0) {
   process.exit(1)
 }
 
+if (tabOffenders.length > 0) {
+  console.error('\n[check-ui-rules] ERROR: tab bar fuera del componente Tabs.\n')
+  for (const o of tabOffenders) console.error(`  - ${o}`)
+  console.error(
+    "\nUsá el componente compartido: import Tabs from '../components/Tabs'.\n" +
+      'Regla: UI-TABS en docs/rules/20-ui.md. Ver SPEC-167.\n'
+  )
+  process.exit(1)
+}
+
 if (checkboxOffenders.length > 0) {
   console.error('\n[check-ui-rules] ERROR: checkbox nativo detectado.\n')
   for (const o of checkboxOffenders) console.error(`  - ${o}`)
@@ -88,5 +105,5 @@ if (checkboxOffenders.length > 0) {
 }
 
 console.log(
-  `[check-ui-rules] OK: ${scanned} archivos TSX/JSX sin <select> nativo ni checkbox nativo.`
+  `[check-ui-rules] OK: ${scanned} archivos TSX/JSX sin <select> nativo, checkbox nativo ni tab bars fuera de Tabs.`
 )

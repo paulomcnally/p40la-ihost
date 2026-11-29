@@ -8,6 +8,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { Icon } from '../components/Icons'
 import LoadingSpinner from '../components/LoadingSpinner'
 import CardMenu from '../components/CardMenu'
+import Tabs from '../components/Tabs'
 import DeleteModal from '../components/DeleteModal'
 import MaintenanceModal from '../components/MaintenanceModal'
 import MaintenanceItemModal from '../components/MaintenanceItemModal'
@@ -198,34 +199,16 @@ export default function AutoMaintenanceShowPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        {([
-          { key: 'mano_obra' as TabKey, label: t('autos.maintenances.tabs.labor'), icon: 'wrench', count: laborCount },
-          { key: 'insumos' as TabKey, label: t('autos.maintenances.tabs.supplies'), icon: 'recycling', count: suppliesCount },
-          { key: 'facturas' as TabKey, label: t('autos.maintenances.tabs.files'), icon: 'pdf', count: maintenance.attachments.length },
-        ]).map((item) => (
-          <button
-            key={item.key}
-            onClick={() => setTab(item.key)}
-            aria-pressed={tab === item.key}
-            className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-ios-sm text-xs sm:text-sm font-medium transition-colors min-h-[44px] ${
-              tab === item.key ? 'bg-primary text-white' : 'bg-card text-text-secondary hover:bg-border'
-            }`}
-          >
-            <Icon name={item.icon} className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">{item.label}</span>
-            {item.count > 0 && (
-              <span
-                className={`inline-flex items-center justify-center min-w-5 px-1.5 py-0.5 rounded-full text-[10px] ${
-                  tab === item.key ? 'bg-white/20 text-white' : 'bg-bg text-text-secondary'
-                }`}
-              >
-                {item.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <Tabs<TabKey>
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { key: 'mano_obra', label: t('autos.maintenances.tabs.labor'), icon: 'wrench', count: laborCount },
+          { key: 'insumos', label: t('autos.maintenances.tabs.supplies'), icon: 'recycling', count: suppliesCount },
+          { key: 'facturas', label: t('autos.maintenances.tabs.files'), icon: 'pdf', count: maintenance.attachments.length },
+        ]}
+      />
 
       {tab === 'mano_obra' && renderItems('labor')}
       {tab === 'insumos' && renderItems('supplies')}

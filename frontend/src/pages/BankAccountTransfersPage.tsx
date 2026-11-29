@@ -5,6 +5,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { useToast } from '../components/Toast'
 import { api } from '../api'
 import LoadingSpinner from '../components/LoadingSpinner'
+import Tabs from '../components/Tabs'
 import TransferFormatEditor from '../components/TransferFormatEditor'
 import { BANK_TRANSFER_VARIABLE_FALLBACK } from '../utils/bank'
 import { DEBT_INFORMATION_VARIABLE_FALLBACK } from '../utils/debtInformation'
@@ -110,26 +111,17 @@ export default function BankAccountTransfersPage() {
         </p>
       </div>
 
-      <div
-        role="tablist"
-        aria-label={t('banks.transfers')}
-        className="flex gap-2 mb-4 overflow-x-auto"
-      >
-        {TAB_VALUES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={`px-4 py-2 rounded-ios-sm text-sm font-medium min-h-[44px] whitespace-nowrap ${
-              tab === value ? 'bg-primary text-white' : 'bg-bg text-text hover:bg-border'
-            }`}
-          >
-            {value === 'ach' ? t('banks.ach') : t('banks.transfer')}
-          </button>
-        ))}
-      </div>
+      <Tabs<BankTransferKind>
+        id="bank-transfer-tabs"
+        ariaLabel={t('banks.transfers')}
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { key: 'transfer', label: t('banks.transfer'), icon: 'send' },
+          { key: 'ach', label: t('banks.ach'), icon: 'refresh' },
+        ]}
+      />
 
       <TransferFormatEditor
         key={tab}

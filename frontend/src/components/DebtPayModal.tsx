@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from './Icons'
+import Tabs from '../components/Tabs'
 import PdfUploadField from './PdfUploadField'
 import PaymentTimingLabel from './PaymentTimingLabel'
 import LoadingSpinner from './LoadingSpinner'
@@ -145,32 +146,16 @@ export default function DebtPayModal({
             </div>
           </div>
 
-          <div className="mt-4 flex gap-1 p-1 bg-bg rounded-ios-sm" role="tablist" aria-label={t('deudas.pay')}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'pay'}
-              disabled={saving}
-              onClick={() => setActiveTab('pay')}
-              className={`flex-1 px-3 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[44px] ${
-                activeTab === 'pay' ? 'bg-card text-text shadow-ios' : 'text-text-secondary'
-              }`}
-            >
-              {t('deudas.pay_tab_pay')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'info'}
-              disabled={saving}
-              onClick={() => setActiveTab('info')}
-              className={`flex-1 px-3 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[44px] ${
-                activeTab === 'info' ? 'bg-card text-text shadow-ios' : 'text-text-secondary'
-              }`}
-            >
-              {t('deudas.pay_tab_information')}
-            </button>
-          </div>
+          <Tabs<'pay' | 'info'>
+            className="mt-4"
+            ariaLabel={t('deudas.pay')}
+            value={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { key: 'pay', label: t('deudas.pay_tab_pay'), icon: 'credit' },
+              { key: 'info', label: t('deudas.pay_tab_information'), icon: 'info' },
+            ]}
+          />
         </div>
 
         <div className="px-5 pb-5">

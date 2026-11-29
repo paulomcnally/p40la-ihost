@@ -8,6 +8,7 @@ import { api } from '../api'
 import { Icon } from '../components/Icons'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
+import Tabs from '../components/Tabs'
 import ContractModal from '../components/ContractModal'
 import DeleteModal from '../components/DeleteModal'
 import HousePickerModal from '../components/HousePickerModal'
@@ -318,48 +319,18 @@ export default function ServicesPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-4">
-        {([
-          { key: null, label: t('services.all') },
-          { key: 'home', label: t('services.scope_home') },
-          { key: 'auto', label: t('services.scope_auto') },
-        ] as { key: 'home' | 'auto' | null; label: string }[]).map((item) => (
-          <button
-            key={item.key ?? 'all'}
-            onClick={() => updateParams({
-              scope: item.key,
-              home: item.key === 'auto' ? null : (homeParam ? String(homeParam) : null),
-            })}
-            aria-pressed={scopeFilter === item.key}
-            className={`px-4 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[44px] ${
-              scopeFilter === item.key ? 'bg-primary text-white' : 'bg-card text-text-secondary hover:bg-border'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-2 mb-4">
-        {([
+      <Tabs<TabKey>
+        id="services-tabs"
+        className="mb-4"
+        value={tab}
+        onChange={(key) => updateParams({ tab: key })}
+        items={[
           { key: 'analisis', label: t('services.tab_analysis'), icon: 'chart' },
           { key: 'calendario', label: t('services.tab_calendar'), icon: 'calendar' },
           { key: 'servicios', label: t('services.tab_services'), icon: 'services' },
           { key: 'grafica', label: t('services.tab_chart'), icon: 'bar' },
-        ] as { key: TabKey; label: string; icon: string }[]).map((item) => (
-          <button
-            key={item.key}
-            onClick={() => updateParams({ tab: item.key })}
-            aria-pressed={tab === item.key}
-            className={`px-4 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[44px] inline-flex items-center gap-1.5 ${
-              tab === item.key ? 'bg-primary text-white' : 'bg-card text-text-secondary hover:bg-border'
-            }`}
-          >
-            <Icon name={item.icon} className="w-4 h-4" />
-            {item.label}
-          </button>
-        ))}
-      </div>
+        ]}
+      />
 
       {tab === 'analisis' ? (
         <ServiceAnalysis
