@@ -7,7 +7,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"image/jpeg"
 	"io"
+	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -81,6 +84,9 @@ func (s *Service) List(ctx context.Context, homeID int64, filter Filter) (*List,
 		return nil, err
 	}
 	filter.Status = strings.TrimSpace(filter.Status)
+	if filter.Status != "" && filter.Converted != nil {
+		return nil, invalid("invalid_filter", "Los filtros status y converted son mutuamente excluyentes")
+	}
 	if filter.Status != "" && !contains(Statuses, filter.Status) {
 		return nil, invalid("invalid_status", "El estado del reporte no es válido")
 	}
@@ -102,12 +108,33 @@ func (s *Service) List(ctx context.Context, homeID int64, filter Filter) (*List,
 	for index := range items {
 		items[index].Attachments = nil
 	}
+	if filter.IncludeAttachments {
+		ids := make([]int64, 0, len(items))
+		for index := range items {
+			ids = append(ids, items[index].ID)
+		}
+		byRequest, err := s.storage.ListAttachmentsByWorkRequests(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		for index := range items {
+			if attachments, ok := byRequest[items[index].ID]; ok {
+				items[index].Attachments = attachments
+			}
+		}
+	}
 
-	pending, err := s.storage.PendingCount(ctx, homeID)
+	reported, converted, dismissed, err := s.storage.StatusCounts(ctx, homeID)
 	if err != nil {
 		return nil, err
 	}
-	return &List{Items: items, PendingCount: pending, Truncated: truncated}, nil
+	return &List{
+		Items:          items,
+		PendingCount:   reported,
+		OpenCount:      reported + dismissed,
+		ConvertedCount: converted,
+		Truncated:      truncated,
+	}, nil
 }
 
 // Get devuelve un reporte con su evidencia.
@@ -309,8 +336,10 @@ func (s *Service) Convert(ctx context.Context, homeID, id int64, input ConvertIn
 }
 
 // AddAttachment valida y guarda una foto o video de evidencia desde la web.
-// Conserva el comportamiento existente: no calcula sha256 ni deduplica.
-func (s *Service) AddAttachment(ctx context.Context, homeID, workRequestID int64, mediaType, fileName string, reader io.Reader) (*Attachment, error) {
+// Conserva el comportamiento existente: no calcula sha256 ni deduplica. Si se
+// recibe un crop válido para una imagen, lo guarda como derivado 3:2 sin tocar
+// el original; un crop inválido se descarta sin bloquear la subida (ADR-006).
+func (s *Service) AddAttachment(ctx context.Context, homeID, workRequestID int64, mediaType, fileName string, reader io.Reader, crop io.Reader) (*Attachment, error) {
 	if err := s.requireWorkRequest(ctx, homeID, workRequestID); err != nil {
 		return nil, err
 	}
@@ -329,7 +358,28 @@ func (s *Service) AddAttachment(ctx context.Context, homeID, workRequestID int64
 	if detected.mediaType != mediaType {
 		return nil, invalid("invalid_file", "Tipo de archivo no permitido")
 	}
-	return s.storeEvidence(ctx, workRequestID, fileName, data, detected, "")
+
+	var cropData []byte
+	if mediaType == MediaImage && crop != nil {
+		cropData = s.readCrop(crop)
+	}
+	return s.storeEvidence(ctx, workRequestID, fileName, data, detected, "", cropData)
+}
+
+// readCrop lee y valida el derivado. Devuelve nil si no es un JPEG 3:2 válido;
+// el warning no incluye nombres, IDs ni contenido (SEC-LOGS).
+func (s *Service) readCrop(crop io.Reader) []byte {
+	raw, err := io.ReadAll(io.LimitReader(crop, MaxCropBytes+1))
+	if err != nil {
+		slog.Warn("work_request_crop_discarded", "reason", "invalid_crop")
+		return nil
+	}
+	data, err := validateCrop(raw)
+	if err != nil {
+		slog.Warn("work_request_crop_discarded", "reason", "invalid_crop")
+		return nil
+	}
+	return data
 }
 
 // AddEvidence valida y guarda evidencia desde la vía MCP: infiere el tipo por
@@ -342,14 +392,14 @@ func (s *Service) AddEvidence(ctx context.Context, homeID, workRequestID int64, 
 	if err != nil {
 		return nil, false, err
 	}
-	attachment, err := s.storeEvidence(ctx, workRequestID, fileName, data, detected, hash)
+	attachment, err := s.storeEvidence(ctx, workRequestID, fileName, data, detected, hash, nil)
 	if err != nil {
 		return nil, false, err
 	}
 	return attachment, attachment.Deduplicated, nil
 }
 
-func (s *Service) storeEvidence(ctx context.Context, workRequestID int64, fileName string, data []byte, detected fileKind, hash string) (*Attachment, error) {
+func (s *Service) storeEvidence(ctx context.Context, workRequestID int64, fileName string, data []byte, detected fileKind, hash string, crop []byte) (*Attachment, error) {
 	name := evidenceFileName(fileName, detected)
 	attachmentID, existing, err := s.storage.CreateEvidenceAttachment(
 		ctx, workRequestID, detected.mediaType, name, detected.mimeType, int64(len(data)), hash)
@@ -364,6 +414,13 @@ func (s *Service) storeEvidence(ctx context.Context, workRequestID int64, fileNa
 	if err := writeAtomic(path, data); err != nil {
 		_, _ = s.storage.DeleteAttachment(ctx, workRequestID, attachmentID)
 		return nil, err
+	}
+	if len(crop) > 0 {
+		if err := writeAtomic(s.cropPath(workRequestID, attachmentID), crop); err != nil {
+			// El derivado es una optimización de presentación: su fallo no borra
+			// la fila ni el original (ADR-006).
+			slog.Warn("work_request_crop_not_saved", "reason", "write_failed")
+		}
 	}
 	return s.storage.GetAttachment(ctx, workRequestID, attachmentID)
 }
@@ -580,19 +637,42 @@ func evidenceFileName(fileName string, detected fileKind) string {
 }
 
 // AttachmentPath valida la pertenencia vivienda → reporte → adjunto y devuelve
-// la ruta física del archivo.
+// la ruta física del archivo original.
 func (s *Service) AttachmentPath(ctx context.Context, homeID, workRequestID, attachmentID int64) (*Attachment, string, error) {
-	if err := s.requireWorkRequest(ctx, homeID, workRequestID); err != nil {
-		return nil, "", err
-	}
-	attachment, err := s.storage.GetAttachment(ctx, workRequestID, attachmentID)
+	attachment, err := s.attachmentForHome(ctx, homeID, workRequestID, attachmentID)
 	if err != nil {
 		return nil, "", err
 	}
-	if attachment == nil {
-		return nil, "", ErrAttachmentNotFound
-	}
 	return attachment, s.attachmentFilePath(workRequestID, attachment.ID, attachment.FileName), nil
+}
+
+// PreviewPath valida la pertenencia y prefiere el derivado 3:2 si existe.
+// Devuelve (adjunto, ruta, esDerivado). Si no hay derivado, usa el original
+// (ADR-002), incluida la evidencia histórica o cargada por MCP.
+func (s *Service) PreviewPath(ctx context.Context, homeID, workRequestID, attachmentID int64) (*Attachment, string, bool, error) {
+	attachment, err := s.attachmentForHome(ctx, homeID, workRequestID, attachmentID)
+	if err != nil {
+		return nil, "", false, err
+	}
+	crop := s.cropPath(workRequestID, attachment.ID)
+	if info, statErr := os.Stat(crop); statErr == nil && !info.IsDir() {
+		return attachment, crop, true, nil
+	}
+	return attachment, s.attachmentFilePath(workRequestID, attachment.ID, attachment.FileName), false, nil
+}
+
+func (s *Service) attachmentForHome(ctx context.Context, homeID, workRequestID, attachmentID int64) (*Attachment, error) {
+	if err := s.requireWorkRequest(ctx, homeID, workRequestID); err != nil {
+		return nil, err
+	}
+	attachment, err := s.storage.GetAttachment(ctx, workRequestID, attachmentID)
+	if err != nil {
+		return nil, err
+	}
+	if attachment == nil {
+		return nil, ErrAttachmentNotFound
+	}
+	return attachment, nil
 }
 
 // DeleteAttachment elimina la evidencia y su archivo (comportamiento web).
@@ -632,6 +712,9 @@ func (s *Service) deleteAttachment(ctx context.Context, workRequestID, attachmen
 		return ErrAttachmentNotFound
 	}
 	_ = os.Remove(s.attachmentFilePath(workRequestID, attachment.ID, attachment.FileName))
+	if err := os.Remove(s.cropPath(workRequestID, attachment.ID)); err != nil && !os.IsNotExist(err) {
+		slog.Warn("work_request_crop_not_removed", "reason", "remove_failed")
+	}
 	return nil
 }
 
@@ -749,6 +832,49 @@ func (s *Service) attachmentDir(workRequestID int64) string {
 
 func (s *Service) attachmentFilePath(workRequestID, attachmentID int64, fileName string) string {
 	return filepath.Join(s.attachmentDir(workRequestID), fmt.Sprintf("%d-%s", attachmentID, fileName))
+}
+
+// cropPath es el sidecar determinístico del derivado 3:2. El subdirectorio
+// evita colisiones con un original llamado crop.jpg (ADR-007).
+func (s *Service) cropPath(workRequestID, attachmentID int64) string {
+	return filepath.Join(s.attachmentDir(workRequestID), "crops", fmt.Sprintf("%d.jpg", attachmentID))
+}
+
+// validateCrop valida y re-encodea el derivado que genera el navegador.
+func validateCrop(data []byte) ([]byte, error) {
+	if len(data) == 0 {
+		return nil, errors.New("crop vacío")
+	}
+	if len(data) > MaxCropBytes {
+		return nil, errors.New("crop demasiado grande")
+	}
+	if len(data) < 3 || data[0] != 0xFF || data[1] != 0xD8 || data[2] != 0xFF {
+		return nil, errors.New("crop no es jpeg")
+	}
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("configuración jpeg inválida: %w", err)
+	}
+	if cfg.Width < MinCropWidth || cfg.Width > MaxCropWidth ||
+		cfg.Height < MinCropHeight || cfg.Height > MaxCropHeight {
+		return nil, errors.New("dimensiones del crop fuera de rango")
+	}
+	aspect := float64(cfg.Width) / float64(cfg.Height)
+	if math.Abs(aspect-CropAspect) > CropAspectTolerance {
+		return nil, errors.New("aspecto del crop fuera de rango")
+	}
+	img, err := jpeg.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("decodificar jpeg: %w", err)
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: CropJPEGQuality}); err != nil {
+		return nil, fmt.Errorf("re-encodear jpeg: %w", err)
+	}
+	if buf.Len() > MaxCropBytes {
+		return nil, errors.New("crop re-encodeado demasiado grande")
+	}
+	return buf.Bytes(), nil
 }
 
 func convertedDescription(item *WorkRequest) string {

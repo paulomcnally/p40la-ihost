@@ -70,6 +70,13 @@ func filterClause(homeID int64, filter Filter) (string, []any) {
 		where = append(where, "w.status = ?")
 		args = append(args, filter.Status)
 	}
+	if filter.Converted != nil {
+		if *filter.Converted {
+			where = append(where, "w.status = 'converted'")
+		} else {
+			where = append(where, "w.status IN ('reported','dismissed')")
+		}
+	}
 	if filter.Category != "" {
 		where = append(where, "w.category = ?")
 		args = append(args, filter.Category)
@@ -120,6 +127,41 @@ func (s *Storage) PendingCount(ctx context.Context, homeID int64) (int, error) {
 		return 0, fmt.Errorf("contar reportes pendientes: %w", err)
 	}
 	return count, nil
+}
+
+// StatusCounts agrega los reportes de una vivienda por estado. Open incluye
+// reported + dismissed (ADR-004).
+func (s *Storage) StatusCounts(ctx context.Context, homeID int64) (reported, converted, dismissed int, err error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT status, COUNT(*)
+		FROM home_work_requests
+		WHERE home_id = ?
+		GROUP BY status
+	`, homeID)
+	if err != nil {
+		return 0, 0, 0, fmt.Errorf("contar reportes por estado: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var status string
+		var count int
+		if err := rows.Scan(&status, &count); err != nil {
+			return 0, 0, 0, fmt.Errorf("escanear conteo de reportes: %w", err)
+		}
+		switch status {
+		case StatusReported:
+			reported = count
+		case StatusConverted:
+			converted = count
+		case StatusDismissed:
+			dismissed = count
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return 0, 0, 0, fmt.Errorf("recorrer conteo de reportes: %w", err)
+	}
+	return reported, converted, dismissed, nil
 }
 
 // Get devuelve un reporte por vivienda.
@@ -278,6 +320,53 @@ func (s *Storage) ListAttachments(ctx context.Context, workRequestID int64) ([]A
 		return nil, fmt.Errorf("recorrer adjuntos: %w", err)
 	}
 	return items, nil
+}
+
+// ListAttachmentsByWorkRequests devuelve la evidencia de varios reportes en una
+// sola consulta por lote (sin N+1). Ordena por reporte y por id ascendente.
+func (s *Storage) ListAttachmentsByWorkRequests(ctx context.Context, ids []int64) (map[int64][]Attachment, error) {
+	result := make(map[int64][]Attachment, len(ids))
+	const batchSize = 400
+	for start := 0; start < len(ids); start += batchSize {
+		end := start + batchSize
+		if end > len(ids) {
+			end = len(ids)
+		}
+		batch := ids[start:end]
+		if len(batch) == 0 {
+			continue
+		}
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(batch)), ",")
+		args := make([]any, len(batch))
+		for index, id := range batch {
+			args[index] = id
+		}
+		rows, err := s.db.QueryContext(ctx, `
+			SELECT `+attachmentColumns+`
+			FROM home_work_request_attachments
+			WHERE work_request_id IN (`+placeholders+`)
+			ORDER BY work_request_id, id
+		`, args...)
+		if err != nil {
+			return nil, fmt.Errorf("listar adjuntos por reportes: %w", err)
+		}
+		for rows.Next() {
+			item, err := scanAttachment(rows)
+			if err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if item != nil {
+				result[item.WorkRequestID] = append(result[item.WorkRequestID], *item)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("recorrer adjuntos por reportes: %w", err)
+		}
+		rows.Close()
+	}
+	return result, nil
 }
 
 // GetAttachment devuelve un adjunto del reporte.

@@ -46,6 +46,8 @@ export interface HomeWorkRequestInput {
 export interface HomeWorkRequestList {
   items: HomeWorkRequest[]
   pending_count: number
+  open_count: number
+  converted_count: number
   truncated: boolean
 }
 
