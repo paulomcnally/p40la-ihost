@@ -532,6 +532,104 @@ else
 fi
 
 # -----------------------------------------------------------------------------
+# SPEC-172: ramas ajenas, lock y sincronización con origin
+# -----------------------------------------------------------------------------
+
+# Crea una rama con solo documentación y otra con código, sin mergear a main.
+create_parallel_branches() {
+  local dir="$1"
+  (
+    cd "${dir}/repo"
+    git checkout -q -b feature/SPEC-998-solo-docs
+    printf '# SPEC-998\n' > docs/specs/SPEC-998-solo-docs.md
+    git add -A
+    git commit -q -m "SPEC-998: solo docs"
+    git checkout -q main
+
+    git checkout -q -b feature/SPEC-997-codigo
+    printf 'package internaldemo\n' > internal/codigo_ajeno.go
+    git add -A
+    git commit -q -m "SPEC-997: código ajeno"
+    git checkout -q main
+  )
+}
+
+fx=$(new_fixture 'parallel-branches')
+touch_commit "${fx}" 'cmd/server/main.go'
+create_parallel_branches "${fx}"
+write_gh_stub "${fx}" "success"
+
+rc=$(run_release "${fx}")
+if [[ "${rc}" -eq 0 ]] \
+  && contains "${fx}/out.log" 'Hay ramas locales sin mergear a main' \
+  && contains "${fx}/out.log" 'feature/SPEC-998-solo-docs: solo documentación; se ignora.' \
+  && contains "${fx}/out.log" "feature/SPEC-997-codigo: contiene código; spec 'desconocida'" \
+  && contains "${fx}/out.log" 'Las ramas/worktrees de otras specs no bloquean este release.' \
+  && contains "${fx}/out.log" 'workflow completado con éxito'; then
+  pass "ramas ajenas: docs y código no aprobado no bloquean el release"
+else
+  fail "ramas ajenas: docs y código no aprobado no bloquean el release" "${fx}/out.log"
+fi
+
+fx=$(new_fixture 'strict-unmerged')
+touch_commit "${fx}" 'cmd/server/main.go'
+create_parallel_branches "${fx}"
+write_gh_stub "${fx}" "success"
+
+rc=$(run_release "${fx}" --strict-unmerged)
+if [[ "${rc}" -ne 0 ]] \
+  && contains "${fx}/out.log" 'Modo --strict-unmerged' \
+  && ! git -C "${fx}/repo" rev-parse -q --verify refs/tags/v0.5.22 >/dev/null; then
+  pass "--strict-unmerged restaura el bloqueo conservador y no crea tags"
+else
+  fail "--strict-unmerged restaura el bloqueo conservador y no crea tags" "${fx}/out.log"
+fi
+
+if command -v flock >/dev/null 2>&1; then
+  fx=$(new_fixture 'release-lock')
+  touch_commit "${fx}" 'cmd/server/main.go'
+  write_gh_stub "${fx}" "success"
+
+  (
+    cd "${fx}/repo"
+    exec 9>.git/release.lock
+    flock 9
+    sleep 5
+  ) &
+  lock_pid=$!
+  sleep 0.5
+
+  rc=$(run_release "${fx}")
+  wait "${lock_pid}" || true
+
+  if [[ "${rc}" -ne 0 ]] && contains "${fx}/out.log" 'Otro release está en curso'; then
+    pass "release concurrente: el lock impide dos releases a la vez"
+  else
+    fail "release concurrente: el lock impide dos releases a la vez" "${fx}/out.log"
+  fi
+else
+  printf 'skip test de lock (flock no disponible)\n'
+fi
+
+fx=$(new_fixture 'main-behind-origin')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+(
+  cd "${fx}/repo"
+  git push -q origin main
+  git reset -q --hard HEAD~1
+)
+
+rc=$(run_release "${fx}")
+if [[ "${rc}" -ne 0 ]] \
+  && contains "${fx}/out.log" 'main local no incluye origin/main' \
+  && ! git -C "${fx}/repo" rev-parse -q --verify refs/tags/v0.5.22 >/dev/null; then
+  pass "main desfasada: el release aborta antes de crear tags"
+else
+  fail "main desfasada: el release aborta antes de crear tags" "${fx}/out.log"
+fi
+
+# -----------------------------------------------------------------------------
 # Resumen
 # -----------------------------------------------------------------------------
 

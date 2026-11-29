@@ -20,6 +20,17 @@ Antes de cualquier operación git: confirmar el worktree actual con `git worktre
 
 ---
 
+## DELIV-PARALLEL — Sesiones paralelas, ramas ajenas y lock de release
+
+- Cada sesión (Paperclip o terminal) trabaja en **su propio** worktree. `main` se reserva para merges y releases y no se usa como área de trabajo.
+- Un release publica **solo el contenido de `main`**. Las ramas y worktrees de otras specs son contexto: `release.sh` las reporta como aviso y **no bloquean**.
+- Nunca mergees, borres ni limpies ramas/worktrees de otras specs para «desbloquear» un release. Si una rama ajena tiene código de una spec `released` sin mergear, se reporta como inconsistencia; se resuelve en su propio ciclo.
+- Un release a la vez: `release.sh` toma un lock exclusivo. Si el lock está ocupado, esperá con `RELEASE_LOCK_WAIT=<segundos>` o reintentá más tarde; no lo borres a mano.
+- Antes de escribir, `release.sh` verifica que `main` local incluya `origin/main`. Si no, `git pull --ff-only origin main` y reintentá. Si `main` tiene cambios sin commitear de otra sesión, **no los limpies**: reportá el bloqueo.
+- `--strict-unmerged` existe solo para quien quiera el comportamiento conservador de abortar ante cualquier rama con código. El flujo normal de la fábrica no lo usa.
+
+---
+
 ## DELIV-CONFIRM — Merge y push requieren confirmación
 
 - **JAMÁS** ejecutar `git push` a ramas protegidas sin confirmación explícita del usuario.
@@ -40,7 +51,7 @@ Antes de cualquier operación git: confirmar el worktree actual con `git worktre
 
 ## DELIV-RELEASE — Flujo de release
 
-Una spec pasa a `released` solo cuando se completan **todos** estos pasos en el mismo ciclo:
+Una spec pasa a `released` solo cuando se completan **todos** estos pasos en el mismo ciclo. El release se ejecuta desde `main`, con el lock de `release.sh` y publicando solo lo que está en `main`:
 
 1. Merge de la rama del worktree a `main` (con confirmación).
 2. Commit de todos los cambios pendientes y push.
@@ -48,12 +59,13 @@ Una spec pasa a `released` solo cuando se completan **todos** estos pasos en el 
 4. Actualizar `status` del frontmatter **y** el cuerpo (`**Estado**:`).
 5. Actualizar el README tracker (`docs/specs/README.md`): tabla + contadores.
 6. Cambiar el label de GitHub (`spec/<anterior>` → `spec/released`) y cerrar el issue.
-7. Limpiar el worktree y la rama de la spec:
+7. Limpiar **solo** el worktree y la rama de esta spec:
    ```bash
    git worktree remove ../p40la-ihost-spec-XXX
    git branch -d feature/SPEC-XXX   # SIEMPRE -d, nunca -D
    ```
-8. Verificar con `git worktree list` que ya no aparece.
+8. Verificar con `git worktree list` que ya no aparece. Los worktrees de otras specs se dejan intactos.
+9. Si `release.sh` reportó ramas ajenas, documentarlas en el `release-report`; no son un fallo de este release.
 
 **Regla crítica**: implementación y release son inseparables. Si el código está en `main`, la spec DEBE estar `released`.
 
