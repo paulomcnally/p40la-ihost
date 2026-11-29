@@ -1243,7 +1243,12 @@
       "status_due_soon": "Due soon",
       "status_ok": "Up to date",
       "create_center": "Add inspection center",
-      "inspection_category_hint": "It will be created as a {category} institution."
+      "inspection_category_hint": "It will be created as a {category} institution.",
+      "amount": "Cost",
+      "amount_invalid": "Cost cannot be negative.",
+      "currency": "Currency",
+      "currency_required": "Select a currency for the cost.",
+      "select_currency": "Select currency"
     },
     "attachments": {
       "title": "PDF receipts",

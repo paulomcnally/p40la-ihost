@@ -16,6 +16,147 @@
       }
     },
     {
+      "name": "auto_inspections_delete",
+      "description": "Elimina una inspección y sus adjuntos. Requiere auto_id e inspection_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "inspection_id": {
+            "description": "ID de la inspección (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "inspection_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_inspections_list",
+      "description": "Lista las inspecciones mecánicas de un auto con su cronograma, resultado, institución, costo y moneda. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_inspections_update",
+      "description": "Edita una inspección existente con merge parcial: fecha, año, centro, resultado, notas, costo y moneda. Requiere auto_id e inspection_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Costo de la inspección",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "currency_id": {
+            "description": "ID de la moneda del costo",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "inspection_id": {
+            "description": "ID de la inspección (obligatorio)",
+            "type": "integer"
+          },
+          "inspection_year": {
+            "description": "Año del ciclo",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "institution_id": {
+            "description": "ID del centro de inspección",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "notes": {
+            "description": "Notas",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "performed_at": {
+            "description": "Fecha YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "description": "approved o rejected",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "inspection_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "auto_rentals_create",
       "description": "Crea un alquiler diario de un auto. Requiere auto_id, start_date, end_date (inclusivo), daily_amount y currency_id; status es pending (default) o paid, tenant y notes son opcionales. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
       "input_schema": {
@@ -388,9 +529,23 @@
       "input_schema": {
         "additionalProperties": false,
         "properties": {
+          "amount": {
+            "description": "Costo de la inspección; default 0",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "auto_id": {
             "description": "ID del auto (obligatorio)",
             "type": "integer"
+          },
+          "currency_id": {
+            "description": "ID de la moneda del costo (obligatorio si amount \u003e 0)",
+            "type": [
+              "null",
+              "integer"
+            ]
           },
           "dry_run": {
             "description": "Si es true solo previsualiza; por defecto true",

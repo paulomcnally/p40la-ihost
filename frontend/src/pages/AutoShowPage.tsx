@@ -624,6 +624,11 @@ export default function AutoShowPage() {
                   </span>
                 </div>
                 <p className="text-sm text-text-secondary mt-1 break-words">{item.institution_name}</p>
+                {item.amount > 0 && (
+                  <p className="text-sm text-text-secondary mt-1">
+                    {t('autos.inspections.amount')}: {formatMoney(item.amount, item.currency_code || '')}
+                  </p>
+                )}
                 {item.notes && <p className="text-sm text-text-secondary mt-1 break-words">{item.notes}</p>}
                 {item.attachments.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">

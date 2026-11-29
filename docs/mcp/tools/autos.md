@@ -6,7 +6,7 @@ description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_s
 
 # Tools de autos
 
-Las doce tools operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo.
+Las quince tools operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo.
 
 El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/services`, `/api/autos/{id}/rentals` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
 
@@ -24,7 +24,10 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`
 | `auto_rentals_update` | Escritura | Edita un alquiler diario con merge parcial | Sí |
 | `auto_rentals_delete` | Escritura | Elimina un alquiler diario | No (repetir devuelve `not_found`) |
 | `autos_maintenance_register` | Escritura | Registra un mantenimiento y sus líneas de mano de obra e insumos | No |
+| `auto_inspections_list` | Lectura | Lista las inspecciones de un auto con su cronograma | — |
 | `autos_inspection_register` | Escritura | Registra una inspección mecánica y devuelve el cronograma | No |
+| `auto_inspections_update` | Escritura | Edita una inspección con merge parcial | Sí |
+| `auto_inspections_delete` | Escritura | Elimina una inspección y sus adjuntos | No (repetir devuelve `not_found`) |
 | `autos_insurance_register` | Escritura | Asocia un servicio de seguro al auto | No (repetir devuelve `already_exists`) |
 
 ## `autos_list`
@@ -767,6 +770,8 @@ Registra una inspección mecánica de un auto y devuelve el cronograma actualiza
 | `institution_id` | integer | Sí | ID de un centro de inspección mecánica |
 | `result` | string | Sí | `approved` o `rejected` |
 | `notes` | string | No | Notas de la inspección |
+| `amount` | number | No | Costo de la inspección; default `0`. Se prorratea como gasto del auto en el mes de `performed_at` |
+| `currency_id` | integer | Sí si `amount > 0` | ID de la moneda del costo |
 | `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
 
 ### Ejemplo
@@ -779,6 +784,8 @@ Registra una inspección mecánica de un auto y devuelve el cronograma actualiza
   "institution_id": 9,
   "result": "approved",
   "notes": "Inspección demo aprobada",
+  "amount": 450,
+  "currency_id": 1,
   "dry_run": true
 }
 ```
@@ -794,7 +801,9 @@ Registra una inspección mecánica de un auto y devuelve el cronograma actualiza
     "inspection_year": 2026,
     "institution_id": 9,
     "result": "approved",
-    "notes": "Inspección demo aprobada"
+    "notes": "Inspección demo aprobada",
+    "amount": 450,
+    "currency_id": 1
   }
 }
 ```
@@ -813,7 +822,10 @@ Registra una inspección mecánica de un auto y devuelve el cronograma actualiza
     "institution_id": 9,
     "institution_name": "Centro de Inspección Demo",
     "result": "approved",
-    "notes": "Inspección demo aprobada"
+    "notes": "Inspección demo aprobada",
+    "amount": 450,
+    "currency_id": 1,
+    "currency_code": "NIO"
   },
   "schedule": {
     "first_due_year": 2026,
@@ -837,8 +849,167 @@ El ejemplo usa un auto año 2024 y la fecha de referencia 2026-11-24. El cronogr
 - La fecha no puede ser futura según `P40LA_TIMEZONE`.
 - El backend exige que `inspection_year` esté entre `auto.year + 2` y `performed_at.year + 1`; un año fuera de ese rango devuelve `invalid_request`.
 - El centro debe pertenecer a la categoría de inspección mecánica; si no, devuelve `institution_category`.
+- `amount` no puede ser negativo. Si es mayor que cero, `currency_id` es obligatorio y debe existir; si es cero, la moneda se descarta.
+- El costo se contabiliza como gasto del auto en el resumen mensual (`autos_finance_summary`) del mes de `performed_at`.
 - Después de crear, la tool vuelve a leer las inspecciones para devolver `schedule`. Si esa lectura falla, la inspección queda creada y la respuesta incluye `warnings` sin `schedule`.
 - **No es idempotente**: repetir la llamada crea otra inspección para el mismo auto y año.
+
+## `auto_inspections_list`
+
+Lista las inspecciones mecánicas de un auto y devuelve su cronograma. Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1
+}
+```
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "count": 1,
+  "items": [
+    {
+      "id": 11,
+      "auto_id": 1,
+      "performed_at": "2026-11-20",
+      "inspection_year": 2026,
+      "institution_id": 9,
+      "institution_name": "Centro de Inspección Demo",
+      "result": "approved",
+      "notes": "Inspección demo aprobada",
+      "amount": 450,
+      "currency_id": 1,
+      "currency_code": "NIO"
+    }
+  ],
+  "schedule": {
+    "first_due_year": 2026,
+    "next_due_year": 2027,
+    "next_due_date": "2027-01-01",
+    "status": "due_soon",
+    "days_until_due": 38,
+    "approved_years": [
+      2026
+    ],
+    "rejected_years": []
+  }
+}
+```
+
+### Reglas
+
+- Ordena por año de inspección, fecha e ID, de más reciente a más antiguo.
+- Los adjuntos no se incluyen en el listado; se consultan desde la API de la inspección.
+- No modifica datos.
+
+## `auto_inspections_update`
+
+Edita una inspección existente con merge parcial: solo cambia los campos enviados.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `inspection_id` | integer | Sí | ID de la inspección |
+| `performed_at` | string `YYYY-MM-DD` | No | Nueva fecha; no puede ser futura |
+| `inspection_year` | integer | No | Año del ciclo |
+| `institution_id` | integer | No | ID de un centro de inspección mecánica |
+| `result` | string | No | `approved` o `rejected` |
+| `notes` | string | No | Notas de la inspección |
+| `amount` | number | No | Costo de la inspección |
+| `currency_id` | integer | Sí si el costo resultante es mayor que cero | Moneda del costo |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "inspection_id": 11,
+  "amount": 500,
+  "currency_id": 1,
+  "dry_run": false
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "updated",
+  "dry_run": false,
+  "inspection": {
+    "id": 11,
+    "auto_id": 1,
+    "performed_at": "2026-11-20",
+    "inspection_year": 2026,
+    "institution_id": 9,
+    "institution_name": "Centro de Inspección Demo",
+    "result": "approved",
+    "notes": "Inspección demo aprobada",
+    "amount": 500,
+    "currency_id": 1,
+    "currency_code": "NIO"
+  }
+}
+```
+
+### Reglas
+
+- La tool lee la inspección actual y aplica el merge; si no existe para ese auto, devuelve `not_found`.
+- Si el costo resultante es mayor que cero, `currency_id` es obligatorio; si es cero, la moneda se descarta.
+- El backend repite las validaciones de fecha, año y categoría del centro.
+- Es idempotente: repetir la misma edición deja el mismo estado.
+
+## `auto_inspections_delete`
+
+Elimina una inspección y sus adjuntos.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `inspection_id` | integer | Sí | ID de la inspección |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "inspection_id": 11,
+  "dry_run": false
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "inspection_id": 11
+}
+```
+
+### Reglas
+
+- Verifica que la inspección exista para el auto antes de borrar; si no, devuelve `not_found`.
+- El borrado elimina también los adjuntos de la inspección.
+- Repetir la llamada devuelve `not_found`.
 
 ## `autos_insurance_register`
 

@@ -111,6 +111,28 @@ func (t *Toolset) Register(server *mcp.Server) {
 	}, t.inspectionRegister)
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_inspections_list",
+		Description: "Lista las inspecciones mecánicas de un auto con su cronograma, resultado, institución, " +
+			"costo y moneda. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autoInspectionsList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_inspections_update",
+		Description: "Edita una inspección existente con merge parcial: fecha, año, centro, resultado, notas, " +
+			"costo y moneda. Requiere auto_id e inspection_id. dry_run viene activado por defecto; con false " +
+			"exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.autoInspectionsUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_inspections_delete",
+		Description: "Elimina una inspección y sus adjuntos. Requiere auto_id e inspection_id. dry_run viene " +
+			"activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.autoInspectionsDelete)
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_insurance_register",
 		Description: "Asocia un seguro a un auto con servicio, tipo de cobertura, póliza, número de aseguradora y certificado opcional. " +
 			"Verifica que el servicio esté disponible para el auto. " +

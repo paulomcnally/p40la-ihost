@@ -2247,6 +2247,116 @@
         "internal/mcp/tools/all/contract_test.go",
         "internal/api/mcp_backend_contract_test.go"
       ]
+    },
+    {
+      "name": "auto_inspections_list",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/inspection_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_inspection_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_inspection.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_inspection.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_inspection.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/inspections"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_records_test.go"
+      ]
+    },
+    {
+      "name": "auto_inspections_update",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/inspection_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_inspection_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_inspection.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_inspection.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_inspection.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/inspections",
+        "PUT /api/autos/{id}/inspections/{inspection_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_records_test.go"
+      ]
+    },
+    {
+      "name": "auto_inspections_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/inspection_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_inspection_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_inspection.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_inspection.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_inspection.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/inspections",
+        "DELETE /api/autos/{id}/inspections/{inspection_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_records_test.go"
+      ]
     }
   ],
   "shared": {

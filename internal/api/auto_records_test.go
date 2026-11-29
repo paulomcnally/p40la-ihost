@@ -78,7 +78,7 @@ func newAutoRecordAPI(t *testing.T) *autoRecordAPI {
 
 	attachmentService := services.NewAutoAttachmentService(attachmentStorage, autoStorage, t.TempDir())
 	maintenanceService := services.NewAutoMaintenanceService(maintenanceStorage, autoStorage, institutionStorage, currencyStorage, attachmentService)
-	inspectionService := services.NewAutoInspectionService(inspectionStorage, autoStorage, institutionStorage, attachmentService)
+	inspectionService := services.NewAutoInspectionService(inspectionStorage, autoStorage, institutionStorage, currencyStorage, attachmentService)
 
 	cfg := &config.Config{BcryptCost: 10, SessionDuration: time.Hour, SecureCookie: false}
 	auth := services.NewAuthService(storage.NewUserStorage(database), storage.NewSettingsStorage(database), cfg)

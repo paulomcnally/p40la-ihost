@@ -1243,7 +1243,12 @@
       "status_due_soon": "Próxima",
       "status_ok": "Al día",
       "create_center": "Agregar centro de inspección",
-      "inspection_category_hint": "Se creará como institución de categoría {category}."
+      "inspection_category_hint": "Se creará como institución de categoría {category}.",
+      "amount": "Costo",
+      "amount_invalid": "El costo no puede ser negativo.",
+      "currency": "Moneda",
+      "currency_required": "Seleccioná una moneda para el costo.",
+      "select_currency": "Seleccionar moneda"
     },
     "attachments": {
       "title": "Comprobantes PDF",

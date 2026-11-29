@@ -5,7 +5,9 @@
     {
       "entity": "services",
       "kind": "crud",
-      "specs": ["SPEC-167"],
+      "specs": [
+        "SPEC-167"
+      ],
       "migrations": [
         "0064_services_scope_institutions_scope.up.sql",
         "0064_services_scope_institutions_scope.down.sql"
@@ -21,7 +23,9 @@
     {
       "entity": "institutions",
       "kind": "crud",
-      "specs": ["SPEC-167"],
+      "specs": [
+        "SPEC-167"
+      ],
       "migrations": [
         "0064_services_scope_institutions_scope.up.sql",
         "0064_services_scope_institutions_scope.down.sql"
@@ -37,7 +41,9 @@
     {
       "entity": "auto_rentals",
       "kind": "crud",
-      "specs": ["SPEC-167"],
+      "specs": [
+        "SPEC-167"
+      ],
       "migrations": [
         "0065_auto_rentals.up.sql",
         "0065_auto_rentals.down.sql"
@@ -48,6 +54,24 @@
         "list": "auto_rentals_list",
         "update": "auto_rentals_update",
         "delete": "auto_rentals_delete"
+      }
+    },
+    {
+      "entity": "auto_inspections",
+      "kind": "crud",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0066_auto_inspection_cost.up.sql",
+        "0066_auto_inspection_cost.down.sql"
+      ],
+      "operations": {
+        "create": "autos_inspection_register",
+        "read": "auto_inspections_list",
+        "list": "auto_inspections_list",
+        "update": "auto_inspections_update",
+        "delete": "auto_inspections_delete"
       }
     }
   ]

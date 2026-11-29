@@ -125,6 +125,12 @@ func TestAutoRentalSummaryProratesByDayAndIncludesServiceBills(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := database.ExecContext(ctx, `
+		INSERT INTO auto_inspections (auto_id, performed_at, inspection_year, institution_id, result, notes, amount, currency_id)
+		VALUES (1, '2026-01-20', 2026, 1, 'approved', 'Inspección demo', 40, 1)
+	`); err != nil {
+		t.Fatal(err)
+	}
 
 	jan, err := service.Summary(ctx, 2026, 1)
 	if err != nil {
@@ -137,11 +143,11 @@ func TestAutoRentalSummaryProratesByDayAndIncludesServiceBills(t *testing.T) {
 	if !autoMoneyEqual(row.Income, "NIO", 200) {
 		t.Fatalf("ingreso enero = %+v, quiero 200", row.Income)
 	}
-	if !autoMoneyEqual(row.Expenses, "NIO", 100) || !autoMoneyEqual(row.PendingExpenses, "NIO", 50) {
+	if !autoMoneyEqual(row.Expenses, "NIO", 140) || !autoMoneyEqual(row.PendingExpenses, "NIO", 50) {
 		t.Fatalf("gastos enero = %+v pendientes=%+v", row.Expenses, row.PendingExpenses)
 	}
-	if !autoMoneyEqual(row.Net, "NIO", 100) {
-		t.Fatalf("neto enero = %+v, quiero 100", row.Net)
+	if !autoMoneyEqual(row.Net, "NIO", 60) {
+		t.Fatalf("neto enero = %+v, quiero 60", row.Net)
 	}
 	if len(row.PendingIncome) != 0 {
 		t.Fatalf("pendientes enero = %+v, quiero ninguno", row.PendingIncome)

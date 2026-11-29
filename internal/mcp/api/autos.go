@@ -105,23 +105,28 @@ type Maintenance struct {
 
 // InspectionRequest es el contrato de POST /api/autos/{id}/inspections.
 type InspectionRequest struct {
-	PerformedAt    string `json:"performed_at"`
-	InspectionYear int64  `json:"inspection_year"`
-	InstitutionID  int64  `json:"institution_id"`
-	Result         string `json:"result"`
-	Notes          string `json:"notes"`
+	PerformedAt    string  `json:"performed_at"`
+	InspectionYear int64   `json:"inspection_year"`
+	InstitutionID  int64   `json:"institution_id"`
+	Result         string  `json:"result"`
+	Notes          string  `json:"notes"`
+	Amount         float64 `json:"amount"`
+	CurrencyID     *int64  `json:"currency_id,omitempty"`
 }
 
 // Inspection es una inspección mecánica registrada.
 type Inspection struct {
-	ID              int64  `json:"id"`
-	AutoID          int64  `json:"auto_id"`
-	PerformedAt     string `json:"performed_at"`
-	InspectionYear  int64  `json:"inspection_year"`
-	InstitutionID   int64  `json:"institution_id"`
-	InstitutionName string `json:"institution_name,omitempty"`
-	Result          string `json:"result"`
-	Notes           string `json:"notes"`
+	ID              int64   `json:"id"`
+	AutoID          int64   `json:"auto_id"`
+	PerformedAt     string  `json:"performed_at"`
+	InspectionYear  int64   `json:"inspection_year"`
+	InstitutionID   int64   `json:"institution_id"`
+	InstitutionName string  `json:"institution_name,omitempty"`
+	Result          string  `json:"result"`
+	Notes           string  `json:"notes"`
+	Amount          float64 `json:"amount"`
+	CurrencyID      *int64  `json:"currency_id,omitempty"`
+	CurrencyCode    string  `json:"currency_code,omitempty"`
 }
 
 // InspectionSchedule es el cronograma calculado por el backend.
@@ -330,6 +335,22 @@ func (c *Client) CreateInspection(ctx context.Context, autoID int64, req Inspect
 		return nil, err
 	}
 	return &inspection, nil
+}
+
+// UpdateInspection actualiza una inspección existente.
+func (c *Client) UpdateInspection(ctx context.Context, autoID, inspectionID int64, req InspectionRequest) (*Inspection, error) {
+	var inspection Inspection
+	path := fmt.Sprintf("/api/autos/%d/inspections/%d", autoID, inspectionID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &inspection, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &inspection, nil
+}
+
+// DeleteInspection elimina una inspección.
+func (c *Client) DeleteInspection(ctx context.Context, autoID, inspectionID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/inspections/%d", autoID, inspectionID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }
 
 // ListInspections devuelve las inspecciones y el cronograma de un auto.

@@ -64,7 +64,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 | `UX-FEEDBACK` | Errores de validación junto al campo; toast de éxito al guardar | `CA-UX-FEEDBACK` |
 | `UX-FORMS` | Guardar/Cancelar únicos; el tipo de servicio es el primer campo y controla la visibilidad del resto | `CA-UX-FORMS` |
 | `DATA-SQLITE` | Migración SQLite sin ORM; `journal_mode=WAL` intacto | `CA-DATA-SQLITE` |
-| `DATA-MIGRATIONS` | `migrations/0064_services_scope_institutions_scope.up.sql`, `0065_auto_rentals.up.sql` y sus `.down.sql`; down reversible con pérdida documentada | `CA-DATA-MIGRATIONS` |
+| `DATA-MIGRATIONS` | `migrations/0064_services_scope_institutions_scope.up.sql`, `0065_auto_rentals.up.sql`, `0066_auto_inspection_cost.up.sql` y sus `.down.sql`; down reversible con pérdida documentada | `CA-DATA-MIGRATIONS` |
 | `DATA-NO-DROP` | No se toca `data/app.db`; pruebas con DB sintética en `/tmp` | `CA-DATA-NO-DROP` |
 | `DATA-PRODCOPY` | La migración y los reportes se validan contra una copia de producción en `/tmp` (conteos, no datos) | `CA-DATA-PRODCOPY` |
 | `DATA-PROTECTED-SCHEMA` | N/A: no se toca el esquema de `debts` / `debt_bills` | — |
@@ -84,7 +84,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 | `DELIV-MCP-DOCS-SUBAGENT` | La documentación MCP se delega a un subagente y se integra en el mismo ciclo | `CA-MCP-DOCS-SUBAGENT` |
 | `DELIV-MCP-IMPACT` | Sección obligatoria con tools, ruta de dependencia y contrato | `CA-MCP-IMPACT` |
 | `DELIV-MCP-IMPACT-SUBAGENT` | `Validación subagente:` registrada con agente, sesión y veredicto | `CA-MCP-IMPACT-SUBAGENT` |
-| `DELIV-MCP-CRUD` | `services`, `institutions` y `auto_rentals` declaradas en `crud-coverage.json` con create/read-list/update/delete; 9 tools nuevas en el contrato | `CA-DELIV-MCP-CRUD` |
+| `DELIV-MCP-CRUD` | `services`, `institutions`, `auto_rentals` y `auto_inspections` declaradas en `crud-coverage.json` con create/read-list/update/delete; 12 tools nuevas en el contrato | `CA-DELIV-MCP-CRUD` |
 
 ---
 
@@ -107,13 +107,14 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 13. **REQ-013**: Migración `0064`: rebuild de `services` para quitar `NOT NULL` de `home_id` y agregar `scope`/`auto_id` + `CHECK`; `ALTER TABLE institutions ADD COLUMN scope`. **Sin backfill de ámbito**: todo servicio existente queda `scope='home'` y conserva su `home_id`. El `down` restaura `NOT NULL` asignando los servicios `auto` a la casa de menor `id` (pérdida documentada).
 14. **REQ-021**: Agregar `auto_rentals` (`0065`) con `auto_id`, `start_date`, `end_date` (rango inclusivo), `daily_amount`, `currency_id`, `status` (`pending|paid`), `tenant`, `notes`, `paid_at` y timestamps. `CHECK (end_date >= start_date)` y `CHECK (daily_amount >= 0)`. El total y los días se calculan en el backend.
 15. **REQ-022**: Exponer `GET/POST /api/autos/{id}/rentals`, `PUT/DELETE /api/autos/{id}/rentals/{rental_id}` y `GET /api/autos/finance/summary?year=&month=`. Los alquileres pagados alimentan ingresos; los pendientes alimentan "por cobrar".
-16. **REQ-023**: El resumen mensual por vehículo prorratea el ingreso de cada alquiler por los días que caen en el mes (`daily_amount × días`), toma como gastos las facturas de servicios `scope='auto'` **y los mantenimientos realizados en el mes** del vehículo, y calcula neto = ingresos − gastos. Los gastos pendientes se muestran como "por pagar".
+16. **REQ-023**: El resumen mensual por vehículo prorratea el ingreso de cada alquiler por los días que caen en el mes (`daily_amount × días`), toma como gastos las facturas de servicios `scope='auto'`, **los mantenimientos realizados en el mes** y **las inspecciones con costo del mes** del vehículo, y calcula neto = ingresos − gastos. Los gastos pendientes se muestran como "por pagar".
 17. **REQ-024**: `AutosPage` muestra el mismo bloque de resumen que `HomesPage` (ingresos, gastos, neto, por cobrar, por pagar), con navegación de mes, y el neto del mes en cada card del vehículo.
 18. **REQ-025**: `AutoShowPage` agrega la pestaña `Alquileres` con alta, edición y borrado. El monto diario usa `NumberInput`; las fechas usan inputs `date`; el estado se elige con `Select`; el listado muestra rango, días, total, cliente y estado.
 19. **REQ-026**: Todas las claves nuevas de alquileres y finanzas de vehículos existen en `es` y `en`; `check:i18n` pasa.
 20. **REQ-027**: En el formulario de mantenimiento, el selector de taller incluye la opción genérica `Agregar` al final (`UI-SELECT-ADD`). Al elegirla se abre un modal que crea una institución con categoría `workshop` y la selecciona; se elimina el aviso "No hay talleres mecánicos registrados. Crear institución".
 21. **REQ-028**: El detalle `/autos/{id}` (incluida la pestaña `mantenimientos`) muestra la flecha de volver a `/autos` también en desktop, igual que las páginas de detalle de mantenimiento/inspección (`UX-BACK`).
 22. **REQ-029**: En el formulario de inspección, el selector de centro incluye la opción genérica `Agregar` al final (`UI-SELECT-ADD`). Al elegirla se abre un modal que crea una institución con categoría `mechanical_inspection` y la selecciona; se elimina el aviso "No hay centros de inspección mecánica registrados. Crear institución".
+23. **REQ-030**: Las inspecciones mecánicas aceptan un costo opcional (`amount >= 0`) con moneda (`currency_id`, obligatoria si el costo es mayor que cero). La migración `0066` agrega ambas columnas a `auto_inspections`; el costo se persiste, se muestra en el detalle y el listado de inspecciones, y **se contabiliza como gasto del vehículo** en el resumen mensual (`autos_finance_summary` y `/autos`) del mes de `performed_at`, junto a facturas de servicios `auto` y mantenimientos. El formulario de inspección usa `NumberInput` y `Select` de monedas. Las tools MCP `autos_inspection_register`, `auto_inspections_list`, `auto_inspections_update` y `auto_inspections_delete` exponen el costo y su moneda.
 
 ### 3.2 Requerimientos Funcionales (P1 - Importantes)
 
@@ -322,6 +323,11 @@ Entidad: auto_rentals (0065, ampliación)
   created_at, updated_at
 - CHECK (end_date >= start_date), CHECK (daily_amount >= 0)
 - Índices: auto_id, (start_date, end_date), status
+
+Entidad: auto_inspections (ALTER en 0066)
+- amount: REAL NOT NULL DEFAULT 0 CHECK (amount >= 0)
+- currency_id: INTEGER NULL REFERENCES currencies(id)
+- El costo se imputa al mes de performed_at en el resumen financiero del auto.
 ```
 
 **Migración `0064_services_scope_institutions_scope`**:
@@ -335,6 +341,12 @@ Entidad: auto_rentals (0065, ampliación)
 - **Down**: rebuild de `services` con `home_id NOT NULL`; antes, `UPDATE services SET home_id = (SELECT MIN(id) FROM homes) WHERE home_id IS NULL` (pérdida documentada); eliminar `auto_id`/`scope` y el `scope` de instituciones (dropear `idx_institutions_scope` antes del `DROP COLUMN`).
 - **Riesgo técnico**: si `DROP TABLE services` falla por FKs en el driver (`modernc.org/sqlite v1.32.0`), el fallback aprobado es que `internal/db.Migrate` ejecute `PRAGMA foreign_keys=OFF` en la conexión **antes** de `BEGIN` y lo restaure después, cubierto por un test. No se permite `PRAGMA writable_schema`.
 - **Test obligatorio**: `internal/db/migrate_064_test.go` siembra casa + servicio + factura + `auto_services` + `service_cycles`, aplica 0064, verifica que no se perdió ninguna fila, que `scope='home'`, que `foreign_key_check` está vacío y que el `down` restaura `NOT NULL`.
+
+**Migración `0066_auto_inspection_cost`**:
+1. `ALTER TABLE auto_inspections ADD COLUMN amount REAL NOT NULL DEFAULT 0 CHECK (amount >= 0)`.
+2. `ALTER TABLE auto_inspections ADD COLUMN currency_id INTEGER NULL REFERENCES currencies(id)`.
+- **Down**: eliminar `currency_id` y `amount`; la pérdida del costo queda documentada.
+- **Test obligatorio**: `internal/db/migrate_066_test.go` verifica las columnas, inserta una inspección con costo y moneda, rechaza `amount` negativo y comprueba que el `down` elimina ambas columnas.
 
 ### 5.4 APIs / Contratos
 
@@ -468,7 +480,7 @@ La respuesta agrega `days` (inclusivo) y `total` (`daily_amount × days`).
 
 ### 6.1 Veredicto
 
-**Sí hay impacto MCP**, y es alto porque el cambio toca `internal/models/`, `migrations/` e `internal/storage/service.go`, que están en `shared.affects_all` del manifiesto. El analizador marcará **las 72 tools**; por eso se nombran todas en 6.3, igual que en SPEC-165.
+**Sí hay impacto MCP**, y es alto porque el cambio toca `internal/models/`, `migrations/` e `internal/storage/service.go`, que están en `shared.affects_all` del manifiesto. El analizador marcará **las 75 tools**; por eso se nombran todas en 6.3, igual que en SPEC-165.
 
 ### 6.2 Tools con impacto funcional
 
@@ -496,9 +508,9 @@ La respuesta agrega `days` (inclusivo) y `total` (`daily_amount × days`).
 | `bills_generate`, `bills_pay` | No | Operan por `service_id`; no leen `home_id` | Sin cambios (verificar con tests) |
 | `homes_create`, `homes_update` | No | No dependen de servicios ni del ámbito de instituciones | Sin cambios |
 
-### 6.3 Tools nombradas por el gate (las 72 del manifiesto)
+### 6.3 Tools nombradas por el gate (las 75 del manifiesto)
 
-`bills_list`, `bills_generate`, `bills_pay`, `homes_create`, `homes_update`, `institutions_create`, `banks_create`, `services_create`, `entities_search`, `autos_list`, `autos_create`, `autos_update`, `autos_maintenance_register`, `autos_inspection_register`, `autos_insurance_register`, `bank_accounts_search`, `bank_accounts_create`, `bank_accounts_update`, `credit_cards_search`, `credit_cards_create`, `credit_cards_update`, `pension_month_summary`, `pension_catalogs_list`, `rental_leases_list`, `rental_lease_get`, `rental_home_status`, `rental_portfolio_summary`, `debt_bills_list`, `credit_card_statements_list`, `credit_card_statements_get`, `home_maintenance_list`, `home_maintenance_labor_register`, `home_maintenance_supplies_register`, `home_maintenance_create`, `home_maintenance_item_move`, `home_maintenance_get`, `home_maintenance_update`, `home_maintenance_item_update`, `home_maintenance_item_delete`, `autos_inspection_alerts`, `bills_by_month`, `bills_summary`, `bills_projection`, `services_get`, `automation_accounts_list`, `automation_runs_list`, `alerts_list`, `settings_status`, `budget_categories_list`, `budget_accounts_list`, `budget_transactions_create`, `budget_transactions_list`, `budget_month_view`, `home_work_request_list`, `home_work_request_get`, `home_work_request_create`, `home_work_request_update`, `home_work_request_convert`, `home_work_request_status`, `home_work_request_attachment_list`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add`, `home_work_request_attachment_delete`, `services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete`, `autos_finance_summary`.
+`bills_list`, `bills_generate`, `bills_pay`, `homes_create`, `homes_update`, `institutions_create`, `banks_create`, `services_create`, `entities_search`, `autos_list`, `autos_create`, `autos_update`, `autos_maintenance_register`, `autos_inspection_register`, `autos_insurance_register`, `bank_accounts_search`, `bank_accounts_create`, `bank_accounts_update`, `credit_cards_search`, `credit_cards_create`, `credit_cards_update`, `pension_month_summary`, `pension_catalogs_list`, `rental_leases_list`, `rental_lease_get`, `rental_home_status`, `rental_portfolio_summary`, `debt_bills_list`, `credit_card_statements_list`, `credit_card_statements_get`, `home_maintenance_list`, `home_maintenance_labor_register`, `home_maintenance_supplies_register`, `home_maintenance_create`, `home_maintenance_item_move`, `home_maintenance_get`, `home_maintenance_update`, `home_maintenance_item_update`, `home_maintenance_item_delete`, `autos_inspection_alerts`, `bills_by_month`, `bills_summary`, `bills_projection`, `services_get`, `automation_accounts_list`, `automation_runs_list`, `alerts_list`, `settings_status`, `budget_categories_list`, `budget_accounts_list`, `budget_transactions_create`, `budget_transactions_list`, `budget_month_view`, `home_work_request_list`, `home_work_request_get`, `home_work_request_create`, `home_work_request_update`, `home_work_request_convert`, `home_work_request_status`, `home_work_request_attachment_list`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add`, `home_work_request_attachment_delete`, `services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete`, `autos_finance_summary`, `auto_inspections_list`, `auto_inspections_update`, `auto_inspections_delete`.
 
 Las restantes no tienen impacto funcional: solo aparecen por `shared.affects_all` (`internal/models/`, `migrations/`, `internal/mcp/api/`).
 
@@ -511,13 +523,14 @@ Las restantes no tienen impacto funcional: solo aparecen por `shared.affects_all
 | `services` | `services_create` | `services_get` / `entities_search` | `services_update` | `services_delete` |
 | `institutions` | `institutions_create` | `entities_search` | `institutions_update` | `institutions_delete` |
 | `auto_rentals` | `auto_rentals_create` | `auto_rentals_list` | `auto_rentals_update` | `auto_rentals_delete` |
+| `auto_inspections` | `autos_inspection_register` | `auto_inspections_list` | `auto_inspections_update` | `auto_inspections_delete` |
 
-Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gastos por vehículo. El guardrail `./scripts/check-mcp-crud-coverage.sh --staged` valida que las operaciones apunten a tools existentes con la anotación correcta, que las migraciones 0064/0065 estén declaradas y que esta sección exista.
+Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gastos por vehículo. El guardrail `./scripts/check-mcp-crud-coverage.sh --staged` valida que las operaciones apunten a tools existentes con la anotación correcta, que las migraciones 0064/0065/0066 estén declaradas y que esta sección exista.
 
 ### 6.5 Manifiesto, contrato y documentación
 
-- **Manifest**: `docs/mcp/tools/impact.json` — actualizar `dependencies`, `endpoints` y `tests` de `services_create`, `services_get`, `entities_search`, `institutions_create`, `autos_insurance_register`, `bills_list`, `bills_by_month`, `bills_summary` y `bills_projection`; agregar las 9 tools nuevas (`services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete`, `autos_finance_summary`). Agregar `internal/api/mcp_backend_contract_test.go` a `tests` de las tools de alta/búsqueda que hoy no lo incluyen.
-- **Cobertura CRUD**: `docs/mcp/tools/crud-coverage.json` — declarar `services`, `institutions` y `auto_rentals` con sus operaciones y migraciones; el hook `./scripts/check-mcp-crud-coverage.sh --staged` lo valida (`DELIV-MCP-CRUD`).
+- **Manifest**: `docs/mcp/tools/impact.json` — actualizar `dependencies`, `endpoints` y `tests` de `services_create`, `services_get`, `entities_search`, `institutions_create`, `autos_insurance_register`, `bills_list`, `bills_by_month`, `bills_summary` y `bills_projection`; agregar las 9 tools nuevas (`services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete`, `autos_finance_summary`, `auto_inspections_list`, `auto_inspections_update`, `auto_inspections_delete`). Agregar `internal/api/mcp_backend_contract_test.go` a `tests` de las tools de alta/búsqueda que hoy no lo incluyen.
+- **Cobertura CRUD**: `docs/mcp/tools/crud-coverage.json` — declarar `services`, `institutions`, `auto_rentals` y `auto_inspections` con sus operaciones y migraciones; el hook `./scripts/check-mcp-crud-coverage.sh --staged` lo valida (`DELIV-MCP-CRUD`).
 - **Contrato**: `docs/mcp/tools/contracts.json` — regenerar con `go test ./internal/mcp/tools/all -run TestToolContracts -update-contracts` y revisar el diff.
 - **DTOs MCP**: `internal/mcp/api/types.go` (`Service.HomeID *int64`, `Scope`, `AutoID`), `internal/mcp/api/entities.go` (`Institution.Scope`, `InstitutionCreateRequest.Scope`, `ServiceCreateRequest` con `Scope`/`AutoID` y `HomeID` opcional).
 - **Filtros**: el filtro por ámbito en `entities_search` se resuelve en el cliente sobre el campo `scope` para **no** cambiar las firmas de `ListServices`/`ListInstitutions` ni el `contractAPI`. Si se opta por el filtro en servidor, actualizar `api.API` y `contractAPI`.
@@ -525,7 +538,7 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - **Docs**: `docs/mcp/tools/entities.md`, `bills.md`, `autos.md`, `docs/mcp/tools/README.md`, `docs/mcp/README.md` y `docs/mcp/tools/crud-coverage.json`. Delegar la redacción a un subagente (`DELIV-MCP-DOCS-SUBAGENT`).
 - **Tests**: ampliar `TestMCPBackendContract` con un servicio `scope='auto'` (fixture directo: el `INSERT` sigue funcionando porque `scope` tiene default `'home'`), `GetService` con `home_id:null`, `ListBills`/`GenerateBills`/`PayBills` por `service_id` y `service-bills` con destino auto.
 
-**Validación subagente**: `explore` — sesión `ses_ddab09d5effeAPsmHROYzVCIZH` — veredicto original: sí hay impacto MCP; 9 tools con cambio funcional o de contrato (`services_create`, `services_get`, `entities_search`, `institutions_create`, `autos_insurance_register`, `bills_list`, `bills_by_month`, `bills_summary`, `bills_projection`) y 6 tools de autos por dependencia de manifiesto. La ampliación CRUD suma 9 tools (`services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete`, `autos_finance_summary`); el gate marca las 72 tools por `shared.affects_all`. Requiere regenerar `contracts.json`, ampliar `TestMCPBackendContract` y actualizar manifiesto, `crud-coverage.json` y documentación.
+**Validación subagente**: `explore` — sesión `ses_ddab09d5effeAPsmHROYzVCIZH` — veredicto original: sí hay impacto MCP; 9 tools con cambio funcional o de contrato (`services_create`, `services_get`, `entities_search`, `institutions_create`, `autos_insurance_register`, `bills_list`, `bills_by_month`, `bills_summary`, `bills_projection`) y 6 tools de autos por dependencia de manifiesto. La ampliación CRUD suma 9 tools (`services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete`, `autos_finance_summary`); el costo de inspección suma 3 tools (`auto_inspections_list`, `auto_inspections_update`, `auto_inspections_delete`) y la migración 0066; el gate marca las 75 tools por `shared.affects_all`. Requiere regenerar `contracts.json`, ampliar `TestMCPBackendContract` y actualizar manifiesto, `crud-coverage.json` y documentación.
 
 ---
 
@@ -556,13 +569,14 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-REQ-018`: Editar un servicio de casa con `auto_services` muestra el aviso y el atajo para cambiar a `Auto`. *(P1)*
 - [ ] `CA-REQ-021`: La migración 0065 crea `auto_rentals` con sus CHECKs y el `down` la elimina.
 - [ ] `CA-REQ-022`: El alta/edición/borrado de alquileres funciona por auto y rechaza fechas invertidas o montos negativos.
-- [ ] `CA-REQ-023`: Un alquiler pagado de 100/día del 30-ene al 2-feb aporta 200 en enero y 200 en febrero; un pendiente aporta a "por cobrar"; las facturas del servicio auto y los mantenimientos del mes restan del neto.
+- [ ] `CA-REQ-023`: Un alquiler pagado de 100/día del 30-ene al 2-feb aporta 200 en enero y 200 en febrero; un pendiente aporta a "por cobrar"; las facturas del servicio auto, los mantenimientos del mes y las inspecciones con costo del mes restan del neto.
 - [ ] `CA-REQ-024`: `/autos` muestra el resumen mensual con ingresos, gastos, neto y pendientes, y el neto en cada card.
 - [ ] `CA-REQ-025`: El detalle del auto permite crear/editar/borrar alquileres por día; el monto diario usa `NumberInput`.
 - [ ] `CA-REQ-026`: `check:i18n` pasa con las claves nuevas en `es` y `en`.
 - [ ] `CA-REQ-027`: El selector de taller muestra `Agregar` al final; crear un taller desde ahí lo deja seleccionado y no aparece el aviso de "no hay talleres".
 - [ ] `CA-REQ-028`: `/autos/2?tab=mantenimientos` muestra la flecha de volver y navega a `/autos` en desktop y móvil.
 - [ ] `CA-REQ-029`: El selector de centro de inspección muestra `Agregar` al final; crear un centro desde ahí lo deja seleccionado y no aparece el aviso de "no hay centros".
+- [ ] `CA-REQ-030`: Una inspección con costo 40 NIO del 20-ene aparece en el resumen de enero con gasto +40 y reduce el neto; sin costo no altera los gastos. Guardar un costo sin moneda responde `400`; un costo negativo también. El detalle y el listado muestran el monto con su moneda.
 - [ ] `CA-UI-SELECT`: Todos los selectores nuevos usan `Select`; `npm run check:ui` pasa.
 - [ ] `CA-UI-SELECT-ADD`: El alta rápida de institución conserva `app.add` con ícono `plus` al final.
 - [ ] `CA-UI-INPUT-TOKENS`: Los formularios usan `bg-card`/`text-text` y no colores hardcodeados.
@@ -581,7 +595,7 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-MCP-002`: `autos_insurance_register` y `GET /api/autos/{id}/available-services` solo ofrecen servicios `scope='auto'` de instituciones `auto`/`both`.
 - [ ] `CA-MCP-003`: `institutions_create` acepta y devuelve `scope`; `entities_search` expone `scope` sin romper `home_id`.
 - [ ] `CA-DATA-SQLITE`: La migración es SQL puro sin ORM y no altera `journal_mode=WAL`.
-- [ ] `CA-DATA-MIGRATIONS`: 0064 tiene `up` y `down`; el `up` verifica `foreign_key_check`; el `down` está probado.
+- [ ] `CA-DATA-MIGRATIONS`: 0064, 0065 y 0066 tienen `up` y `down`; los `up` verifican `foreign_key_check`; los `down` están probados y 0066 rechaza `amount` negativo.
 - [ ] `CA-DATA-NO-DROP`: No se tocó `data/app.db`; las pruebas usaron `/tmp`.
 - [ ] `CA-DATA-PRODCOPY`: Migración y reportes validados sobre copia de producción en `/tmp` (solo conteos).
 - [ ] `CA-SEC-NO-PII`: Sin datos reales en spec, issue, tests ni capturas.
@@ -596,7 +610,7 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 - [ ] `CA-TEST-LOCAL`: `go build ./...`, `go test ./...`, `check:ui`, `check:i18n`, `check:numbers` y build de Vite en verde.
 - [ ] `CA-TEST-MCP-CONTRACT`: `go test ./internal/mcp/...` y `TestMCPBackendContract` verdes; golden revisado.
 - [ ] `CA-MCP-IMPACT`: `./scripts/check-mcp-impact.sh --staged --gate` pasa.
-- [ ] `CA-DELIV-MCP-CRUD`: `./scripts/check-mcp-crud-coverage.sh --staged` pasa; `services`, `institutions` y `auto_rentals` tienen create/read-list/update/delete y las 9 tools nuevas están en el contrato.
+- [ ] `CA-DELIV-MCP-CRUD`: `./scripts/check-mcp-crud-coverage.sh --staged` pasa; `services`, `institutions`, `auto_rentals` y `auto_inspections` tienen create/read-list/update/delete y las 12 tools nuevas están en el contrato.
 - [ ] `CA-MCP-RENTALS`: `auto_rentals_*` y `autos_finance_summary` responden con datos reales de la API y respetan `dry_run`/la compuerta de escritura.
 - [ ] `CA-MCP-IMPACT-SUBAGENT`: `Validación subagente:` registrada y válida.
 - [ ] `CA-MCP-DOCS`: `docs/mcp/tools/{entities,bills,autos}.md` y `contracts.json` actualizados en el mismo commit.
@@ -693,3 +707,4 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 | 2026-11-29 | opencode | Ajuste UX: el formulario de alquiler usa «Cliente» y el selector de taller permite crear una institución de categoría `workshop` desde el propio dropdown (REQ-027). |
 | 2026-11-29 | opencode | Fix: los mantenimientos cuentan como gasto del vehículo en el resumen mensual; el detalle del auto muestra flecha de volver en desktop (REQ-028). |
 | 2026-11-29 | opencode | Ajuste UX: el selector de centro de inspección permite crear una institución de categoría `mechanical_inspection` desde el dropdown (REQ-029); la visibilidad de institución usa tarjetas de selección múltiple en lugar de un dropdown. |
+| 2026-11-29 | opencode | Costo de inspecciones mecánicas (REQ-030): migración 0066, gasto del vehículo en el resumen mensual, UI y tools `auto_inspections_list/update/delete`. Catálogo MCP 72 → 75 tools. |

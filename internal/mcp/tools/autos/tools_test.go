@@ -37,11 +37,14 @@ type fakeAPI struct {
 	itemErrAt int
 	itemErr   error
 
-	inspectionReq     *api.InspectionRequest
-	inspectionResult  *api.Inspection
-	inspectionErr     error
-	inspectionList    *api.InspectionList
-	inspectionListErr error
+	inspectionReq       *api.InspectionRequest
+	inspectionResult    *api.Inspection
+	inspectionErr       error
+	inspectionList      *api.InspectionList
+	inspectionListErr   error
+	inspectionUpdated   *api.Inspection
+	inspectionUpdateReq *api.InspectionRequest
+	inspectionDeleted   *int64
 
 	insurances    []api.InsuranceDetail
 	insurancesErr error
@@ -57,6 +60,19 @@ type fakeAPI struct {
 	rentalDeleted *int64
 	finance       *api.AutoFinanceSummary
 	financeErr    error
+}
+
+func (f *fakeAPI) UpdateInspection(_ context.Context, autoID, inspectionID int64, req api.InspectionRequest) (*api.Inspection, error) {
+	f.inspectionUpdateReq = &req
+	if f.inspectionUpdated != nil {
+		return f.inspectionUpdated, nil
+	}
+	return &api.Inspection{ID: inspectionID, AutoID: autoID, PerformedAt: req.PerformedAt, InspectionYear: req.InspectionYear, InstitutionID: req.InstitutionID, Result: req.Result, Notes: req.Notes, Amount: req.Amount, CurrencyID: req.CurrencyID}, nil
+}
+
+func (f *fakeAPI) DeleteInspection(_ context.Context, _, inspectionID int64) error {
+	f.inspectionDeleted = &inspectionID
+	return nil
 }
 
 func (f *fakeAPI) ListAutoRentals(context.Context, int64) ([]api.AutoRental, error) {

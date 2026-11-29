@@ -81,7 +81,7 @@ El analizador descubre las tools registradas con `go/parser`: solo reconoce `mcp
 }
 ```
 
-Es un extracto: el manifiesto real declara las **72 tools** del catálogo (34 de lectura y 38 de escritura) y todas las rutas compartidas. SPEC-167 suma `services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete` y `autos_finance_summary`. La ampliación de SPEC-165 suma `home_work_request_attachment_list`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add` y `home_work_request_attachment_delete`, y amplía el contrato de `home_work_request_create` con `client_request_id`. `attachment_upload_link` declara además `POST /api/homes/{id}/workrequests/{work_request_id}/upload-link` y el endpoint de carga `POST /api/work-request-uploads`; `attachment_add` declara `POST /api/homes/{id}/workrequests/{work_request_id}/attachments/evidence`; `attachment_delete` declara `DELETE /api/homes/{id}/workrequests/{work_request_id}/attachments/{attachment_id}`. `--check-map` falla si una tool registrada falta en el manifiesto, si el manifiesto declara una tool que el código no registra o si un archivo o patrón declarado no existe.
+Es un extracto: el manifiesto real declara las **75 tools** del catálogo (35 de lectura y 40 de escritura) y todas las rutas compartidas. SPEC-167 suma `auto_inspections_list`, `auto_inspections_update`, `auto_inspections_delete`, `services_update`, `services_delete`, `institutions_update`, `institutions_delete`, `auto_rentals_list`, `auto_rentals_create`, `auto_rentals_update`, `auto_rentals_delete` y `autos_finance_summary`. La ampliación de SPEC-165 suma `home_work_request_attachment_list`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add` y `home_work_request_attachment_delete`, y amplía el contrato de `home_work_request_create` con `client_request_id`. `attachment_upload_link` declara además `POST /api/homes/{id}/workrequests/{work_request_id}/upload-link` y el endpoint de carga `POST /api/work-request-uploads`; `attachment_add` declara `POST /api/homes/{id}/workrequests/{work_request_id}/attachments/evidence`; `attachment_delete` declara `DELETE /api/homes/{id}/workrequests/{work_request_id}/attachments/{attachment_id}`. `--check-map` falla si una tool registrada falta en el manifiesto, si el manifiesto declara una tool que el código no registra o si un archivo o patrón declarado no existe.
 
 ### Cómo se calcula el impacto
 
@@ -142,7 +142,7 @@ El entrypoint es `./scripts/check-mcp-impact.sh`, que ejecuta `go run ./scripts/
 ```
 
 ```text
-[mcp-impact] ✓ manifiesto válido: 72 tools registradas y todas sus rutas existen
+[mcp-impact] ✓ manifiesto válido: 75 tools registradas y todas sus rutas existen
 ```
 
 ### Consultar archivos antes de escribir código

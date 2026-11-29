@@ -135,7 +135,7 @@ func main() {
 	autoRentalService := services.NewAutoRentalService(autoRentalStorage, autoStorage, currencyStorage)
 	autoAttachmentService := services.NewAutoAttachmentService(autoAttachmentStorage, autoStorage, cfg.DataDir)
 	autoMaintenanceService := services.NewAutoMaintenanceService(autoMaintenanceStorage, autoStorage, institutionStorage, currencyStorage, autoAttachmentService)
-	autoInspectionService := services.NewAutoInspectionService(autoInspectionStorage, autoStorage, institutionStorage, autoAttachmentService)
+	autoInspectionService := services.NewAutoInspectionService(autoInspectionStorage, autoStorage, institutionStorage, currencyStorage, autoAttachmentService)
 	autoService.SetFilesCleaner(autoAttachmentService)
 	serviceCycleService := services.NewServiceCycleService(serviceStorage, serviceCycleStorage)
 	institutionCategoryService := services.NewInstitutionCategoryService(institutionCategoryStorage)

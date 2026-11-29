@@ -377,6 +377,9 @@ export interface AutoInspection {
   institution_name: string
   result: AutoInspectionResult
   notes: string
+  amount: number
+  currency_id?: number | null
+  currency_code?: string
   attachments: AutoAttachment[]
   created_at: string
   updated_at: string
