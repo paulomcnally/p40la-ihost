@@ -1,18 +1,20 @@
 ---
 title: "Carrusel de adjuntos y filtros por conversión en reportes de vivienda"
 id: "SPEC-174"
-status: "pending_release"
+status: "released"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 177
+release: "2026-11-29: app v0.5.31 (workflow 46317703591); merge f1737e22; bump 195f0e10; MCP y Tailscale sin cambios; issue #177 cerrado"
 ---
 
 # Carrusel de adjuntos y filtros por conversión en reportes de vivienda
 
 **ID**: SPEC-174  
-**Estado**: pending_release  
+**Estado**: released  
 **Autor**: Arquitecto de Specs (Paperclip)  
+**Release**: 2026-11-29 — app `v0.5.31` (workflow [46317703591](https://github.com/paulomcnally/p40la-ihost/actions/runs/46317703591)); merge `f1737e22`; bump `195f0e10`; MCP y Tailscale sin cambios; issue #177 cerrado  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
 
@@ -747,3 +749,4 @@ go test ./internal/api -run TestMCPBackendContract
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Investigación de código (`explore`, sesión `ses_dd6d6dc20ffe1lZDfn7PwYtNNC`) y de estándares web (`general`, sesión `ses_dd6d6dc1cffeaUCkHfKiRGvcim`) integrada; se agregó montaje por visibilidad (REQ-019) y la enmienda explícita a la decisión de SPEC-164 sobre thumbnails. Issue #177 creado; estado `pending_execution`; handoff al Developer. |
 | 2026-11-29 | Developer (Paperclip) | Implementación completa en `feature/SPEC-174`: backend (filtros `converted`/`include`, contadores, crop validado y preview con fallback) y frontend (carrusel accesible sin autoplay, montaje por visibilidad, tabs por conversión, estados vacíos e i18n). Tests Go y frontend agregados; guardrails y build verdes. Sin merge, push ni release. |
 | 2026-11-29 | DevOps (Paperclip) | QA (AGE-64) PASS y Security (AGE-65) APROBADO; criterios de aceptación marcados con la evidencia de QA; estado `pending_release`; listo para merge y release. |
+| 2026-11-29 | DevOps (Paperclip) | Merge `f1737e22` a `main`; app `v0.5.31` publicada (workflow [46317703591](https://github.com/paulomcnally/p40la-ihost/actions/runs/46317703591)), bump `195f0e10`; estado `released`; issue #177 cerrado; worktree y rama limpiados. |
