@@ -6,12 +6,12 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 
 | Métrica | Valor |
 |---------|-------|
-| **Total de specs** | 170 |
+| **Total de specs** | 171 |
 | **En draft** | 1 🟡 |
 | **Pending execution** | 0 🔵 |
 | **In progress** | 0 🟣 |
 | **Pending release** | 0 🟠 |
-| **Released** | 169 🟢 |
+| **Released** | 170 🟢 |
 | **Canceladas** | 0 ⚫ |
 | **Último ID usado** | SPEC-172 |
 
@@ -190,11 +190,12 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 | SPEC-168 | Corregir recorte de fotos de casas y autos (fondo negro) | released | 2026-11-29 | Arquitecto de Specs (opencode) |
 | SPEC-169 | Ignorar inspecciones mecánicas por año en autos | released | 2026-11-29 | opencode |
 | SPEC-170 | Editar un servicio conserva su webhook_uuid y su vínculo de automation | released | 2026-11-29 | opencode |
+| SPEC-171 | Mejorar legibilidad de la card de seguros en el detalle de vehículo | released | 2026-11-29 | Arquitecto de Specs (Paperclip) |
 | SPEC-172 | Release paralelo sin bloqueos por ramas ajenas y sesiones aisladas | released | 2026-11-29 | opencode |
 
 ---
 
-Última actualización del tracker: 2026-11-29 — SPEC-172 released: release paralelo sin bloqueos por ramas ajenas y sesiones aisladas; merge `cc0d6788`; sin cambios de imagen (`release.sh`: «Nada para liberar»); issue #175 cerrado. Release previo: SPEC-170 released: editar un servicio conserva `webhook_uuid` y `automation_account_id`; app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado; MCP sin cambios. Release previo: SPEC-168 y SPEC-169 con app `v0.5.27` (workflow `46238035264`) y MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados. Contenedores del iHost pendientes de actualización. SPEC-166 queda draft.
+Última actualización del tracker: 2026-11-29 — SPEC-171 released (mejorar legibilidad de la card de seguros del detalle de vehículo: card en una columna con encabezado, chips en una línea, monto destacado, filas etiqueta→valor, aviso de destino como bloque y menú de alta junto al encabezado de grupo; tokens de tema y 44 px táctiles; verificación 360/390 px en oscuro/claro y es/en; merge `eea80e5b`; sin bump, tag ni `release.sh` por instrucción del usuario; issue #174 cerrado). Release previo: SPEC-172 released: release paralelo sin bloqueos por ramas ajenas y sesiones aisladas; merge `cc0d6788`; sin cambios de imagen (`release.sh`: «Nada para liberar»); issue #175 cerrado. Release previo: SPEC-170 released: editar un servicio conserva `webhook_uuid` y `automation_account_id`; app `v0.5.28` (workflow `46239631246`); merge `285f3073`; bump `8ff79c21`; issue #173 cerrado; MCP sin cambios. Release previo: SPEC-168 y SPEC-169 con app `v0.5.27` (workflow `46238035264`) y MCP `mcp-v0.6.7` multi-arch (workflow `46238037232`), bump `f0a2d3a5`; issues #171 y #172 cerrados. Contenedores del iHost pendientes de actualización. SPEC-166 queda draft.
 
 ## 🔄 Flujo de Estados
 
@@ -271,3 +272,5 @@ docs/specs/
 2026-11-29 — SPEC-170 released (editar un servicio conserva `webhook_uuid` y su vínculo de automation; merge `285f3073`; app `v0.5.28`; workflow `46239631246`; bump `8ff79c21`; issue #173 cerrado).
 
 2026-11-29 — SPEC-172 released (release paralelo sin bloqueos por ramas ajenas: `release.sh` clasifica ramas como aviso, agrega `--strict-unmerged`, lock `flock` con `RELEASE_LOCK_WAIT` y verificación de ancestría con `origin/main`; Developer/QA usan puerto y PID aislados por spec; merge `cc0d6788`; sin cambios de imagen; issue #175 cerrado).
+
+2026-11-29 — SPEC-171 released (mejorar legibilidad de la card de seguros del detalle de vehículo: card de una columna, filas etiqueta→valor con `<dl>`, chips y badges con tokens, aviso de destino como `role="note"`, encabezado de grupo con el menú de alta y área táctil de 44 px; verificación visual 360/390 px en oscuro/claro y es/en; merge `eea80e5b`; sin bump, tag ni `release.sh` por instrucción del usuario; issue #174 cerrado).
