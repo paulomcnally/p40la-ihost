@@ -1079,7 +1079,7 @@ Es de **solo lectura**: no requiere la compuerta de escritura. A diferencia de `
 
 ### Privacidad y datos ocultos
 
-La tool **no aplica allowlist**: devuelve el registro del servicio tal como lo entrega la API. Si el servicio tiene webhook propio, la respuesta puede incluir `webhook_uuid`, que es un secreto (`SEC-NO-PII`). No lo reproduzcas en respuestas, logs ni capturas, y no lo uses para construir URLs.
+La tool omite `webhook_uuid` de la respuesta porque es un secreto (`SEC-NO-PII`); el resto del registro se devuelve tal como lo entrega la API. No reproduzcas UUIDs de webhook en respuestas, logs ni capturas, y no los uses para construir URLs.
 
 ### Errores
 

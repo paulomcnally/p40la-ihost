@@ -161,19 +161,24 @@ func insertService(ctx context.Context, db execer, svc *models.Service) (int64, 
 	return id, nil
 }
 
+// Update actualiza los campos editables de un servicio. No toca webhook_uuid:
+// es un identificador generado, único y administrado por SetWebhookUUID. Si se
+// incluyera en el UPDATE, un payload de edición sin ese campo lo dejaría vacío,
+// rompería el webhook del servicio y chocaría con idx_services_webhook_uuid
+// (el índice parcial sólo excluye NULL, no la cadena vacía).
 func (s *ServiceStorage) Update(ctx context.Context, svc *models.Service) (*models.Service, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE services
 		SET scope = ?, home_id = ?, auto_id = ?, name = ?, institution = ?, currency_id = ?, frequency = ?,
 		    suggested_amount = ?, active = ?, icon_key = ?, billing_type = ?, billing_day = ?, auto_generate = ?,
 		    institution_id = ?, institution_analyzer_id = ?, start_date = ?, end_date = ?, is_recurring = ?,
-		    webhook_uuid = ?, automation_account_id = ?,
+		    automation_account_id = ?,
 		    updated_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND deleted_at IS NULL
 	`, svc.Scope, svc.HomeID, svc.AutoID, svc.Name, svc.Institution, svc.CurrencyID, svc.Frequency,
 		svc.SuggestedAmount, svc.Active, svc.IconKey, svc.BillingType, svc.BillingDay, svc.AutoGenerate,
 		svc.InstitutionID, svc.InstitutionAnalyzerID, svc.StartDate, svc.EndDate, svc.IsRecurring,
-		svc.WebhookUUID, svc.AutomationAccountID, svc.ID)
+		svc.AutomationAccountID, svc.ID)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar servicio: %w", err)
 	}

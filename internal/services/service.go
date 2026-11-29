@@ -319,6 +319,15 @@ func (s *ServiceService) UpdateWithPolicy(ctx context.Context, svc *models.Servi
 		return nil, nil
 	}
 
+	// El payload de edición no administra estos campos: webhook_uuid se genera
+	// y rota con SetWebhookUUID/RegenerateWebhookUUID, y automation_account_id
+	// se vincula desde automation. Conservamos lo persistido para que una
+	// edición normal no borre el webhook ni desvincule la cuenta.
+	svc.WebhookUUID = existing.WebhookUUID
+	if svc.AutomationAccountID == nil {
+		svc.AutomationAccountID = existing.AutomationAccountID
+	}
+
 	normalizedScope, err := normalizeServiceScope(svc.Scope)
 	if err != nil {
 		return nil, err
