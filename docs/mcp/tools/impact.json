@@ -513,6 +513,154 @@
       ]
     },
     {
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/fuel.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/fuel.go",
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/results.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_fuel_log_handlers.go",
+        "internal/services/auto_fuel_log.go",
+        "internal/services/auto.go",
+        "internal/storage/auto_fuel_log.go",
+        "internal/storage/auto.go",
+        "internal/storage/institution.go",
+        "internal/models/auto_fuel_log.go",
+        "internal/models/auto.go",
+        "migrations/0070_auto_fuel_logs.up.sql",
+        "migrations/0070_auto_fuel_logs.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/fuel-logs"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/fuel_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/api/auto_fuel_log_handlers_test.go",
+        "internal/services/auto_fuel_log_test.go"
+      ],
+      "name": "auto_fuel_logs_list"
+    },
+    {
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/fuel.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/fuel.go",
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/results.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_fuel_log_handlers.go",
+        "internal/services/auto_fuel_log.go",
+        "internal/services/auto.go",
+        "internal/storage/auto_fuel_log.go",
+        "internal/storage/auto.go",
+        "internal/storage/institution.go",
+        "internal/models/auto_fuel_log.go",
+        "internal/models/auto.go",
+        "migrations/0070_auto_fuel_logs.up.sql",
+        "migrations/0070_auto_fuel_logs.down.sql"
+      ],
+      "endpoints": [
+        "POST /api/autos/{id}/fuel-logs"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/fuel_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/api/auto_fuel_log_handlers_test.go",
+        "internal/services/auto_fuel_log_test.go"
+      ],
+      "name": "auto_fuel_logs_create"
+    },
+    {
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/fuel.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/fuel.go",
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/results.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_fuel_log_handlers.go",
+        "internal/services/auto_fuel_log.go",
+        "internal/services/auto.go",
+        "internal/storage/auto_fuel_log.go",
+        "internal/storage/auto.go",
+        "internal/storage/institution.go",
+        "internal/models/auto_fuel_log.go",
+        "internal/models/auto.go",
+        "migrations/0070_auto_fuel_logs.up.sql",
+        "migrations/0070_auto_fuel_logs.down.sql"
+      ],
+      "endpoints": [
+        "PUT /api/autos/{id}/fuel-logs/{log_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/fuel_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/api/auto_fuel_log_handlers_test.go",
+        "internal/services/auto_fuel_log_test.go"
+      ],
+      "name": "auto_fuel_logs_update"
+    },
+    {
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/fuel.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/fuel.go",
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/results.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_fuel_log_handlers.go",
+        "internal/services/auto_fuel_log.go",
+        "internal/services/auto.go",
+        "internal/storage/auto_fuel_log.go",
+        "internal/storage/auto.go",
+        "internal/storage/institution.go",
+        "internal/models/auto_fuel_log.go",
+        "internal/models/auto.go",
+        "migrations/0070_auto_fuel_logs.up.sql",
+        "migrations/0070_auto_fuel_logs.down.sql"
+      ],
+      "endpoints": [
+        "DELETE /api/autos/{id}/fuel-logs/{log_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/fuel_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/api/auto_fuel_log_handlers_test.go",
+        "internal/services/auto_fuel_log_test.go"
+      ],
+      "name": "auto_fuel_logs_delete"
+    },
+    {
       "name": "bank_accounts_search",
       "docs": [
         "docs/mcp/tools/banking.md"

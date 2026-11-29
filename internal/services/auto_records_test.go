@@ -49,7 +49,7 @@ func newAutoRecordsFixture(t *testing.T) *autoRecordsFixture {
 	inspectionStorage := storage.NewAutoInspectionStorage(database)
 	attachmentStorage := storage.NewAutoAttachmentStorage(database)
 
-	auto, err := autoStorage.Create(ctx, 2020, "Corolla", "Toyota", "white", "vehicle", "", "", "", "")
+	auto, err := autoStorage.Create(ctx, 2020, "Corolla", "Toyota", "white", "vehicle", "", "", "", "", "")
 	if err != nil {
 		t.Fatalf("crear auto: %v", err)
 	}

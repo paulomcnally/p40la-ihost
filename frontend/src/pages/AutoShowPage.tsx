@@ -19,6 +19,8 @@ import InspectionStatusBadge from '../components/InspectionStatusBadge'
 import { useToast } from '../components/Toast'
 import AutoFinancesTab from '../components/auto/AutoFinancesTab'
 import AutoInsuranceCard from '../components/auto/AutoInsuranceCard'
+import AutoFuelLogCard from '../components/auto/AutoFuelLogCard'
+import FuelLogModal from '../components/auto/FuelLogModal'
 import EntityPhoto from '../components/EntityPhoto'
 import type {
   Auto,
@@ -28,11 +30,13 @@ import type {
   AutoMaintenanceList,
   AutoInspection,
   AutoInspectionList,
+  AutoFuelLog,
 } from '../types'
 import { resolveCurrency } from '../utils/currency'
 import { autoSubtitle } from '../utils/auto'
+import { sortInsurancePolicies } from '../utils/policyCountdown'
 
-type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres' | 'finanzas'
+type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres' | 'finanzas' | 'combustible'
 
 type ServiceCost = {
   yearTotal: number
@@ -48,7 +52,7 @@ export default function AutoShowPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   const tab: TabKey =
-    tabParam === 'seguros' || tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' ? tabParam : 'finanzas'
+    tabParam === 'seguros' || tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' || tabParam === 'combustible' ? tabParam : 'finanzas'
   const setTab = (key: TabKey) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
@@ -62,6 +66,8 @@ export default function AutoShowPage() {
   }
   const [auto, setAuto] = useState<Auto | null>(null)
   const [insurance, setInsurance] = useState<AutoService[]>([])
+  const [insuranceView, setInsuranceView] = useState<'active' | 'expired'>('active')
+  const [fuelLogs, setFuelLogs] = useState<AutoFuelLog[]>([])
   const [serviceCosts, setServiceCosts] = useState<Record<number, ServiceCost>>({})
   const [rentals, setRentals] = useState<AutoRental[]>([])
   const [showRentalModal, setShowRentalModal] = useState(false)
@@ -79,6 +85,9 @@ export default function AutoShowPage() {
   const [showIgnoreModal, setShowIgnoreModal] = useState(false)
 
   const [deleteInspectionTarget, setDeleteInspectionTarget] = useState<AutoInspection | null>(null)
+  const [showFuelModal, setShowFuelModal] = useState(false)
+  const [editFuelLog, setEditFuelLog] = useState<AutoFuelLog | null>(null)
+  const [deleteFuelLogTarget, setDeleteFuelLogTarget] = useState<AutoFuelLog | null>(null)
 
 
   const loadAuto = useCallback(async () => {
@@ -127,9 +136,14 @@ export default function AutoShowPage() {
     setRentals(data || [])
   }, [id])
 
+  const loadFuelLogs = useCallback(async () => {
+    const data = await api.autos.listFuelLogs(Number(id))
+    setFuelLogs(data || [])
+  }, [id])
+
   useEffect(() => {
     loadCurrencies()
-    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections(), loadRentals()])
+    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections(), loadRentals(), loadFuelLogs()])
       .finally(() => setLoading(false))
   }, [])
 
@@ -197,6 +211,21 @@ export default function AutoShowPage() {
     loadRentals()
   }, [deleteRentalTarget, id, loadRentals])
 
+  const handleFuelSaved = useCallback(() => {
+    setShowFuelModal(false)
+    setEditFuelLog(null)
+    loadFuelLogs()
+    showToast(t('autos.fuel.saved'), 'success')
+  }, [loadFuelLogs, showToast, t])
+
+  const handleRemoveFuelLog = useCallback(async () => {
+    if (!deleteFuelLogTarget) return
+    await api.autos.deleteFuelLog(Number(id), deleteFuelLogTarget.id)
+    setDeleteFuelLogTarget(null)
+    loadFuelLogs()
+    showToast(t('autos.fuel.deleted'), 'success')
+  }, [deleteFuelLogTarget, id, loadFuelLogs, showToast, t])
+
   const handleRemoveInspection = useCallback(async () => {
     if (!deleteInspectionTarget) return
     await api.autos.deleteInspection(Number(id), deleteInspectionTarget.id)
@@ -207,19 +236,37 @@ export default function AutoShowPage() {
   if (loading) return <LoadingSpinner />
   if (!auto) return <div className="text-center text-text-secondary p-8">Auto no encontrado</div>
 
-  const groupedByInstitution = insurance.reduce((acc, item) => {
+  const { current: currentInsurance, expired: expiredInsurance } = sortInsurancePolicies(insurance)
+  const groupedByInstitution = currentInsurance.reduce((acc, item) => {
     const key = item.institution_name.trim()
     if (!acc[key]) acc[key] = []
     acc[key].push(item)
     return acc
   }, {} as Record<string, AutoService[]>)
   const insuranceGroups = Object.entries(groupedByInstitution)
+  const effectiveInsuranceView = insuranceView === 'expired' && expiredInsurance.length > 0 ? 'expired' : 'active'
   const addInsuranceMenu = (
     <CardMenu
       inline
       size="lg"
       options={[
         { label: t('autos.insurance.add'), icon: 'plus', onClick: () => setShowAddModal(true) },
+      ]}
+    />
+  )
+  const fuelMenu = (
+    <CardMenu
+      inline
+      size="lg"
+      options={[
+        {
+          label: t('autos.fuel.add'),
+          icon: 'plus',
+          onClick: () => {
+            setEditFuelLog(null)
+            setShowFuelModal(true)
+          },
+        },
       ]}
     />
   )
@@ -246,8 +293,11 @@ export default function AutoShowPage() {
           <div className="min-w-0 p-4 sm:p-6 sm:pr-14">
             <h2 className="text-xl sm:text-2xl font-bold break-words">{auto.brand} {auto.model}</h2>
             <p className="text-text-secondary mt-1 break-words">{autoSubtitle(t, auto)}</p>
-            {(auto.motor || auto.chasis || auto.vin) && (
+            {(auto.motor || auto.chasis || auto.vin || auto.fuel_type) && (
               <div className="mt-3 space-y-1 text-sm text-text-secondary">
+                {auto.fuel_type && (
+                  <p className="break-words"><span className="font-medium">{t('autos.fuel_type')}:</span> {t(`autos.fuel_types.${auto.fuel_type}`)}</p>
+                )}
                 {auto.motor && (
                   <p className="break-words"><span className="font-medium">{t('autos.motor')}:</span> {auto.motor}</p>
                 )}
@@ -276,7 +326,9 @@ export default function AutoShowPage() {
             dot: inspections && inspections.schedule.status !== 'ok'
               ? (inspections.schedule.status === 'overdue' ? 'danger' : 'warning')
               : undefined },
-          { key: 'seguros', label: t('autos.tabs.insurance'), icon: 'insurance', count: insurance.length },
+          { key: 'seguros', label: t('autos.tabs.insurance'), icon: 'insurance', count: currentInsurance.length,
+            dot: expiredInsurance.length > 0 ? 'danger' : undefined },
+          { key: 'combustible', label: t('autos.tabs.fuel'), icon: 'fuel', count: fuelLogs.length },
         ]}
       />
 
@@ -294,40 +346,132 @@ export default function AutoShowPage() {
           </>
         ) : (
           <>
-            {insuranceGroups.length !== 1 && (
-              <div className="flex justify-end mb-2">{addInsuranceMenu}</div>
+            {expiredInsurance.length > 0 && (
+              <Tabs<'active' | 'expired'>
+                id="insurance-tabs"
+                className="mb-4"
+                value={effectiveInsuranceView}
+                onChange={setInsuranceView}
+                items={[
+                  { key: 'active', label: t('autos.insurance.tabs.active'), icon: 'check', count: currentInsurance.length },
+                  { key: 'expired', label: t('autos.insurance.tabs.expired'), icon: 'clock', count: expiredInsurance.length, dot: 'danger' },
+                ]}
+              />
             )}
-            <div className={insuranceGroups.length === 1 ? 'space-y-2' : 'space-y-4'}>
-              {insuranceGroups.map(([instName, items]) => (
-                <div key={instName || '__none__'}>
-                  <div className={`mb-2 flex min-w-0 items-center gap-3 ${insuranceGroups.length === 1 ? 'justify-between' : ''}`}>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Icon name="building" className="h-4 w-4 flex-shrink-0 text-text-secondary" />
-                      <span className="truncate text-sm font-semibold text-text-secondary">
-                        {instName || t('autos.insurance_no_institution')}
-                      </span>
-                      <span className="flex-shrink-0 rounded-full bg-bg px-2 py-0.5 text-sm text-text-secondary ring-1 ring-border">
-                        {items.length}
-                      </span>
-                    </div>
-                    {insuranceGroups.length === 1 && addInsuranceMenu}
+
+            {effectiveInsuranceView === 'active' ? (
+              currentInsurance.length === 0 ? (
+                <div className="text-center py-8">
+                  <div className="w-12 h-12 mx-auto mb-3 text-warning opacity-80">
+                    <Icon name="warning" className="w-full h-full" />
                   </div>
-                  <div className="space-y-2">
-                    {items.map((item) => (
-                      <AutoInsuranceCard
-                        key={item.id}
-                        autoId={auto.id}
-                        item={item}
-                        cost={serviceCosts[item.service_id]}
-                        money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
-                        onEdit={setEditInsurance}
-                        onDelete={(target) => setDeleteTarget({ serviceId: target.service_id, serviceName: target.service_name })}
-                      />
+                  <p className="text-text font-medium">{t('autos.insurance.no_active_title')}</p>
+                  <p className="text-sm text-text-secondary mt-1">{t('autos.insurance.no_active_hint')}</p>
+                  <button
+                    type="button"
+                    onClick={() => setInsuranceView('expired')}
+                    className="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-primary/10 text-primary rounded-ios-sm hover:bg-primary/20 transition-colors min-h-[44px] text-sm font-medium"
+                  >
+                    <Icon name="clock" className="w-4 h-4" />
+                    {t('autos.insurance.view_expired').replace('{count}', String(expiredInsurance.length))}
+                  </button>
+                  <div className="flex justify-center mt-4">{addInsuranceMenu}</div>
+                </div>
+              ) : (
+                <>
+                  {insuranceGroups.length !== 1 && (
+                    <div className="flex justify-end mb-2">{addInsuranceMenu}</div>
+                  )}
+                  <div className={insuranceGroups.length === 1 ? 'space-y-2' : 'space-y-4'}>
+                    {insuranceGroups.map(([instName, items]) => (
+                      <div key={instName || '__none__'}>
+                        <div className={`mb-2 flex min-w-0 items-center gap-3 ${insuranceGroups.length === 1 ? 'justify-between' : ''}`}>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Icon name="building" className="h-4 w-4 flex-shrink-0 text-text-secondary" />
+                            <span className="truncate text-sm font-semibold text-text-secondary">
+                              {instName || t('autos.insurance_no_institution')}
+                            </span>
+                            <span className="flex-shrink-0 rounded-full bg-bg px-2 py-0.5 text-sm text-text-secondary ring-1 ring-border">
+                              {items.length}
+                            </span>
+                          </div>
+                          {insuranceGroups.length === 1 && addInsuranceMenu}
+                        </div>
+                        <div className="space-y-2">
+                          {items.map((item) => (
+                            <AutoInsuranceCard
+                              key={item.id}
+                              autoId={auto.id}
+                              item={item}
+                              cost={serviceCosts[item.service_id]}
+                              money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
+                              onEdit={setEditInsurance}
+                              onDelete={(target) => setDeleteTarget({ serviceId: target.service_id, serviceName: target.service_name })}
+                            />
+                          ))}
+                        </div>
+                      </div>
                     ))}
                   </div>
-                </div>
-              ))}
+                </>
+              )
+            ) : (
+              <div className="space-y-2">
+                {expiredInsurance.map((item) => (
+                  <AutoInsuranceCard
+                    key={item.id}
+                    autoId={auto.id}
+                    item={item}
+                    cost={serviceCosts[item.service_id]}
+                    money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
+                    onEdit={setEditInsurance}
+                    onDelete={(target) => setDeleteTarget({ serviceId: target.service_id, serviceName: target.service_name })}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      )}
+
+      {tab === 'combustible' && (
+      <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
+        {auto.fuel_type === 'electric' ? (
+          <div className="text-center py-8">
+            <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
+              <Icon name="bolt" className="w-full h-full" />
             </div>
+            <p className="text-text font-medium">{t('autos.fuel.electric_title')}</p>
+            <p className="text-sm text-text-secondary mt-1">{t('autos.fuel.electric_hint')}</p>
+          </div>
+        ) : (
+          <>
+            <div className="flex justify-end mb-4">{fuelMenu}</div>
+            {fuelLogs.length === 0 ? (
+              <div className="text-center py-8">
+                <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
+                  <Icon name="fuel" className="w-full h-full" />
+                </div>
+                <p className="text-text-secondary">{t('autos.fuel.empty')}</p>
+                <p className="text-sm text-text-secondary mt-1">{t('autos.fuel.empty_hint')}</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {fuelLogs.map((item) => (
+                  <AutoFuelLogCard
+                    key={item.id}
+                    item={item}
+                    money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
+                    onEdit={() => {
+                      setEditFuelLog(item)
+                      setShowFuelModal(true)
+                    }}
+                    onDelete={() => setDeleteFuelLogTarget(item)}
+                  />
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -738,6 +882,28 @@ export default function AutoShowPage() {
         />
       )}
 
+
+      {showFuelModal && (
+        <FuelLogModal
+          auto={auto}
+          log={editFuelLog}
+          onSaved={handleFuelSaved}
+          onCancel={() => {
+            setShowFuelModal(false)
+            setEditFuelLog(null)
+          }}
+        />
+      )}
+      {deleteFuelLogTarget && (
+        <DeleteModal
+          title={t('autos.fuel.delete_title')}
+          subtitle={t('autos.fuel.delete_subtitle')
+            .replace('{date}', deleteFuelLogTarget.filled_on)
+            .replace('{station}', deleteFuelLogTarget.institution_name)}
+          onConfirm={handleRemoveFuelLog}
+          onCancel={() => setDeleteFuelLogTarget(null)}
+        />
+      )}
 
       {tab === 'finanzas' && <AutoFinancesTab autoId={auto.id} />}
     </div>

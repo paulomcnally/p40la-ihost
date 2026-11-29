@@ -49,7 +49,9 @@ func TestMCPBackendContract(t *testing.T) {
 		VALUES ('Aseguradora Demo', (SELECT id FROM institution_categories WHERE key = 'insurance'), 'auto')`)
 	mustExec(`INSERT INTO institutions (name, category_id, scope)
 		VALUES ('Centro Demo', (SELECT id FROM institution_categories WHERE key = 'mechanical_inspection'), 'auto')`)
-	mustExec("INSERT INTO autos (year, model, brand, color, placa) VALUES (2024, 'Hilux Demo', 'Toyota Demo', 'white', 'DEMO-001')")
+	mustExec(`INSERT INTO institutions (name, category_id, scope)
+		VALUES ('Gasolinera Demo', (SELECT id FROM institution_categories WHERE key = 'gas_station'), 'auto')`)
+	mustExec("INSERT INTO autos (year, model, brand, color, placa, fuel_type) VALUES (2024, 'Hilux Demo', 'Toyota Demo', 'white', 'DEMO-001', 'diesel')")
 	mustExec(`INSERT INTO services (scope, auto_id, name, institution, institution_id, currency_id, frequency, suggested_amount, active, icon_key, billing_type, is_recurring)
 		VALUES ('auto', 1, 'Seguro Demo', 'Aseguradora Demo', (SELECT id FROM institutions WHERE name = 'Aseguradora Demo'), 1, 'yearly', 300, 1, 'insurance', 'fixed', 1)`)
 
@@ -126,14 +128,23 @@ func TestMCPBackendContract(t *testing.T) {
 		services.NewAutoAttachmentService(storage.NewAutoAttachmentStorage(database), storage.NewAutoStorage(database), t.TempDir()),
 	)
 	autoInspectionHandlers := NewAutoInspectionHandlers(autoInspectionService)
+	autoFuelLogService := services.NewAutoFuelLogService(
+		storage.NewAutoFuelLogStorage(database),
+		storage.NewAutoStorage(database),
+		storage.NewInstitutionStorage(database),
+		currencyStorage,
+	)
+	autoFuelLogHandlers := NewAutoFuelLogHandlers(autoFuelLogService)
 
 	handler := &Handler{
+		auto:           NewAutoHandlers(services.NewAutoService(storage.NewAutoStorage(database))),
 		service:        serviceHandlers,
 		bill:           billHandlers,
 		home:           homeHandlers,
 		institution:    institutionHandlers,
 		autoService:    autoServiceHandlers,
 		autoInspection: autoInspectionHandlers,
+		autoFuelLog:    autoFuelLogHandlers,
 		autoRental:     autoRentalHandlers,
 		budget:         budgetHandlers,
 		webhooks:       &WebhookHandlers{},
@@ -546,6 +557,40 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 
 	// Alquileres diarios y resumen financiero por auto (SPEC-167 ampliación).
+	auto, err := client.GetAuto(requestCtx, 1)
+	if err != nil {
+		t.Fatalf("GetAuto: %v", err)
+	}
+	if auto.FuelType != "diesel" {
+		t.Fatalf("fuel_type del auto: %q", auto.FuelType)
+	}
+
+	var gasStationID int64
+	if err := database.QueryRowContext(ctx, "SELECT id FROM institutions WHERE name = 'Gasolinera Demo'").Scan(&gasStationID); err != nil {
+		t.Fatalf("gas station id: %v", err)
+	}
+	fuelLog, err := client.CreateFuelLog(requestCtx, 1, mcpapi.AutoFuelLogRequest{
+		FilledOn: "2026-11-15", Quantity: 40, Unit: "liters", Amount: 45.5,
+		CurrencyID: 1, InstitutionID: gasStationID,
+	})
+	if err != nil {
+		t.Fatalf("CreateFuelLog: %v", err)
+	}
+	if fuelLog.FuelType != "diesel" || fuelLog.InstitutionName != "Gasolinera Demo" {
+		t.Fatalf("carga inesperada: %+v", fuelLog)
+	}
+	fuelLogs, err := client.ListFuelLogs(requestCtx, 1)
+	if err != nil || len(fuelLogs) != 1 || fuelLogs[0].ID != fuelLog.ID {
+		t.Fatalf("ListFuelLogs: %v %+v", err, fuelLogs)
+	}
+	updatedFuelLog, err := client.UpdateFuelLog(requestCtx, 1, fuelLog.ID, mcpapi.AutoFuelLogRequest{Amount: 50})
+	if err != nil || updatedFuelLog.Amount != 50 {
+		t.Fatalf("UpdateFuelLog: %v %+v", err, updatedFuelLog)
+	}
+	if err := client.DeleteFuelLog(requestCtx, 1, fuelLog.ID); err != nil {
+		t.Fatalf("DeleteFuelLog: %v", err)
+	}
+
 	rental, err := client.CreateAutoRental(requestCtx, 1, mcpapi.AutoRentalRequest{
 		StartDate:   "2026-01-30",
 		EndDate:     "2026-02-02",

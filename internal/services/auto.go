@@ -55,6 +55,18 @@ func normalizeAutoColor(color string) (string, error) {
 	return color, nil
 }
 
+// normalizeAutoFuelType valida el tipo de combustible del auto (SPEC-175).
+// El vacío se conserva para autos legados creados antes de la migración 0070.
+func normalizeAutoFuelType(fuelType string) (string, error) {
+	fuelType = strings.ToLower(strings.TrimSpace(fuelType))
+	switch fuelType {
+	case "", models.AutoFuelTypeGasoline, models.AutoFuelTypeDiesel, models.AutoFuelTypeElectric:
+		return fuelType, nil
+	default:
+		return "", fmt.Errorf("el tipo de combustible debe ser gasoline, diesel o electric")
+	}
+}
+
 // AutoFilesCleaner elimina los archivos asociados a un auto.
 type AutoFilesCleaner interface {
 	DeleteAutoFiles(autoID int64) error
@@ -151,7 +163,7 @@ func (s *AutoService) GetByID(ctx context.Context, id int64) (*models.Auto, erro
 }
 
 // Create crea un nuevo auto. motor, chasis, VIN y placa son opcionales.
-func (s *AutoService) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa string) (*models.Auto, error) {
+func (s *AutoService) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType string) (*models.Auto, error) {
 	model = strings.TrimSpace(model)
 	brand = strings.TrimSpace(brand)
 	icon = strings.TrimSpace(icon)
@@ -159,6 +171,10 @@ func (s *AutoService) Create(ctx context.Context, year int64, model, brand, colo
 	chasis = strings.TrimSpace(chasis)
 	vin = strings.TrimSpace(vin)
 	placa = strings.TrimSpace(placa)
+	fuelType, err := normalizeAutoFuelType(fuelType)
+	if err != nil {
+		return nil, err
+	}
 
 	if model == "" {
 		return nil, fmt.Errorf("el modelo es requerido")
@@ -177,12 +193,12 @@ func (s *AutoService) Create(ctx context.Context, year int64, model, brand, colo
 		icon = "vehicle"
 	}
 
-	return s.storage.Create(ctx, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa)
+	return s.storage.Create(ctx, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa, fuelType)
 }
 
 // Update actualiza un auto existente. motor, chasis, VIN y placa son opcionales
 // y pueden limpiarse enviando cadena vacía.
-func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa string) (*models.Auto, error) {
+func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType string) (*models.Auto, error) {
 	model = strings.TrimSpace(model)
 	brand = strings.TrimSpace(brand)
 	icon = strings.TrimSpace(icon)
@@ -190,6 +206,10 @@ func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, b
 	chasis = strings.TrimSpace(chasis)
 	vin = strings.TrimSpace(vin)
 	placa = strings.TrimSpace(placa)
+	fuelType, err := normalizeAutoFuelType(fuelType)
+	if err != nil {
+		return nil, err
+	}
 
 	if model == "" {
 		return nil, fmt.Errorf("el modelo es requerido")
@@ -208,7 +228,7 @@ func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, b
 		icon = "vehicle"
 	}
 
-	return s.storage.Update(ctx, id, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa)
+	return s.storage.Update(ctx, id, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa, fuelType)
 }
 
 // Delete elimina un auto y sus archivos adjuntos (SPEC-124).

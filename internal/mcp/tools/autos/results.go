@@ -18,16 +18,17 @@ var (
 
 // AutoOutput es un auto resumido para las respuestas del MCP.
 type AutoOutput struct {
-	ID     int64  `json:"id"`
-	Year   int64  `json:"year"`
-	Brand  string `json:"brand"`
-	Model  string `json:"model"`
-	Color  string `json:"color"`
-	Icon   string `json:"icon"`
-	Motor  string `json:"motor,omitempty"`
-	Chasis string `json:"chasis,omitempty"`
-	VIN    string `json:"vin,omitempty"`
-	Placa  string `json:"placa,omitempty"`
+	ID       int64  `json:"id"`
+	Year     int64  `json:"year"`
+	Brand    string `json:"brand"`
+	Model    string `json:"model"`
+	Color    string `json:"color"`
+	Icon     string `json:"icon"`
+	Motor    string `json:"motor,omitempty"`
+	Chasis   string `json:"chasis,omitempty"`
+	VIN      string `json:"vin,omitempty"`
+	Placa    string `json:"placa,omitempty"`
+	FuelType string `json:"fuel_type,omitempty"`
 }
 
 // WriteOutput es la respuesta común de las tools de escritura.
@@ -43,6 +44,7 @@ type WriteOutput struct {
 	Inspection  *api.Inspection         `json:"inspection,omitempty"`
 	Schedule    *api.InspectionSchedule `json:"schedule,omitempty"`
 	Insurance   *api.Insurance          `json:"insurance,omitempty"`
+	FuelLog     *api.AutoFuelLog        `json:"fuel_log,omitempty"`
 }
 
 func autoOutput(auto *api.Auto) *AutoOutput {
@@ -50,16 +52,17 @@ func autoOutput(auto *api.Auto) *AutoOutput {
 		return nil
 	}
 	return &AutoOutput{
-		ID:     auto.ID,
-		Year:   auto.Year,
-		Brand:  auto.Brand,
-		Model:  auto.Model,
-		Color:  auto.Color,
-		Icon:   auto.Icon,
-		Motor:  auto.Motor,
-		Chasis: auto.Chasis,
-		VIN:    auto.VIN,
-		Placa:  auto.Placa,
+		ID:       auto.ID,
+		Year:     auto.Year,
+		Brand:    auto.Brand,
+		Model:    auto.Model,
+		Color:    auto.Color,
+		Icon:     auto.Icon,
+		Motor:    auto.Motor,
+		Chasis:   auto.Chasis,
+		VIN:      auto.VIN,
+		Placa:    auto.Placa,
+		FuelType: auto.FuelType,
 	}
 }
 

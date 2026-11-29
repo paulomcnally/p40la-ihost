@@ -81,7 +81,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_create",
-		Description: "Crea un auto con año, marca, modelo, color, ícono y datos opcionales de motor, chasis, VIN y placa. " +
+		Description: "Crea un auto con año, marca, modelo, color, ícono, tipo de combustible opcional (gasoline, diesel o electric) " +
+			"y datos opcionales de motor, chasis, VIN y placa. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
 			"Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
@@ -89,7 +90,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_update",
-		Description: "Actualiza los datos de un auto existente. PUT reemplaza el registro, por eso se envían todos los campos; " +
+		Description: "Actualiza los datos de un auto existente, incluido fuel_type (gasoline, diesel o electric). PUT reemplaza el registro, por eso se envían todos los campos; " +
 			"motor, chasis, VIN, placa e ícono pueden ir vacíos. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
@@ -147,6 +148,36 @@ func (t *Toolset) Register(server *mcp.Server) {
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
 	}, t.insuranceRegister)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_fuel_logs_list",
+		Description: "Lista las cargas de combustible de un auto con fecha, litros o galones, monto, moneda, " +
+			"gasolinera (institution_id e institution_name) y tipo de combustible. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.fuelLogsList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_fuel_logs_create",
+		Description: "Registra una carga de combustible. Requiere auto_id, filled_on, quantity, unit (liters|gallons), " +
+			"amount, currency_id e institution_id de una gasolinera (categoría gas_station). fuel_type es opcional " +
+			"y por defecto toma el del auto. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
+	}, t.fuelLogsCreate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_fuel_logs_update",
+		Description: "Edita una carga de combustible existente con merge parcial. Requiere auto_id y log_id; " +
+			"los campos omitidos conservan su valor. institution_id debe ser una gasolinera si se cambia. " +
+			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.fuelLogsUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_fuel_logs_delete",
+		Description: "Elimina una carga de combustible. Requiere auto_id y log_id. dry_run viene activado por defecto; " +
+			"con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.fuelLogsDelete)
 }
 
 // writeMode resuelve dry_run (default true) y aplica la compuerta de escritura.

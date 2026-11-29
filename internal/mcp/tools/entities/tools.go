@@ -53,7 +53,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "institutions_create",
 		Description: "Crea una institución/proveedor. Requiere name; category_id o category son opcionales. " +
-			"category acepta la clave o el nombre de la categoría. " +
+			"category acepta la clave o el nombre de la categoría. Para gasolineras usá category=gas_station " +
+			"y scope=auto (si se omite, se asume auto); home/both se rechazan. " +
 			"Si ya existe una institución con el mismo nombre devuelve already_exists.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
 	}, t.institutionsCreate)
@@ -61,7 +62,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "institutions_update",
 		Description: "Edita una institución existente. Requiere institution_id; name, category/category_id y scope son opcionales " +
-			"y lo omitido conserva su valor actual. scope: home, auto o both. Devuelve la institución actualizada.",
+			"y lo omitido conserva su valor actual. scope: home, auto o both; una institución gas_station exige auto. " +
+			"Devuelve la institución actualizada.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
 	}, t.institutionsUpdate)
 

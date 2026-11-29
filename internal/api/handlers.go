@@ -28,6 +28,7 @@ type Handler struct {
 	autoInspection      *AutoInspectionHandlers
 	autoAttachment      *AutoAttachmentHandlers
 	autoRental          *AutoRentalHandlers
+	autoFuelLog         *AutoFuelLogHandlers
 	photo               *PhotoHandlers
 	serviceCycle        *ServiceCycleHandlers
 	institutionCategory *InstitutionCategoryHandlers
@@ -138,6 +139,11 @@ type setupStatusResponse struct {
 // de construir el Handler (SPEC-167 ampliación).
 func (h *Handler) SetAutoRentalHandlers(handlers *AutoRentalHandlers) {
 	h.autoRental = handlers
+}
+
+// SetAutoFuelLogHandlers inyecta los handlers de cargas de combustible (SPEC-175).
+func (h *Handler) SetAutoFuelLogHandlers(handlers *AutoFuelLogHandlers) {
+	h.autoFuelLog = handlers
 }
 
 // SetPhotoHandlers inyecta los handlers de fotos de autos y casas.

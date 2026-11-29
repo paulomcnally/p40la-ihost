@@ -205,6 +205,15 @@ func respondAutoRecordError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, services.ErrAutoNotFound):
 		respondError(w, http.StatusNotFound, "not_found", err.Error())
+	case errors.Is(err, services.ErrFuelLogNotFound):
+		respondError(w, http.StatusNotFound, "not_found", err.Error())
+	case errors.Is(err, services.ErrFuelLogInstitution), errors.Is(err, services.ErrFuelLogElectricVehicle),
+		errors.Is(err, services.ErrFuelLogFuelTypeRequired), errors.Is(err, services.ErrFuelLogStationRequired),
+		errors.Is(err, services.ErrFuelLogCurrencyRequired), errors.Is(err, services.ErrFuelLogCurrencyNotFound),
+		errors.Is(err, services.ErrFuelLogInvalidDate), errors.Is(err, services.ErrFuelLogInvalidFuelType),
+		errors.Is(err, services.ErrFuelLogInvalidUnit), errors.Is(err, services.ErrFuelLogInvalidQuantity),
+		errors.Is(err, services.ErrFuelLogInvalidAmount):
+		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
 	case errors.Is(err, services.ErrMaintenanceNotFound):
 		respondError(w, http.StatusNotFound, "not_found", err.Error())
 	case errors.Is(err, services.ErrInspectionNotFound):

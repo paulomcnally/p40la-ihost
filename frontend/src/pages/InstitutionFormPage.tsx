@@ -106,6 +106,18 @@ export default function InstitutionFormPage() {
 
   usePageTitle(isEdit ? (formData.name || null) : t('institutions.create'))
 
+  const isGasStation = categories.find((category) => category.id === formData.category_id)?.key === 'gas_station'
+
+  const handleCategoryChange = (value: string | number) => {
+    const categoryID = value === '' ? null : Number(value)
+    const category = categories.find((item) => item.id === categoryID)
+    setFormData((prev) => ({
+      ...prev,
+      category_id: categoryID,
+      ...(category?.key === 'gas_station' ? { visible_home: false, visible_auto: true } : {}),
+    }))
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formData.name.trim()) {
@@ -220,7 +232,7 @@ export default function InstitutionFormPage() {
                   ...categories.map(cat => ({ value: cat.id, label: cat.name })),
                 ]}
                 value={formData.category_id || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, category_id: value ? Number(value) : null }))}
+                onChange={handleCategoryChange}
                 placeholder={t('institutions.select_category')}
                 searchable
                 searchPlaceholder={t('app.search')}
@@ -251,16 +263,20 @@ export default function InstitutionFormPage() {
                     key={option.key}
                     type="button"
                     aria-pressed={option.selected}
+                    disabled={option.key === 'home' && isGasStation}
                     onClick={() => {
+                      if (option.key === 'home' && isGasStation) return
                       setScopeError(false)
                       setFormData(prev => option.key === 'home'
                         ? { ...prev, visible_home: !prev.visible_home }
                         : { ...prev, visible_auto: !prev.visible_auto })
                     }}
                     className={`text-left rounded-ios-sm border p-3 transition-colors min-h-[72px] ${
-                      option.selected
-                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                        : 'border-border bg-card hover:border-primary/50'
+                      option.key === 'home' && isGasStation
+                        ? 'border-border bg-bg opacity-50 cursor-not-allowed'
+                        : option.selected
+                          ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                          : 'border-border bg-card hover:border-primary/50'
                     }`}
                   >
                     <span className="flex items-start gap-2">

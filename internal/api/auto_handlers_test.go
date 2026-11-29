@@ -81,7 +81,7 @@ func TestUpdateAutoHandlerLimpiaOpcionales(t *testing.T) {
 	h, auth, cookie := newAutoTestHandlers(t)
 	ctx := context.Background()
 
-	auto, err := h.service.Create(ctx, 2020, "Hilux", "Toyota", "black", "truck", "2ZR1", "CH1", "VIN1", "ABC123")
+	auto, err := h.service.Create(ctx, 2020, "Hilux", "Toyota", "black", "truck", "2ZR1", "CH1", "VIN1", "ABC123", "")
 	if err != nil {
 		t.Fatalf("crear auto: %v", err)
 	}

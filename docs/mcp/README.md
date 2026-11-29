@@ -17,7 +17,7 @@ El binario tiene dos transportes con el mismo catálogo de tools:
 
 El modo remoto está pensado para conectores que Anthropic ejecuta desde su infraestructura: exige HTTPS público, OAuth 2.1 y una contraseña de administración. El modo local no necesita nada de eso. Ver [http.md](http.md), [oauth.md](oauth.md) y [funnel.md](funnel.md).
 
-El catálogo tiene **76 tools**: 35 de lectura y 41 de escritura. Cubre facturas de servicios, autos, entidades base, banca y, desde SPEC-154, pensión, alquileres, deudas, estados de cuenta, reparaciones del hogar, automatizaciones, alertas y configuración; SPEC-155 suma el registro de mano de obra e insumos de esas reparaciones, SPEC-156 la edición de hogares, SPEC-157 el alta de la reparación vacía y el movimiento de líneas entre reparaciones, SPEC-159 el detalle de una reparación, la edición de la cabecera y de cada línea y el borrado de líneas, SPEC-163 el toolset de presupuesto, SPEC-165 el toolset de reportes de vivienda, ampliado con evidencia (fotos y videos) por MCP, SPEC-167 el CRUD de servicios e instituciones, los alquileres diarios, las finanzas por auto y el costo de las inspecciones mecánicas con sus tools `auto_inspections_list`, `auto_inspections_update` y `auto_inspections_delete`, y SPEC-169 la omisión de años de inspección con `auto_inspections_ignore`. Las **20 tools originales** son:
+El catálogo tiene **80 tools**: 36 de lectura y 44 de escritura. Cubre facturas de servicios, autos, entidades base, banca y, desde SPEC-154, pensión, alquileres, deudas, estados de cuenta, reparaciones del hogar, automatizaciones, alertas y configuración; SPEC-155 suma el registro de mano de obra e insumos de esas reparaciones, SPEC-156 la edición de hogares, SPEC-157 el alta de la reparación vacía y el movimiento de líneas entre reparaciones, SPEC-159 el detalle de una reparación, la edición de la cabecera y de cada línea y el borrado de líneas, SPEC-163 el toolset de presupuesto, SPEC-165 el toolset de reportes de vivienda, ampliado con evidencia (fotos y videos) por MCP, SPEC-167 el CRUD de servicios e instituciones, los alquileres diarios, las finanzas por auto y el costo de las inspecciones mecánicas con sus tools `auto_inspections_list`, `auto_inspections_update` y `auto_inspections_delete`, SPEC-169 la omisión de años de inspección con `auto_inspections_ignore`, y SPEC-175 el tipo de combustible y las cargas de combustible con `auto_fuel_logs_list`, `auto_fuel_logs_create`, `auto_fuel_logs_update` y `auto_fuel_logs_delete`. Las **20 tools originales** son:
 
 | Tool | Tipo | Qué hace |
 |---|---|---|
@@ -155,6 +155,19 @@ SPEC-165 agrega el toolset `home_work_request_*` sobre el módulo `home.workrequ
 | `home_work_request_attachment_delete` | escritura | Borra un adjunto y su archivo; `dry_run=true` por defecto; doble borrado devuelve `unchanged` |
 
 La evidencia se consulta como metadatos y también se puede cargar por MCP. La vía principal es `attachment_upload_link` + `curl` contra `POST /api/work-request-uploads`, autenticado con el token en el header `Authorization`; la vía inline (`attachment_add`) es para archivos pequeños inyectados por el cliente. La web conserva su flujo de carga y descarga. El video se almacena pero el agente no lo analiza ni lo describe. El detalle de cada tool está en [tools/home-work-requests.md](tools/home-work-requests.md).
+
+### Combustible de autos (SPEC-175, 4 tools)
+
+SPEC-175 agrega el `fuel_type` (`gasoline`, `diesel`, `electric` o vacío) a `autos_list`/`create`/`update` y el CRUD de cargas de combustible sobre la tabla `auto_fuel_logs`. Las cargas usan `institution_id` de una institución con categoría `gas_station` (gasolinera, ámbito `auto`) y devuelven `institution_id` e `institution_name`; un auto `electric` no registra combustible:
+
+| Tool | Tipo | Qué hace |
+|---|---|---|
+| `auto_fuel_logs_list` | lectura | Lista las cargas de un auto con fecha, cantidad, unidad, monto, moneda y gasolinera |
+| `auto_fuel_logs_create` | escritura | Registra una carga; `dry_run=true` por defecto |
+| `auto_fuel_logs_update` | escritura | Edita una carga con merge parcial; `dry_run=true` por defecto |
+| `auto_fuel_logs_delete` | escritura | Elimina una carga; `dry_run=true` por defecto y repetir devuelve `not_found` |
+
+Las tres de escritura respetan la compuerta y `dry_run`. `institutions_create`/`institutions_update` no cambian de schema, pero validan que `category=gas_station` use `scope=auto`; `institutions_delete` devuelve `institution_in_use` si la gasolinera tiene cargas. El detalle está en [tools/autos.md](tools/autos.md) y [tools/entities.md](tools/entities.md).
 
 ## Requisitos
 

@@ -306,6 +306,9 @@ export interface Settings {
   language: string
 }
 
+export type AutoFuelType = 'gasoline' | 'diesel' | 'electric'
+export type AutoFuelUnit = 'liters' | 'gallons'
+
 export interface Auto {
   id: number
   year: number
@@ -317,9 +320,35 @@ export interface Auto {
   chasis: string
   vin: string
   placa: string
+  fuel_type?: AutoFuelType | ''
   photo_updated_at?: string | null
   created_at: string
   updated_at: string
+}
+
+export interface AutoFuelLog {
+  id: number
+  auto_id: number
+  filled_on: string
+  fuel_type: 'gasoline' | 'diesel'
+  quantity: number
+  unit: AutoFuelUnit
+  amount: number
+  currency_id: number
+  institution_id: number
+  institution_name: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AutoFuelLogInput {
+  filled_on: string
+  fuel_type?: 'gasoline' | 'diesel'
+  quantity: number
+  unit: AutoFuelUnit
+  amount: number
+  currency_id: number
+  institution_id: number
 }
 
 export interface AutoAttachment {

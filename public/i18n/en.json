@@ -1092,7 +1092,8 @@
       "maintenances": "Maintenance",
       "inspections": "Inspections",
       "rentals": "Rentals",
-      "finances": "Finances"
+      "finances": "Finances",
+      "fuel": "Fuel"
     },
     "form_tabs": {
       "information": "Information",
@@ -1293,7 +1294,59 @@
       "delete_error": "Error deleting the file"
     },
     "insurance": {
-      "add": "Add insurance"
+      "add": "Add insurance",
+      "tabs": {
+        "active": "Active",
+        "expired": "Expired"
+      },
+      "no_active_title": "No active policies",
+      "no_active_hint": "This vehicle has only expired policies. You can review them in Expired.",
+      "view_expired": "View expired ({count})",
+      "call_insurer": "Call {name}",
+      "expires_on": "Expires on {date}"
+    },
+    "fuel_type": "Fuel type",
+    "fuel_type_placeholder": "Select the fuel type",
+    "fuel_type_required": "Select the fuel type",
+    "fuel_types": {
+      "gasoline": "Gasoline",
+      "diesel": "Diesel",
+      "electric": "Electric"
+    },
+    "fuel": {
+      "add": "Add fill-up",
+      "edit": "Edit fill-up",
+      "empty": "No fuel fill-ups",
+      "empty_hint": "Add the first fill-up to track fuel consumption.",
+      "electric_title": "Electric vehicle",
+      "electric_hint": "This vehicle does not record fuel fill-ups.",
+      "date": "Date",
+      "date_required": "Select the date",
+      "fuel_type": "Fuel type",
+      "fuel_type_placeholder": "Select the fuel",
+      "fuel_type_required": "Select the fuel type",
+      "fuel_type_from_auto": "Uses the vehicle fuel type.",
+      "quantity": "Quantity",
+      "quantity_placeholder": "e.g. 40",
+      "quantity_required": "Enter a quantity greater than zero",
+      "unit": "Unit",
+      "unit_liters": "Liters",
+      "unit_gallons": "Gallons",
+      "amount": "Amount",
+      "amount_placeholder": "e.g. 45.50",
+      "amount_required": "Enter an amount greater than zero",
+      "currency": "Currency",
+      "currency_required": "Select a currency",
+      "gas_station": "Gas station",
+      "gas_station_placeholder": "Select a gas station",
+      "gas_station_required": "Select a gas station",
+      "gas_station_category_missing": "The Gas stations category is missing. Reload the page or check the categories.",
+      "add_gas_station": "Add gas station",
+      "save_error": "Error saving the fill-up",
+      "saved": "Fill-up saved",
+      "deleted": "Fill-up deleted",
+      "delete_title": "Delete fill-up",
+      "delete_subtitle": "Delete the fill-up from {date} at {station}?"
     }
   },
   "settings": {

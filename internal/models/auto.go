@@ -14,10 +14,18 @@ type Auto struct {
 	Chasis         string     `json:"chasis"`
 	VIN            string     `json:"vin"`
 	Placa          string     `json:"placa"`
+	FuelType       string     `json:"fuel_type"`
 	PhotoUpdatedAt *time.Time `json:"photo_updated_at,omitempty"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 }
+
+// Tipos de combustible admitidos para un auto (SPEC-175).
+const (
+	AutoFuelTypeGasoline = "gasoline"
+	AutoFuelTypeDiesel   = "diesel"
+	AutoFuelTypeElectric = "electric"
+)
 
 // AlertTypeNoInsurance y AlertTypeExpired son los tipos de alerta de autos.
 const (
