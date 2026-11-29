@@ -1,18 +1,20 @@
 ---
 title: "Servicios asociados a casas o vehículos"
 id: "SPEC-167"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-11-28"
 updated: "2026-11-29"
 github_issue: 170
+release: "2026-11-29: app v0.5.26 (workflow 46232415652), MCP mcp-v0.6.6 multi-arch (workflow 46232418800), merge 88d3c6db, bump ad7c47d3, issue #170 cerrado"
 ---
 
 # Servicios asociados a casas o vehículos
 
 **ID**: SPEC-167  
-**Estado**: pending_release  
+**Estado**: released  
 **Autor**: opencode  
+**Release**: 2026-11-29 — app `v0.5.26` (workflow `46232415652`); MCP `mcp-v0.6.6` multi-arch (workflow `46232418800`); merge `88d3c6db`; bump `ad7c47d3`; issue #170 cerrado  
 **Creado**: 2026-11-28  
 **Actualizado**: 2026-11-29
 
@@ -751,3 +753,4 @@ Además, `autos_finance_summary` expone la lectura del resumen de ingresos/gasto
 | 2026-11-29 | opencode | Pestaña Finanzas en el detalle del auto (REQ-032) con serie de 12 meses y selector de moneda; flecha de volver en desktop en el detalle de casa. || 2026-11-29 | opencode | Estandarización de tabs (REQ-033 a REQ-037): componente `Tabs`, orden e íconos en autos/casas, menús de 3 puntos para altas, bancos con header y sin títulos repetidos, y guardrail `UI-TABS`. |
 | 2026-11-29 | opencode | Ajustes de UX (REQ-038 a REQ-041): moneda con ingresos por defecto, scroll al cambiar de tab, visibilidad de contratos en borrador, banner de foto en cards, layout foto/info en detalle y flecha de volver en casa/contrato. |
 | 2026-11-29 | opencode | Preparación de release: spec documentada con REQ-033 a REQ-041, validaciones de build/tests/UI/security y estado `pending_release`. |
+| 2026-11-29 | opencode | Release `v0.5.26` y `mcp-v0.6.6`: merge `88d3c6db`, bump `ad7c47d3`, workflows `46232415652`/`46232418800`, issue #170 cerrado. |
