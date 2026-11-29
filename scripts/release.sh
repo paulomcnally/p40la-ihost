@@ -613,11 +613,17 @@ validate_unmerged_branches() {
     fi
 
     has_code=1
-    if [[ "${spec_status}" == "released" ]]; then
-      warn "  - ${branch}: contiene código y su spec está 'released' pero la rama NO está en main (inconsistencia preexistente; este release no la incluye)."
-    else
-      warn "  - ${branch}: contiene código; spec '${spec_status:-desconocida}' (no aprobada para este release; se ignora)."
-    fi
+    case "${spec_status}" in
+      released)
+        warn "  - ${branch}: contiene código y su spec está 'released' pero la rama NO está en main (inconsistencia preexistente; este release no la incluye)."
+        ;;
+      pending_release)
+        warn "  - ${branch}: contiene código y su spec está 'pending_release' pero la rama NO está en main (se libera en su propio ciclo; este release no la incluye)."
+        ;;
+      *)
+        warn "  - ${branch}: contiene código; spec '${spec_status:-desconocida}' (no forma parte de este release; se ignora)."
+        ;;
+    esac
   done <<< "${branches}"
 
   log "Las ramas/worktrees de otras specs no bloquean este release."
