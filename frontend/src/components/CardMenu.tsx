@@ -11,11 +11,13 @@ export interface CardMenuOption {
   onClick: () => void
 }
 
-export default function CardMenu({ options, buttonClassName = '', inline = false }: { options: CardMenuOption[]; buttonClassName?: string; inline?: boolean }) {
+export default function CardMenu({ options, buttonClassName = '', inline = false, size = 'sm' }: { options: CardMenuOption[]; buttonClassName?: string; inline?: boolean; size?: 'sm' | 'lg' }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const sizeClass = size === 'lg' ? 'w-11 h-11' : inline ? 'w-10 h-10' : 'w-8 h-8'
+  const chromeClass = inline ? 'border border-border bg-card' : ''
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -56,7 +58,7 @@ export default function CardMenu({ options, buttonClassName = '', inline = false
           toggle()
         }}
         onKeyDown={(e) => e.stopPropagation()}
-        className={`${inline ? 'w-10 h-10 border border-border bg-card' : 'w-8 h-8'} rounded-full flex items-center justify-center hover:bg-bg transition-colors ${buttonClassName}`}
+        className={`${sizeClass} ${chromeClass} rounded-full flex items-center justify-center hover:bg-bg transition-colors ${buttonClassName}`}
         aria-label="Acciones"
       >
         <Icon name="more" className="w-5 h-5 text-text-secondary" />

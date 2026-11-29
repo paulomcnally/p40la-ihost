@@ -1102,6 +1102,11 @@
     "insurance_create_service": "Create car service",
     "insurance_year_cost": "Year cost",
     "insurance_last_payment": "Last payment",
+    "insurance_validity": "Validity",
+    "insurance_no_institution": "No institution",
+    "insurance_list_empty": "No insurance policies linked",
+    "insurance_delete_title": "Delete insurance",
+    "insurance_delete_subtitle": "Remove «{name}» from this car?",
     "insurance_locked_hint": "This vehicle is the service destination; change the service type before removing the policy.",
     "rentals": {
       "add": "Add rental",
