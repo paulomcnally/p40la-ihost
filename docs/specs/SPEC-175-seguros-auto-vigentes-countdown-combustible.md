@@ -26,7 +26,7 @@ Esta spec resuelve tres frentes del detalle del auto: (1) separar **Vigentes** y
 
 La **gasolinera no es texto libre**: es una institución de la nueva categoría **Gasolineras** (`gas_station`), con ámbito **Auto**. El selector de gasolinera lista solo esas instituciones y ofrece la opción «Agregar» al final; el alta rápida abre el formulario de institución con la categoría fijada en Gasolineras y el ámbito fijado en Auto, sin permitir Casa ni Ambos. Así se reutiliza el CRUD de instituciones (incluidas sus tools MCP) y no se duplica el catálogo de proveedores.
 
-El impacto en el iHost es bajo: una migración aditiva (`0070`) con una columna, una tabla pequeña y una categoría sembrada, una consulta ordenada por fecha y cálculos de cuenta regresiva que corren en el navegador. No se agregan dependencias de Go ni de frontend; `Intl.RelativeTimeFormat` es nativo del navegador. Todo el código nuevo respeta las capas `handler → service → storage` y las reglas de UI del proyecto.
+El impacto en el iHost es bajo: una migración aditiva (`0070`) con una columna, una tabla pequeña y una categoría sembrada, una consulta ordenada por fecha y cálculos de cuenta regresiva que corren en el navegador. No se agregan dependencias de Go ni de frontend; la cuenta regresiva usa un helper propio con textos es/en. Todo el código nuevo respeta las capas `handler → service → storage` y las reglas de UI del proyecto.
 
 ---
 
@@ -36,7 +36,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 
 | Regla | Cómo la cumple la spec | Criterio |
 |---|---|---|
-| `ARCH-STACK` | Go + SQLite + React/Tailwind existentes; sin dependencias nuevas. La cuenta regresiva usa `Intl.RelativeTimeFormat` nativo | `CA-NF-002` |
+| `ARCH-STACK` | Go + SQLite + React/Tailwind existentes; sin dependencias nuevas. La cuenta regresiva usa un helper propio | `CA-NF-002` |
 | `ARCH-FOLDERS` / `ARCH-LAYERS` | Nuevos archivos `model`, `storage`, `service`, `handlers`; el SQL vive solo en `internal/storage`; el handler solo parsea | `CA-ARCH-LAYERS` |
 | `ARCH-MODULES` | N/A: la feature se integra al dominio autos existente (`internal/{models,storage,services,api}`), no crea un módulo con namespace | — |
 | `ARCH-IHOST` | Una tabla pequeña, un índice y una consulta; sin procesos ni memoria adicional en el iHost; el cálculo va en el cliente | `CA-ARCH-IHOST` |
@@ -53,7 +53,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 | `UI-CREATE-MENU` | El alta de carga usa `CardMenu` de 3 puntos con la opción «Registrar carga»; no hay botón «+» ni «Crear» suelto | `CA-UI-CREATE-MENU` |
 | `UI-EDIT-LABEL` | Editar/Eliminar de pólizas y cargas usan `app.edit` / `app.delete` | `CA-UI-EDIT-LABEL` |
 | `UI-TABS` | Las sub-pestañas Vigentes/Vencidos y la pestaña Combustible usan `components/Tabs.tsx`; no se implementan roles a mano | `CA-UI-TABS` |
-| `UI-I18N` | Textos estáticos nuevos en `frontend/public/i18n/{es,en}.json` con paridad; la cuenta regresiva se localiza con `Intl.RelativeTimeFormat` | `CA-UI-I18N` |
+| `UI-I18N` | Textos estáticos nuevos en `frontend/public/i18n/{es,en}.json` con paridad; la cuenta regresiva tiene patrones es/en en el helper | `CA-UI-I18N` |
 | `UI-STYLE` | Tokens `rounded-ios`, `shadow-ios`, `bg-card`, `text-text-secondary`; patrón iOS | `CA-UI-STYLE` |
 | `UI-GUARDRAIL` | `npm run check:ui`, `check:i18n`, `check:numbers` y `npm run build` pasan | `CA-UI-GUARDRAIL` |
 | `UX-MODAL` | `FuelLogModal` usa `z-[60]`, no cierra por click fuera y siempre muestra X/Cancelar; `DeleteModal` existente se reutiliza | `CA-UX-MODAL` |
@@ -145,7 +145,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 - Las pólizas de auto son `services` con `scope='auto'` y `auto_services` como ficha (SPEC-167). `services.start_date`/`end_date` guardan la vigencia y `AutoServiceStorage.ListByAuto` devuelve el detalle con `ORDER BY inst.name, svc.name` (`internal/storage/auto_service.go`).
 - `AutoInsuranceCard` ya muestra `services.expired` cuando `end_date < now` y la vigencia; el detalle agrupa por institución desde SPEC-171.
 - `AutoFormPage` ya tiene el patrón de `Select` para color y un listado legacy con `<input type="number">` para el año (`frontend/scripts/number-input-legacy.txt`).
-- `Intl.RelativeTimeFormat` está disponible en los navegadores móviles objetivo (iOS 13+, Chrome 71+) y en Node 18+ para los tests; no suma bundle.
+- La cuenta regresiva se resuelve con un helper puro y patrones es/en; no suma dependencias ni bundle.
 - El MCP expone autos, seguros, mantenimientos e inspecciones; no existe una tool de cargas de combustible ni un campo de tipo de combustible.
 
 ### 4.2 Opciones evaluadas — UX de vencidos
@@ -170,10 +170,10 @@ Se elige **B** porque el objetivo declarado es «ver primero un seguro activo y 
 - **Decisión**: la consulta SQL ordena con `date('now')` para dar un orden estable a la API y a MCP; la UI vuelve a separar y ordenar con la fecha local del dispositivo mediante un helper puro. La UI es la fuente de verdad de las sub-pestañas.
 - **Consecuencias**: no hay pólizas en la pestaña equivocada por zona horaria. Se duplica una comparación simple (no la consulta) y se cubre con tests.
 
-**ADR-003 — Cuenta regresiva con `Intl.RelativeTimeFormat`**
+**ADR-003 — Cuenta regresiva con helper localizado propio**
 - **Contexto**: se necesitan textos como «en 3 meses», «en 5 semanas», «en 12 días» y «hace 2 meses» en español e inglés sin inflar el i18n con decenas de claves.
-- **Decisión**: helper puro `policyCountdown(endDate, lang, today)` que elige la unidad (día/semana/mes/año) y delega el texto a `Intl.RelativeTimeFormat` con `numeric: 'always'`. El tono se calcula con días: `<=30` rojo, `<=180` amarillo, `>180` verde. Si `Intl.RelativeTimeFormat` no existe, fallback `${n} d`.
-- **Consecuencias**: textos localizados y plurales correctos sin claves nuevas; los umbrales quedan testeables con una fecha fija.
+- **Decisión**: helper puro `policyCountdown(endDate, lang, today)` que elige la unidad (día/semana/mes/año) y arma textos concisos: «en 3 meses», «en 4 semanas», «en 13 días», «hace 2 meses», «hoy»/«today». El tono se calcula con días: `<=30` rojo, `<=180` amarillo, `>180` verde.
+- **Consecuencias**: textos concisos y plurales correctos sin claves nuevas; los umbrales y las unidades quedan testeables con una fecha fija.
 
 **ADR-004 — `fuel_type` en el auto y snapshot en la carga**
 - **Contexto**: el usuario quiere que el tipo de combustible del auto precargue la carga; si el auto cambia de combustible, el historial no debe reescribirse.
@@ -204,7 +204,7 @@ Se elige **B** porque el objetivo declarado es «ver primero un seguro activo y 
 ```
 [AutoShowPage · pestaña Seguros]
   └─ Tabs Vigentes/Vencidos ──> AutoInsuranceCard
-        ├─ policyCountdown() (local, Intl)
+        ├─ policyCountdown() (local)
         ├─ tel: insurer_number (si aplica)
         └─ CardMenu Editar/Eliminar ──> AddInsuranceModal / DeleteModal
 [AutoShowPage · pestaña Combustible]
@@ -293,7 +293,7 @@ Se elige **B** porque el objetivo declarado es «ver primero un seguro activo y 
   - `today` por defecto `new Date()`; se compara a medianoche local.
   - Días = diferencia de días calendario (`end - today`).
   - Unidad: `|días| < 14` → día; `< 60` → semana (`trunc(|días|/7)`); `< 365` → mes (`trunc(|días|/30)`); `>=365` → año (`trunc(|días|/365)`).
-  - Texto: `new Intl.RelativeTimeFormat(lang === 'en' ? 'en' : 'es', { numeric: 'always' }).format(días, unidad)`. Para 0 días usar `numeric: 'auto'` («hoy»/«today»).
+  - Texto: patrones es/en con singular/plural: `en {n} día(s)/semana(s)/mes(es)/año(s)` y `hace {n} …`; 0 días → «hoy»/«today».
   - Tono: `days <= 30` → `danger`; `days <= 180` → `warning`; resto → `success`. Vencido (`days < 0`) → `danger`.
 - **`sortInsurancePolicies(items, today?)`** devuelve `{ current, expired }` con el orden de REQ-001; `end_date` vacío/null cuenta como vigente sin fecha y va al final de `current`. No usa `active`.
 - **`telHref(value)`** devuelve `string | null`: recorta, conserva `+` inicial, quita todo lo que no sea dígito; exige 5–15 dígitos; devuelve `tel:<+?digits>` o `null`.
@@ -464,7 +464,7 @@ Mismo contrato JSON; cambia el orden de los elementos según REQ-001. No se agre
 ### 5.5 Dependencias
 
 - **Internas**: `models`, `storage`, `services` (autos e instituciones), `api`, `mcp/api`, `mcp/tools/autos`, `mcp/tools/entities`, `AutoShowPage`, `AutoFormPage`, `AutoInsuranceCard`, `AddInsuranceModal` (sin cambios funcionales), `QuickInstitutionModal`, `InstitutionFormPage`, `Tabs`, `CardMenu`, `NumberInput`, `Select`, `DeleteModal`, `Toast`.
-- **Externas**: ninguna nueva. `Intl.RelativeTimeFormat` es nativo.
+- **Externas**: ninguna nueva. El helper no usa librerías de fechas.
 - **Base de datos**: SQLite (modernc), migración `0070`.
 
 ---
@@ -662,7 +662,7 @@ Mismo contrato JSON; cambia el orden de los elementos según REQ-001. No se agre
 | Cambiar la firma de `AutoService.Create/Update` rompe callers y tests | Alto | Agregar `fuelType` como último parámetro, compilar y correr `go test ./...`; actualizar todos los call sites en el mismo commit |
 | `ALTER TABLE autos ADD COLUMN` con `CHECK` en SQLite antiguo | Medio | modernc 1.32 soporta `ADD COLUMN` con `CHECK`; se prueba sobre copia de producción y en test de migración |
 | Diferencias de zona horaria en la cuenta regresiva | Medio | Comparación por fecha local en el helper; backend solo ordena; tests con fecha fija |
-| `Intl.RelativeTimeFormat` ausente en un navegador viejo | Bajo | Fallback `${n} d`; el texto del chip sigue siendo legible |
+| Textos de cuenta regresiva con plurales incorrectos | Bajo | Tests con fechas fijas para días/semanas/meses/años y es/en |
 | Enlace `tel:` con un identificador alfanumérico | Bajo | `telHref` exige 5–15 dígitos; si no, texto plano |
 | Gasolinera visible en selectores de servicios de auto | Bajo | La categoría es de proveedor; si molesta, se filtra `gas_station` en `ServiceFormPage` en una spec posterior. Se documenta en ADR-005 |
 | Borrar una gasolinera con cargas | Medio | FK `RESTRICT` + error claro; el historial no se pierde. El usuario debe borrar o reasignar cargas primero |
@@ -682,3 +682,4 @@ Mismo contrato JSON; cambia el orden de los elementos según REQ-001. No se agre
 | 2026-11-29 | 1.0 | Creación de la spec (draft) | opencode |
 | 2026-11-29 | 1.1 | Gasolinera pasa de texto libre a institución con categoría `gas_station` y ámbito auto; alta rápida con ámbito fijo; impacto MCP de `institutions_create`/`institutions_update` | opencode |
 | 2026-11-29 | 1.2 | Implementación P0/P1 en el worktree: migración 0070, backend, frontend, MCP, tests y documentación | opencode |
+| 2026-11-29 | 1.3 | La cuenta regresiva usa un helper localizado propio (textos concisos «en 3 meses»), no `Intl.RelativeTimeFormat` | opencode |
