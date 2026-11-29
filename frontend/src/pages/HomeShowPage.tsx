@@ -11,12 +11,13 @@ import EntityPhoto from '../components/EntityPhoto'
 import { Badge, Money, PrimaryButton, SectionCard } from '../components/rental/RentalUI'
 import HomeMaintenanceTab from '../components/home/HomeMaintenanceTab'
 import HomeWorkRequestTab from '../components/home/HomeWorkRequestTab'
+import HomeDeviceTab from '../components/home/HomeDeviceTab'
 import HomeFinancesTab from '../components/home/HomeFinancesTab'
 import HomeStateBadge from '../components/home/HomeStateBadge'
 import type { Home } from '../types'
 import type { HomeRentalStatus, Lease } from '../types/rental'
 
-type Tab = 'maintenance' | 'rental' | 'finances' | 'reports'
+type Tab = 'maintenance' | 'rental' | 'finances' | 'reports' | 'devices'
 
 export default function HomeShowPage() {
   const navigate = useNavigate()
@@ -29,7 +30,8 @@ export default function HomeShowPage() {
     : rawTab === 'maintenance' ? 'maintenance'
       : rawTab === 'finances' ? 'finances'
         : rawTab === 'reports' ? 'reports'
-          : 'finances'
+          : rawTab === 'devices' ? 'devices'
+            : 'finances'
   const [home, setHome] = useState<Home | null>(null)
   const [status, setStatus] = useState<HomeRentalStatus | null>(null)
   const [draftLease, setDraftLease] = useState<Lease | null>(null)
@@ -120,6 +122,7 @@ export default function HomeShowPage() {
           { key: 'rental', label: t('rental.tab_rental'), icon: 'key' },
           { key: 'maintenance', label: t('homeMaintenance.tab'), icon: 'wrench' },
           { key: 'reports', label: t('homeWorkRequest.tab'), icon: 'newspaper' },
+          { key: 'devices', label: t('homeDevice.tab'), icon: 'monitor' },
         ]}
       />
 
@@ -127,6 +130,8 @@ export default function HomeShowPage() {
         <HomeMaintenanceTab homeId={homeId} />
       ) : tab === 'reports' ? (
         <HomeWorkRequestTab homeId={homeId} />
+      ) : tab === 'devices' ? (
+        <HomeDeviceTab homeId={homeId} />
       ) : tab === 'finances' ? (
         <HomeFinancesTab homeId={homeId} />
       ) : (

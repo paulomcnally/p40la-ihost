@@ -13,6 +13,8 @@ import HomeMaintenanceFormPage from './pages/HomeMaintenanceFormPage'
 import HomeMaintenanceShowPage from './pages/HomeMaintenanceShowPage'
 import HomeWorkRequestFormPage from './pages/HomeWorkRequestFormPage'
 import HomeWorkRequestShowPage from './pages/HomeWorkRequestShowPage'
+import HomeDeviceFormPage from './pages/HomeDeviceFormPage'
+import HomeDeviceShowPage from './pages/HomeDeviceShowPage'
 import LeaseFormPage from './pages/LeaseFormPage'
 import LeaseShowPage from './pages/LeaseShowPage'
 import ReservationFormPage from './pages/ReservationFormPage'
@@ -132,6 +134,9 @@ function App() {
                   <Route path="home/:id/workrequests/new" element={<HomeWorkRequestFormPage />} />
                   <Route path="home/:id/workrequests/:workRequestId/edit" element={<HomeWorkRequestFormPage />} />
                   <Route path="home/:id/workrequests/:workRequestId" element={<HomeWorkRequestShowPage />} />
+                  <Route path="home/:id/devices/new" element={<HomeDeviceFormPage />} />
+                  <Route path="home/:id/devices/:deviceId/edit" element={<HomeDeviceFormPage />} />
+                  <Route path="home/:id/devices/:deviceId" element={<HomeDeviceShowPage />} />
                   <Route path="home/:id" element={<HomeShowPage />} />
                   <Route path="leases/new" element={<LeaseFormPage />} />
                   <Route path="leases/:id" element={<LeaseShowPage />} />
