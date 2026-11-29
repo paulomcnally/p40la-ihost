@@ -8,6 +8,7 @@ import { api } from '../api'
 import { Icon } from '../components/Icons'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu, { type CardMenuOption } from '../components/CardMenu'
+import Tabs from '../components/Tabs'
 import ContractModal from '../components/ContractModal'
 import DeleteModal from '../components/DeleteModal'
 import PayBillModal from '../components/PayBillModal'
@@ -142,30 +143,19 @@ export default function BillsPage() {
         ]} />
       </div>
 
-      <div className="flex gap-2 mb-4">
-        {(
-          [
-            { key: 'analisis', label: t('bills.tab_analysis'), icon: 'chart' },
-            { key: 'facturas', label: t('bills.tab_bills'), icon: 'bill' },
-            ...(service.is_insurance
-              ? [{ key: 'polizas' as TabKey, label: t('bills.tab_polizas'), icon: 'insurance' }]
-              : []),
-          ] as { key: TabKey; label: string; icon: string }[]
-        ).map((item) => (
-          <button
-            key={item.key}
-            onClick={() => setTab(item.key)}
-            className={`px-4 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[44px] inline-flex items-center gap-1.5 ${
-              tab === item.key
-                ? 'bg-primary text-white'
-                : 'bg-card text-text-secondary hover:bg-border'
-            }`}
-          >
-            <Icon name={item.icon} className="w-4 h-4" />
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Tabs<TabKey>
+        id="bills-tabs"
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { key: 'analisis', label: t('bills.tab_analysis'), icon: 'chart' },
+          { key: 'facturas', label: t('bills.tab_bills'), icon: 'bill' },
+          ...(service.is_insurance
+            ? [{ key: 'polizas' as TabKey, label: t('bills.tab_polizas'), icon: 'insurance' }]
+            : []),
+        ]}
+      />
 
       {tab === 'analisis' ? (
         <BillAnalysis serviceId={Number(serviceId)} currency={currency} />

@@ -9,8 +9,11 @@ import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import InspectionStatusBadge from '../components/InspectionStatusBadge'
+import EntityPhoto from '../components/EntityPhoto'
+import AutoFinanceSummary from '../components/auto/AutoFinanceSummary'
+import { Money } from '../components/rental/RentalUI'
 import { autoSubtitle } from '../utils/auto'
-import type { Auto, AutoInspectionAlert } from '../types'
+import type { Auto, AutoInspectionAlert, AutoFinanceRow, AutoFinanceSummary as AutoFinanceSummaryData } from '../types'
 
 export default function AutosPage() {
   const navigate = useNavigate()
@@ -19,6 +22,13 @@ export default function AutosPage() {
   const [inspectionAlerts, setInspectionAlerts] = useState<Record<number, AutoInspectionAlert>>({})
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [summary, setSummary] = useState<AutoFinanceSummaryData | null>(null)
+  const [summaryLoading, setSummaryLoading] = useState(true)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
+  const [period, setPeriod] = useState(() => {
+    const now = new Date()
+    return { year: now.getFullYear(), month: now.getMonth() + 1 }
+  })
 
   usePageTitle(t('autos.title'))
 
@@ -36,6 +46,33 @@ export default function AutosPage() {
   useEffect(() => {
     loadAutos().finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    setSummaryLoading(true)
+    setSummaryError(null)
+    api.autos.financeSummary(period.year, period.month)
+      .then((data) => {
+        if (!cancelled) setSummary(data)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSummary(null)
+          setSummaryError(t('autos.finance.load_error'))
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSummaryLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [period.year, period.month, t])
+
+  const shiftMonth = (delta: number) => {
+    setPeriod((current) => {
+      const date = new Date(current.year, current.month - 1 + delta, 1)
+      return { year: date.getFullYear(), month: date.getMonth() + 1 }
+    })
+  }
 
   const handleDelete = useCallback(async () => {
     if (!deleteTarget) return
@@ -64,38 +101,75 @@ export default function AutosPage() {
     { label: 'Crear Auto', icon: 'plus', onClick: () => navigate('/autos/new') },
   ]
 
+  const summaries = new Map<number, AutoFinanceRow>(
+    (summary?.autos ?? []).map((item) => [item.auto_id, item]),
+  )
+
   return (
     <div>
       <div className="flex items-center justify-between mb-4 sm:mb-5">
         <h2 className="text-xl sm:text-2xl font-bold">Autos</h2>
         <CreateMenu options={createOptions} />
       </div>
+      <div className="mb-4">
+        <AutoFinanceSummary
+          summary={summary}
+          loading={summaryLoading}
+          error={summaryError}
+          year={period.year}
+          month={period.month}
+          onPrev={() => shiftMonth(-1)}
+          onNext={() => shiftMonth(1)}
+        />
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {autos.map((auto) => (
           <div
             key={auto.id}
             onClick={() => navigate(`/autos/${auto.id}`)}
-            className="bg-card rounded-ios shadow-ios p-4 relative cursor-pointer hover:shadow-ios-lg transition-shadow"
+            className="bg-card rounded-ios shadow-ios relative cursor-pointer overflow-hidden hover:shadow-ios-lg transition-shadow"
           >
             <CardMenu
+              buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
               options={[
                 { label: 'Editar', icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
                 { label: 'Eliminar', icon: 'delete', danger: true, onClick: () => setDeleteTarget({ id: auto.id, name: `${auto.brand} ${auto.model}` }) },
               ]}
             />
-            <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
-              <Icon name={auto.icon} className="w-6 h-6" />
+            <div className="aspect-[16/10] w-full bg-bg">
+              <EntityPhoto
+                src={auto.photo_updated_at ? api.autos.photoUrl(auto.id, auto.photo_updated_at) : null}
+                icon={auto.icon}
+                alt={`${auto.brand} ${auto.model}`}
+              />
             </div>
-            <h3 className="font-semibold text-base truncate">{auto.brand} {auto.model}</h3>
-            <p className="text-sm text-text-secondary mt-1 truncate">{autoSubtitle(t, auto)}</p>
-            {inspectionAlerts[auto.id] && (
-              <div className="mt-2 flex items-center gap-2">
-                <InspectionStatusBadge status={inspectionAlerts[auto.id].status} compact />
-                <span className="text-[11px] text-text-secondary truncate">
-                  {inspectionAlerts[auto.id].next_due_date}
-                </span>
+            <div className="p-4">
+              <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
+                <Icon name={auto.icon} className="w-6 h-6" />
               </div>
-            )}
+              <h3 className="font-semibold text-base truncate">{auto.brand} {auto.model}</h3>
+              <p className="text-sm text-text-secondary mt-1 truncate">{autoSubtitle(t, auto)}</p>
+              {summaries.get(auto.id) && (
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm mt-2">
+                  <span className="text-xs text-text-secondary">{t('autos.finance.month_net')}:</span>
+                  {summaries.get(auto.id)!.net.length > 0 ? (
+                    summaries.get(auto.id)!.net.map((item) => (
+                      <Money key={item.currency} amount={item.amount} currency={item.currency} />
+                    ))
+                  ) : (
+                    <span className="text-text-secondary">—</span>
+                  )}
+                </div>
+              )}
+              {inspectionAlerts[auto.id] && (
+                <div className="mt-2 flex items-center gap-2">
+                  <InspectionStatusBadge status={inspectionAlerts[auto.id].status} compact />
+                  <span className="text-[11px] text-text-secondary truncate">
+                    {inspectionAlerts[auto.id].next_due_date}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         ))}
       </div>

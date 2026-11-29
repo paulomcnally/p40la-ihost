@@ -16,10 +16,18 @@ func NewInstitutionStorage(db *sql.DB) *InstitutionStorage {
 	return &InstitutionStorage{db: db}
 }
 
-func (s *InstitutionStorage) List(ctx context.Context) ([]models.Institution, error) {
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, name, category_id, created_at, updated_at FROM institutions ORDER BY name
-	`)
+// List devuelve las instituciones, opcionalmente filtradas por ámbito
+// (home|auto): incluye las del ámbito pedido y las visibles para ambos.
+func (s *InstitutionStorage) List(ctx context.Context, scope *string) ([]models.Institution, error) {
+	query := "SELECT id, name, category_id, scope, created_at, updated_at FROM institutions"
+	var args []any
+	if scope != nil && *scope != "" {
+		query += " WHERE scope IN (?, 'both')"
+		args = append(args, *scope)
+	}
+	query += " ORDER BY name"
+
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("listar instituciones: %w", err)
 	}
@@ -29,7 +37,7 @@ func (s *InstitutionStorage) List(ctx context.Context) ([]models.Institution, er
 	for rows.Next() {
 		var inst models.Institution
 		var categoryID sql.NullInt64
-		if err := rows.Scan(&inst.ID, &inst.Name, &categoryID, &inst.CreatedAt, &inst.UpdatedAt); err != nil {
+		if err := rows.Scan(&inst.ID, &inst.Name, &categoryID, &inst.Scope, &inst.CreatedAt, &inst.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("escanear institución: %w", err)
 		}
 		if categoryID.Valid {
@@ -44,8 +52,8 @@ func (s *InstitutionStorage) GetByID(ctx context.Context, id int64) (*models.Ins
 	var inst models.Institution
 	var categoryID sql.NullInt64
 	if err := s.db.QueryRowContext(ctx,
-		"SELECT id, name, category_id, created_at, updated_at FROM institutions WHERE id = ?", id,
-	).Scan(&inst.ID, &inst.Name, &categoryID, &inst.CreatedAt, &inst.UpdatedAt); err != nil {
+		"SELECT id, name, category_id, scope, created_at, updated_at FROM institutions WHERE id = ?", id,
+	).Scan(&inst.ID, &inst.Name, &categoryID, &inst.Scope, &inst.CreatedAt, &inst.UpdatedAt); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
@@ -58,8 +66,11 @@ func (s *InstitutionStorage) GetByID(ctx context.Context, id int64) (*models.Ins
 }
 
 func (s *InstitutionStorage) Create(ctx context.Context, inst *models.Institution) (*models.Institution, error) {
+	if inst.Scope == "" {
+		inst.Scope = models.InstitutionScopeBoth
+	}
 	result, err := s.db.ExecContext(ctx,
-		"INSERT INTO institutions (name, category_id) VALUES (?, ?)", inst.Name, inst.CategoryID,
+		"INSERT INTO institutions (name, category_id, scope) VALUES (?, ?, ?)", inst.Name, inst.CategoryID, inst.Scope,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("crear institución: %w", err)
@@ -72,9 +83,12 @@ func (s *InstitutionStorage) Create(ctx context.Context, inst *models.Institutio
 }
 
 func (s *InstitutionStorage) Update(ctx context.Context, inst *models.Institution) (*models.Institution, error) {
+	if inst.Scope == "" {
+		inst.Scope = models.InstitutionScopeBoth
+	}
 	_, err := s.db.ExecContext(ctx,
-		"UPDATE institutions SET name = ?, category_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-		inst.Name, inst.CategoryID, inst.ID,
+		"UPDATE institutions SET name = ?, category_id = ?, scope = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+		inst.Name, inst.CategoryID, inst.Scope, inst.ID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar institución: %w", err)

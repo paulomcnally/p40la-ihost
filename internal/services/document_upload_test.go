@@ -72,7 +72,7 @@ func TestUploadAndAnalyzeComputesFileHash(t *testing.T) {
 	}
 
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:                home.ID,
+		HomeID:                &home.ID,
 		Name:                  "Internet",
 		CurrencyID:            currencies[0].ID,
 		Frequency:             FrequencyMonthly,

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "description": "Cobertura CRUD de entidades por tools MCP. Toda tabla modificada por una spec debe estar acá y cada operación debe apuntar a una tool existente en contracts.json con la anotación correcta (lectura vs escritura).",
+  "entities": [
+    {
+      "entity": "services",
+      "kind": "crud",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0064_services_scope_institutions_scope.up.sql",
+        "0064_services_scope_institutions_scope.down.sql"
+      ],
+      "operations": {
+        "create": "services_create",
+        "read": "services_get",
+        "list": "entities_search",
+        "update": "services_update",
+        "delete": "services_delete"
+      }
+    },
+    {
+      "entity": "institutions",
+      "kind": "crud",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0064_services_scope_institutions_scope.up.sql",
+        "0064_services_scope_institutions_scope.down.sql"
+      ],
+      "operations": {
+        "create": "institutions_create",
+        "read": "entities_search",
+        "list": "entities_search",
+        "update": "institutions_update",
+        "delete": "institutions_delete"
+      }
+    },
+    {
+      "entity": "auto_rentals",
+      "kind": "crud",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0065_auto_rentals.up.sql",
+        "0065_auto_rentals.down.sql"
+      ],
+      "operations": {
+        "create": "auto_rentals_create",
+        "read": "auto_rentals_list",
+        "list": "auto_rentals_list",
+        "update": "auto_rentals_update",
+        "delete": "auto_rentals_delete"
+      }
+    },
+    {
+      "entity": "auto_inspections",
+      "kind": "crud",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0066_auto_inspection_cost.up.sql",
+        "0066_auto_inspection_cost.down.sql"
+      ],
+      "operations": {
+        "create": "autos_inspection_register",
+        "read": "auto_inspections_list",
+        "list": "auto_inspections_list",
+        "update": "auto_inspections_update",
+        "delete": "auto_inspections_delete"
+      }
+    },
+    {
+      "entity": "autos_homes_photos",
+      "kind": "support",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0067_entity_photos.up.sql",
+        "0067_entity_photos.down.sql"
+      ]
+    },
+    {
+      "entity": "autos",
+      "kind": "support",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0067_entity_photos.up.sql",
+        "0067_entity_photos.down.sql"
+      ]
+    },
+    {
+      "entity": "homes",
+      "kind": "support",
+      "specs": [
+        "SPEC-167"
+      ],
+      "migrations": [
+        "0067_entity_photos.up.sql",
+        "0067_entity_photos.down.sql"
+      ]
+    }
+  ]
+}

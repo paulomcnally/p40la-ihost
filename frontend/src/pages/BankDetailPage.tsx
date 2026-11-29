@@ -6,6 +6,8 @@ import { useToast } from '../components/Toast'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
 import CardMenu from '../components/CardMenu'
+import CreateMenu from '../components/CreateMenu'
+import Tabs from '../components/Tabs'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { bankAccountTypeLabel } from '../utils/bank'
@@ -99,49 +101,41 @@ export default function BankDetailPage() {
         </div>
       </div>
 
-      <div
-        className="flex gap-1 p-1 bg-card rounded-ios shadow-ios mb-4 max-w-sm"
-        role="tablist"
-        aria-label={t('creditCards.title')}
-      >
-        <button
-          role="tab"
-          aria-selected={tab === 'cuentas'}
-          onClick={() => setSearchParams({ tab: 'cuentas' }, { replace: true })}
-          className={`flex-1 px-3 py-2 rounded-ios-sm text-sm font-medium min-h-[40px] transition-colors ${
-            tab === 'cuentas' ? 'bg-primary text-white' : 'text-text-secondary hover:bg-bg'
-          }`}
-        >
-          {t('creditCards.tab_accounts')}
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === 'tarjetas'}
-          onClick={() => setSearchParams({ tab: 'tarjetas' }, { replace: true })}
-          className={`flex-1 px-3 py-2 rounded-ios-sm text-sm font-medium min-h-[40px] transition-colors ${
-            tab === 'tarjetas' ? 'bg-primary text-white' : 'text-text-secondary hover:bg-bg'
-          }`}
-        >
-          {t('creditCards.tab')}
-        </button>
-      </div>
+      <Tabs<'cuentas' | 'tarjetas'>
+        id="bank-tabs"
+        ariaLabel={t('creditCards.title')}
+        className="mb-4 max-w-xl"
+        value={tab}
+        onChange={(key) => setSearchParams({ tab: key }, { replace: true })}
+        items={[
+          { key: 'cuentas', label: t('creditCards.tab_accounts'), icon: 'bank' },
+          { key: 'tarjetas', label: t('creditCards.tab'), icon: 'credit' },
+        ]}
+      />
 
       {tab === 'tarjetas' && <CreditCardsTab bankId={bank.id} />}
 
-      {tab === 'cuentas' && (accounts.length === 0 ? (
+      {tab === 'cuentas' && (
+        <div>
+          <div className="mb-3 flex justify-end">
+            <CreateMenu
+              title={t('banks.create_account')}
+              options={[
+                {
+                  label: t('banks.create_account'),
+                  icon: 'plus',
+                  onClick: () => navigate(`/bancos/${bank.id}/cuentas/new`),
+                },
+              ]}
+            />
+          </div>
+        {accounts.length === 0 ? (
         <div className="bg-card rounded-ios shadow-ios p-8 text-center max-w-md mx-auto mt-4">
           <div className="w-14 h-14 mx-auto mb-4 text-primary opacity-80">
             <Icon name="bank" className="w-full h-full" />
           </div>
           <h4 className="text-lg font-semibold mb-2">{t('banks.empty_accounts_title')}</h4>
-          <p className="text-text-secondary mb-5">{t('banks.empty_accounts_subtitle')}</p>
-          <button
-            onClick={() => navigate(`/bancos/${bank.id}/cuentas/new`)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white rounded-ios-sm hover:opacity-90 min-h-[44px]"
-          >
-            <Icon name="plus" className="w-4 h-4" />
-            {t('banks.create_account')}
-          </button>
+          <p className="text-text-secondary">{t('banks.empty_accounts_subtitle')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -184,7 +178,9 @@ export default function BankDetailPage() {
             </div>
           ))}
         </div>
-      ))}
+        )}
+        </div>
+      )}
 
       {deleteTarget && (
         <DeleteModal

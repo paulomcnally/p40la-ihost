@@ -8,6 +8,8 @@ import (
 	"testing"
 )
 
+func i64(v int64) *int64 { return &v }
+
 func TestClientEntityCalls(t *testing.T) {
 	mux := http.NewServeMux()
 	check := func(w http.ResponseWriter, r *http.Request, method, path string) bool {
@@ -79,7 +81,7 @@ func TestClientEntityCalls(t *testing.T) {
 		if got := r.URL.Query().Get("home_id"); got != "7" {
 			t.Errorf("home_id = %q, want 7", got)
 		}
-		writeJSON(w, []Service{{ID: 12, HomeID: 7, Name: "Internet Demo"}})
+		writeJSON(w, []Service{{ID: 12, HomeID: i64(7), Name: "Internet Demo"}})
 	})
 	mux.HandleFunc("POST /api/services", func(w http.ResponseWriter, r *http.Request) {
 		if !check(w, r, http.MethodPost, "/api/services") {
@@ -128,10 +130,10 @@ func TestClientEntityCalls(t *testing.T) {
 	}
 	homeID := int64(7)
 	services, err := client.ListServices(ctx, &homeID)
-	if err != nil || len(services) != 1 || services[0].HomeID != 7 {
+	if err != nil || len(services) != 1 || services[0].HomeID == nil || *services[0].HomeID != 7 {
 		t.Fatalf("list services: %v %#v", err, services)
 	}
-	service, err := client.CreateService(ctx, ServiceCreateRequest{HomeID: 7, Name: "Internet Demo", CurrencyID: 1, Active: true})
+	service, err := client.CreateService(ctx, ServiceCreateRequest{HomeID: i64(7), Name: "Internet Demo", CurrencyID: 1, Active: true})
 	if err != nil || service.ID != 13 || !service.Active {
 		t.Fatalf("create service: %v %#v", err, service)
 	}

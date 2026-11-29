@@ -2,8 +2,11 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"os"
 	"strings"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
@@ -61,11 +64,75 @@ type AutoFilesCleaner interface {
 type AutoService struct {
 	storage      *storage.AutoStorage
 	filesCleaner AutoFilesCleaner
+	photos       *EntityPhotoService
 }
 
 // SetFilesCleaner configura la limpieza de adjuntos al eliminar un auto.
 func (s *AutoService) SetFilesCleaner(cleaner AutoFilesCleaner) {
 	s.filesCleaner = cleaner
+}
+
+// SetPhotoService conecta el almacenamiento de fotos del auto.
+func (s *AutoService) SetPhotoService(photos *EntityPhotoService) {
+	s.photos = photos
+}
+
+// SavePhoto guarda la foto recortada y actualiza su versión.
+func (s *AutoService) SavePhoto(ctx context.Context, id int64, reader io.Reader) (*models.Auto, error) {
+	auto, err := s.storage.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if auto == nil {
+		return nil, nil
+	}
+	if s.photos == nil {
+		return nil, fmt.Errorf("el almacenamiento de fotos no está configurado")
+	}
+	updatedAt, err := s.photos.Save(EntityPhotoAuto, id, reader)
+	if err != nil {
+		return nil, err
+	}
+	return s.storage.UpdatePhoto(ctx, id, &updatedAt)
+}
+
+// DeletePhoto elimina la foto del auto y limpia su versión.
+func (s *AutoService) DeletePhoto(ctx context.Context, id int64) (*models.Auto, error) {
+	auto, err := s.storage.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if auto == nil {
+		return nil, nil
+	}
+	if s.photos != nil {
+		if err := s.photos.Delete(EntityPhotoAuto, id); err != nil {
+			return nil, err
+		}
+	}
+	return s.storage.UpdatePhoto(ctx, id, nil)
+}
+
+// PhotoPath devuelve la ruta de la foto del auto si existe.
+func (s *AutoService) PhotoPath(ctx context.Context, id int64) (string, error) {
+	auto, err := s.storage.GetByID(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	if auto == nil {
+		return "", ErrEntityPhotoNotFound
+	}
+	if s.photos == nil {
+		return "", ErrEntityPhotoNotFound
+	}
+	path := s.photos.Path(EntityPhotoAuto, id)
+	if _, err := os.Stat(path); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", ErrEntityPhotoNotFound
+		}
+		return "", fmt.Errorf("verificar foto del auto: %w", err)
+	}
+	return path, nil
 }
 
 // NewAutoService crea un nuevo AutoService.
@@ -152,6 +219,11 @@ func (s *AutoService) Delete(ctx context.Context, id int64) error {
 	if s.filesCleaner != nil {
 		if err := s.filesCleaner.DeleteAutoFiles(id); err != nil {
 			slog.Warn("no se pudieron eliminar los adjuntos del auto", "auto_id", id, "error", err)
+		}
+	}
+	if s.photos != nil {
+		if err := s.photos.Delete(EntityPhotoAuto, id); err != nil {
+			slog.Warn("no se pudo eliminar la foto del auto", "auto_id", id, "error", err)
 		}
 	}
 	return nil

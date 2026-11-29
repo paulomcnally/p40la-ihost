@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -117,6 +118,10 @@ func (h *AutoServiceHandlers) DeleteAutoService(w http.ResponseWriter, r *http.R
 		return
 	}
 	if err := h.service.Delete(r.Context(), autoID, serviceID); err != nil {
+		if errors.Is(err, services.ErrServiceRequiresAuto) {
+			respondError(w, http.StatusConflict, "service_requires_auto", err.Error())
+			return
+		}
 		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}

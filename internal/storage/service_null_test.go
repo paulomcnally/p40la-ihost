@@ -41,7 +41,7 @@ func TestServiceListHandlesNullInstitution(t *testing.T) {
 	store := newServiceNullTestDB(t)
 	ctx := context.Background()
 
-	services, err := store.List(ctx, nil)
+	services, err := store.List(ctx, nil, nil)
 	if err != nil {
 		t.Fatalf("List con institution NULL: %v", err)
 	}

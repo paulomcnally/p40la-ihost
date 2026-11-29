@@ -75,7 +75,7 @@ func TestServiceContractHandlers(t *testing.T) {
 		t.Fatalf("monedas: %v", err)
 	}
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Servicio Demo",
 		CurrencyID:      currencies[0].ID,
 		Frequency:       "monthly",

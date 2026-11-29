@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useI18nStore } from '../stores/i18nStore'
@@ -6,6 +6,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { Icon } from '../components/Icons'
 import { useToast } from '../components/Toast'
 import Select from '../components/Select'
+import PhotoField from '../components/PhotoField'
 import { AUTO_COLORS, isAutoColor } from '../constants/autoColors'
 import type { Auto } from '../types'
 
@@ -29,6 +30,10 @@ export default function AutoFormPage() {
   const [chasis, setChasis] = useState('')
   const [vin, setVin] = useState('')
   const [placa, setPlaca] = useState('')
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoRemoved, setPhotoRemoved] = useState(false)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const photoPreviewRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadingData, setLoadingData] = useState(isEdit)
 
@@ -46,11 +51,43 @@ export default function AutoFormPage() {
           setChasis(auto.chasis)
           setVin(auto.vin)
           setPlaca(auto.placa)
+          if (auto.photo_updated_at) {
+            setPhotoPreview(api.autos.photoUrl(auto.id, auto.photo_updated_at))
+          }
         }
         setLoadingData(false)
       })
     }
   }, [id, isEdit])
+
+  useEffect(() => {
+    photoPreviewRef.current = photoPreview
+  }, [photoPreview])
+
+  useEffect(() => () => {
+    if (photoPreviewRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreviewRef.current)
+    }
+  }, [])
+
+  const handlePhotoFile = (file: File) => {
+    if (photoPreviewRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreviewRef.current)
+    }
+    const url = URL.createObjectURL(file)
+    setPhotoFile(file)
+    setPhotoRemoved(false)
+    setPhotoPreview(url)
+  }
+
+  const handlePhotoRemove = () => {
+    if (photoPreviewRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreviewRef.current)
+    }
+    setPhotoFile(null)
+    setPhotoRemoved(true)
+    setPhotoPreview(null)
+  }
 
   usePageTitle(isEdit ? (brand ? `${brand} ${model}`.trim() : null) : t('autos.create'))
 
@@ -63,12 +100,28 @@ export default function AutoFormPage() {
     setLoading(true)
     try {
       const data: Partial<Auto> = { year, model, brand, color, icon, motor, chasis, vin, placa }
+      let saved: Auto | null = null
       if (isEdit) {
-        await api.autos.update(Number(id), data)
-        showToast(t('autos.updated'), 'success')
+        saved = await api.autos.update(Number(id), data)
       } else {
-        await api.autos.create(data)
-        showToast(t('autos.created'), 'success')
+        saved = await api.autos.create(data)
+      }
+      let photoFailed = false
+      if (saved) {
+        try {
+          if (photoFile) {
+            await api.autos.uploadPhoto(saved.id, photoFile)
+          } else if (isEdit && photoRemoved) {
+            await api.autos.deletePhoto(saved.id)
+          }
+        } catch {
+          photoFailed = true
+        }
+      }
+      if (photoFailed) {
+        showToast(t('photo.save_error'), 'error')
+      } else {
+        showToast(isEdit ? t('autos.updated') : t('autos.created'), 'success')
       }
       navigate('/autos')
     } catch (err: any) {
@@ -92,6 +145,12 @@ export default function AutoFormPage() {
         {isEdit ? t('autos.form_title_edit') : t('autos.form_title_create')}
       </h2>
       <form onSubmit={handleSubmit} className="space-y-5">
+        <PhotoField
+          value={photoPreview}
+          label={t('photo.vehicle_label')}
+          onFile={handlePhotoFile}
+          onRemove={handlePhotoRemove}
+        />
         <div>
           <label className="block text-sm font-medium mb-1">{t('autos.year')}</label>
           <input

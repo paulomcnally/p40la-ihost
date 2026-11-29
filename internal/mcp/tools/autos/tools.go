@@ -38,6 +38,42 @@ func (t *Toolset) Register(server *mcp.Server) {
 	notIdempotent := false
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_rentals_list",
+		Description: "Lista los alquileres diarios de un auto: rango inclusivo, monto por día, moneda, estado, " +
+			"inquilino, días y total calculado. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autoRentalsList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_rentals_create",
+		Description: "Crea un alquiler diario de un auto. Requiere auto_id, start_date, end_date (inclusivo), " +
+			"daily_amount y currency_id; status es pending (default) o paid, tenant y notes son opcionales. " +
+			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.autoRentalsCreate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_rentals_update",
+		Description: "Edita un alquiler diario existente. Requiere auto_id y rental_id; los campos omitidos conservan " +
+			"su valor actual. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.autoRentalsUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_rentals_delete",
+		Description: "Elimina un alquiler diario. Requiere auto_id y rental_id. dry_run viene activado por defecto; " +
+			"con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.autoRentalsDelete)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "autos_finance_summary",
+		Description: "Resume por auto los ingresos de alquileres diarios (prorrateados por día), los gastos de " +
+			"servicios auto, el neto y los pendientes del mes. year y month son opcionales (default: mes actual). Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autosFinanceSummary)
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name:        "autos_list",
 		Description: "Lista los autos registrados. Permite filtrar por texto en marca, modelo, placa o VIN, o pedir un auto por ID. Solo lectura; no modifica datos.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
@@ -73,6 +109,28 @@ func (t *Toolset) Register(server *mcp.Server) {
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
 	}, t.inspectionRegister)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_inspections_list",
+		Description: "Lista las inspecciones mecánicas de un auto con su cronograma, resultado, institución, " +
+			"costo y moneda. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autoInspectionsList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_inspections_update",
+		Description: "Edita una inspección existente con merge parcial: fecha, año, centro, resultado, notas, " +
+			"costo y moneda. Requiere auto_id e inspection_id. dry_run viene activado por defecto; con false " +
+			"exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.autoInspectionsUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_inspections_delete",
+		Description: "Elimina una inspección y sus adjuntos. Requiere auto_id e inspection_id. dry_run viene " +
+			"activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.autoInspectionsDelete)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_insurance_register",

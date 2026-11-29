@@ -13,6 +13,7 @@ import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
+import EntityPhoto from '../components/EntityPhoto'
 import { SortableGrid } from '../components/sortable/SortableGrid'
 import { SortableCard } from '../components/sortable/SortableCard'
 import { useSortableOrder } from '../hooks/useSortableOrder'
@@ -116,11 +117,13 @@ export default function HomesPage() {
       })
     : homes
 
-  const cardBody = (home: Home) => {
+  const cardBody = (home: Home, contentClass = 'p-4') => {
     const cardSummary = summaries.get(home.id)
+    const photo = home.photo_updated_at ? api.homes.photoUrl(home.id, home.photo_updated_at) : null
     return (
       <>
         <CardMenu
+          buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
           options={[
             { label: t('app.view'), onClick: () => navigate(`/home/${home.id}`) },
             { label: t('app.edit'), icon: 'edit', onClick: () => navigate(`/home/edit/${home.id}`) },
@@ -140,24 +143,33 @@ export default function HomesPage() {
           className="cursor-pointer"
           aria-label={`${t('app.view')}: ${home.name}`}
         >
-          <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
-            <Icon name="home" className="w-6 h-6" />
+          <div className="aspect-[16/10] w-full overflow-hidden bg-bg">
+            <EntityPhoto src={photo} icon="home" alt={home.name} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold text-base truncate">{home.name}</h3>
-            {cardSummary && <HomeStateBadge state={cardSummary.state} />}
-          </div>
-          {home.address && (
-            <p className="text-sm text-text-secondary mt-1">{home.address}</p>
-          )}
-          {cardSummary && cardSummary.net.length > 0 && (
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm mt-2">
-              <span className="text-xs text-text-secondary">{t('home.portfolio.month_net')}:</span>
-              {cardSummary.net.map((item) => (
-                <Money key={item.currency} amount={item.amount} currency={item.currency} />
-              ))}
+          <div className={contentClass}>
+            <div className="w-11 h-11 rounded-ios bg-primary/10 text-primary flex items-center justify-center mb-3">
+              <Icon name="home" className="w-6 h-6" />
             </div>
-          )}
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold text-base truncate">{home.name}</h3>
+              {cardSummary && <HomeStateBadge state={cardSummary.state} />}
+            </div>
+            {home.address && (
+              <p className="text-sm text-text-secondary mt-1">{home.address}</p>
+            )}
+            {cardSummary && (
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm mt-2">
+                <span className="text-xs text-text-secondary">{t('home.portfolio.month_net')}:</span>
+                {cardSummary.net.length > 0 ? (
+                  cardSummary.net.map((item) => (
+                    <Money key={item.currency} amount={item.amount} currency={item.currency} />
+                  ))
+                ) : (
+                  <span className="text-text-secondary">—</span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </>
     )
@@ -215,7 +227,7 @@ export default function HomesPage() {
       ) : filterActive ? (
         <div className={gridClass}>
           {visibleHomes.map((home) => (
-            <div key={home.id} className="relative bg-card rounded-ios shadow-ios p-4">
+            <div key={home.id} className="relative bg-card rounded-ios shadow-ios overflow-hidden">
               {cardBody(home)}
             </div>
           ))}
@@ -228,9 +240,9 @@ export default function HomesPage() {
               id={home.id}
               handle={<Icon name="gripVertical" className="w-4 h-4" />}
               handleAriaLabel={t('home.reorder')}
-              className="relative bg-card rounded-ios shadow-ios p-4 pl-10"
+              className="relative bg-card rounded-ios shadow-ios overflow-hidden"
             >
-              {cardBody(home)}
+              {cardBody(home, 'p-4 pl-10')}
             </SortableCard>
           )}
         </SortableGrid>

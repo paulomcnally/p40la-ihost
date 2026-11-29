@@ -12,6 +12,8 @@ type AutoInspection struct {
 	InstitutionID  int64     `json:"institution_id"`
 	Result         string    `json:"result"`
 	Notes          string    `json:"notes"`
+	Amount         float64   `json:"amount"`
+	CurrencyID     *int64    `json:"currency_id,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
 }
@@ -20,16 +22,19 @@ type AutoInspection struct {
 type AutoInspectionDetail struct {
 	AutoInspection
 	InstitutionName string           `json:"institution_name"`
+	CurrencyCode    string           `json:"currency_code,omitempty"`
 	Attachments     []AutoAttachment `json:"attachments"`
 }
 
 // AutoInspectionInput es el payload de creación/edición.
 type AutoInspectionInput struct {
-	PerformedAt    string `json:"performed_at"`
-	InspectionYear int64  `json:"inspection_year"`
-	InstitutionID  int64  `json:"institution_id"`
-	Result         string `json:"result"`
-	Notes          string `json:"notes"`
+	PerformedAt    string  `json:"performed_at"`
+	InspectionYear int64   `json:"inspection_year"`
+	InstitutionID  int64   `json:"institution_id"`
+	Result         string  `json:"result"`
+	Notes          string  `json:"notes"`
+	Amount         float64 `json:"amount"`
+	CurrencyID     *int64  `json:"currency_id,omitempty"`
 }
 
 // InspectionSchedule es el cronograma calculado a partir del año del auto y de

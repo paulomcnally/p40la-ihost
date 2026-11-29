@@ -7,6 +7,7 @@ export interface Home {
   address: string
   sort_order: number
   usage: HomeUsage
+  photo_updated_at?: string | null
 }
 
 export interface Currency {
@@ -16,9 +17,23 @@ export interface Currency {
   symbol: string
 }
 
+export interface ServicePolicyInput {
+  coverage_type: 'daños_a_terceros' | 'full_cover'
+  policy_number: string
+  certificate?: string | null
+  insurer_number: string
+}
+
+export interface ServiceInput extends Partial<Service> {
+  policy?: ServicePolicyInput
+  confirm_scope_change?: boolean
+}
+
 export interface Service {
   id: number
-  home_id: number
+  scope: 'home' | 'auto'
+  home_id: number | null
+  auto_id?: number | null
   name: string
   institution: string
   currency_id: number
@@ -42,10 +57,81 @@ export interface Service {
   has_contract?: boolean
 }
 
+export interface AutoRental {
+  id: number
+  auto_id: number
+  start_date: string
+  end_date: string
+  daily_amount: number
+  currency_id: number
+  status: 'pending' | 'paid'
+  tenant: string
+  notes: string
+  paid_at?: string
+  days: number
+  total: number
+  created_at: string
+  updated_at: string
+}
+
+export interface AutoFinanceMoney {
+  currency: string
+  amount: number
+}
+
+export interface AutoFinanceRow {
+  auto_id: number
+  name: string
+  income: AutoFinanceMoney[]
+  expenses: AutoFinanceMoney[]
+  net: AutoFinanceMoney[]
+  pending_income: AutoFinanceMoney[]
+  pending_expenses: AutoFinanceMoney[]
+}
+
+export interface AutoFinanceTotals {
+  income: AutoFinanceMoney[]
+  expenses: AutoFinanceMoney[]
+  net: AutoFinanceMoney[]
+  pending_income: AutoFinanceMoney[]
+  pending_expenses: AutoFinanceMoney[]
+}
+
+export interface AutoFinanceSummary {
+  year: number
+  month: number
+  autos: AutoFinanceRow[]
+  totals: AutoFinanceTotals
+}
+
+export interface AutoFinanceMonth {
+  year: number
+  month: number
+  income: AutoFinanceMoney[]
+  expenses: AutoFinanceMoney[]
+  net: AutoFinanceMoney[]
+}
+
+export interface AutoFinanceDetail {
+  auto_id: number
+  name: string
+  year: number
+  month: number
+  currencies: string[]
+  income: AutoFinanceMoney[]
+  expenses: AutoFinanceMoney[]
+  net: AutoFinanceMoney[]
+  pending_income: AutoFinanceMoney[]
+  pending_expenses: AutoFinanceMoney[]
+  months: AutoFinanceMonth[]
+}
+
 export interface AutoService {
   id: number
   auto_id: number
   service_id: number
+  scope: 'home' | 'auto'
+  service_auto_id?: number | null
   coverage_type: 'daños_a_terceros' | 'full_cover'
   policy_number: string
   certificate?: string
@@ -93,6 +179,7 @@ export interface Institution {
   id: number
   name: string
   category_id?: number
+  scope: 'home' | 'auto' | 'both'
   created_at: string
   updated_at: string
 }
@@ -129,8 +216,10 @@ export interface Bill {
 export interface ServiceBillDetail extends Bill {
   service_name: string
   institution: string
-  home_id: number
+  home_id: number | null
   home_name: string
+  target_type: 'home' | 'auto'
+  target_label: string
   icon_key: string
   currency_id: number
   currency_code: string
@@ -228,6 +317,7 @@ export interface Auto {
   chasis: string
   vin: string
   placa: string
+  photo_updated_at?: string | null
   created_at: string
   updated_at: string
 }
@@ -311,6 +401,9 @@ export interface AutoInspection {
   institution_name: string
   result: AutoInspectionResult
   notes: string
+  amount: number
+  currency_id?: number | null
+  currency_code?: string
   attachments: AutoAttachment[]
   created_at: string
   updated_at: string

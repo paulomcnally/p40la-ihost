@@ -56,7 +56,7 @@ func TestWebhookUpsertBillHandler(t *testing.T) {
 	}
 	currencies, _ := currencySvc.List(ctx)
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,
@@ -154,7 +154,7 @@ func TestWebhookRecordsLastWebhookRequest(t *testing.T) {
 	}
 	currencies, _ := currencySvc.List(ctx)
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,
@@ -234,7 +234,7 @@ func TestWebhookDisabledReturns403(t *testing.T) {
 	}
 	currencies, _ := currencySvc.List(ctx)
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,
@@ -285,7 +285,7 @@ func TestWebhookUpsertReactivatesSoftDeletedHandler(t *testing.T) {
 	}
 	currencies, _ := currencySvc.List(ctx)
 	svc, err := serviceSvc.Create(ctx, &models.Service{
-		HomeID:          home.ID,
+		HomeID:          &home.ID,
 		Name:            "Internet",
 		Institution:     "Claro",
 		CurrencyID:      currencies[0].ID,

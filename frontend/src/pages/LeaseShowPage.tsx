@@ -288,6 +288,7 @@ export default function LeaseShowPage() {
     )
   }
 
+  const tenantParty = (lease.parties ?? []).find((p) => p.role === 'tenant' && !!p.person?.email?.trim())
   const menuOptions = []
   if (lease.status === 'draft') {
     menuOptions.push({ label: t('app.edit'), onClick: () => navigate(`/leases/${lease.id}/edit`) })
@@ -320,11 +321,26 @@ export default function LeaseShowPage() {
       </div>
 
       {lease.status === 'draft' && (
-        <div className="flex justify-end">
-          <PrimaryButton disabled={busy} onClick={() => setConfirmAction('activate')}>
-            <Icon name="check" className="w-4 h-4" />
-            {t('rental.lease.activate')}
-          </PrimaryButton>
+        <div className={`rounded-ios border p-4 ${tenantParty ? 'border-border bg-card' : 'border-warning/40 bg-warning/10'}`}>
+          <p className="font-semibold">
+            {tenantParty ? t('rental.lease.draft_title') : t('rental.lease.missing_tenant_title')}
+          </p>
+          <p className="text-sm text-text-secondary mt-1">
+            {tenantParty ? t('rental.lease.draft_hint') : t('rental.lease.missing_tenant_hint')}
+          </p>
+          <div className="mt-3 flex justify-end">
+            {tenantParty ? (
+              <PrimaryButton disabled={busy} onClick={() => setConfirmAction('activate')}>
+                <Icon name="check" className="w-4 h-4" />
+                {t('rental.lease.activate')}
+              </PrimaryButton>
+            ) : (
+              <SecondaryButton disabled={busy} onClick={() => navigate(`/leases/${lease.id}/edit`)}>
+                <Icon name="edit" className="w-4 h-4" />
+                {t('rental.lease.add_tenant')}
+              </SecondaryButton>
+            )}
+          </div>
         </div>
       )}
 

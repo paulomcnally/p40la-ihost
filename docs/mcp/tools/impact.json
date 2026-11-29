@@ -15,7 +15,9 @@
         "internal/api/service_handlers.go",
         "internal/services/bill.go",
         "internal/storage/bill.go",
-        "internal/storage/service_bill.go"
+        "internal/storage/service_bill.go",
+        "internal/models/service.go",
+        "internal/models/service_bill.go"
       ],
       "endpoints": [
         "GET /api/services/{id}",
@@ -25,7 +27,8 @@
         "internal/mcp/tools/bills/tools_test.go",
         "internal/mcp/tools/bills/protocol_test.go",
         "internal/mcp/tools/all/contract_test.go",
-        "internal/api/mcp_backend_contract_test.go"
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/storage/service_scope_test.go"
       ]
     },
     {
@@ -157,7 +160,9 @@
         "internal/services/institution.go",
         "internal/services/institution_category.go",
         "internal/storage/institution.go",
-        "internal/storage/institution_category.go"
+        "internal/storage/institution_category.go",
+        "internal/models/institution.go",
+        "internal/models/service.go"
       ],
       "endpoints": [
         "GET /api/institutions",
@@ -166,7 +171,9 @@
       ],
       "tests": [
         "internal/mcp/tools/entities/tools_test.go",
-        "internal/mcp/tools/all/contract_test.go"
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/service_scope_test.go"
       ]
     },
     {
@@ -220,7 +227,13 @@
         "internal/storage/institution.go",
         "internal/storage/institution_category.go",
         "internal/storage/currency.go",
-        "internal/storage/service_bill.go"
+        "internal/storage/service_bill.go",
+        "internal/models/service.go",
+        "internal/models/auto_service.go",
+        "internal/models/institution.go",
+        "internal/api/auto_handlers.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_service.go"
       ],
       "endpoints": [
         "POST /api/services",
@@ -228,11 +241,15 @@
         "GET /api/homes",
         "GET /api/currencies",
         "GET /api/institution-categories",
-        "GET /api/institutions"
+        "GET /api/institutions",
+        "GET /api/autos"
       ],
       "tests": [
         "internal/mcp/tools/entities/tools_test.go",
-        "internal/mcp/tools/all/contract_test.go"
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/service_scope_test.go",
+        "internal/api/service_scope_handlers_test.go"
       ]
     },
     {
@@ -257,7 +274,11 @@
         "internal/storage/home.go",
         "internal/storage/institution.go",
         "internal/storage/bank.go",
-        "internal/storage/service.go"
+        "internal/storage/service.go",
+        "internal/models/service.go",
+        "internal/models/institution.go",
+        "internal/storage/auto.go",
+        "internal/mcp/api/autos.go"
       ],
       "endpoints": [
         "GET /api/homes",
@@ -268,7 +289,8 @@
       "tests": [
         "internal/mcp/tools/entities/tools_test.go",
         "internal/mcp/tools/entities/search_test.go",
-        "internal/mcp/tools/all/contract_test.go"
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
       ]
     },
     {
@@ -471,7 +493,10 @@
         "internal/storage/auto.go",
         "internal/storage/auto_maintenance.go",
         "internal/storage/auto_inspection.go",
-        "internal/storage/auto_service.go"
+        "internal/storage/auto_service.go",
+        "internal/models/service.go",
+        "internal/models/auto_service.go",
+        "internal/storage/service.go"
       ],
       "endpoints": [
         "GET /api/autos/{id}/available-services",
@@ -481,7 +506,9 @@
       "tests": [
         "internal/mcp/tools/autos/tools_test.go",
         "internal/mcp/tools/autos/protocol_test.go",
-        "internal/mcp/tools/all/contract_test.go"
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/storage/auto_service_available_test.go"
       ]
     },
     {
@@ -1214,7 +1241,9 @@
         "internal/storage/bill.go",
         "internal/mcp/api/reads.go",
         "internal/mcp/tools/toolkit/read.go",
-        "internal/mcp/tools/toolkit/toolkit.go"
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/storage/service_bill.go",
+        "internal/models/service_bill.go"
       ],
       "endpoints": [
         "GET /api/service-bills"
@@ -1222,7 +1251,9 @@
       "tests": [
         "internal/mcp/tools/billviews/billviews_test.go",
         "internal/mcp/tools/all/contract_test.go",
-        "internal/api/mcp_backend_contract_test.go"
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/storage/service_scope_test.go",
+        "internal/services/service_scope_test.go"
       ]
     },
     {
@@ -1239,7 +1270,9 @@
         "internal/storage/bill.go",
         "internal/mcp/api/reads.go",
         "internal/mcp/tools/toolkit/read.go",
-        "internal/mcp/tools/toolkit/toolkit.go"
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/storage/service_bill.go",
+        "internal/models/service_bill.go"
       ],
       "endpoints": [
         "GET /api/service-bills/summary"
@@ -1247,7 +1280,9 @@
       "tests": [
         "internal/mcp/tools/billviews/billviews_test.go",
         "internal/mcp/tools/all/contract_test.go",
-        "internal/api/mcp_backend_contract_test.go"
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/storage/service_scope_test.go",
+        "internal/services/service_scope_test.go"
       ]
     },
     {
@@ -1264,7 +1299,9 @@
         "internal/storage/bill.go",
         "internal/mcp/api/reads.go",
         "internal/mcp/tools/toolkit/read.go",
-        "internal/mcp/tools/toolkit/toolkit.go"
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/storage/service_bill.go",
+        "internal/models/service_bill.go"
       ],
       "endpoints": [
         "GET /api/service-bills/projection"
@@ -1272,7 +1309,9 @@
       "tests": [
         "internal/mcp/tools/billviews/billviews_test.go",
         "internal/mcp/tools/all/contract_test.go",
-        "internal/api/mcp_backend_contract_test.go"
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/storage/service_scope_test.go",
+        "internal/services/service_scope_test.go"
       ]
     },
     {
@@ -1289,7 +1328,8 @@
         "internal/storage/service.go",
         "internal/mcp/api/reads.go",
         "internal/mcp/tools/toolkit/read.go",
-        "internal/mcp/tools/toolkit/toolkit.go"
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/models/service.go"
       ],
       "endpoints": [
         "GET /api/services/{id}"
@@ -1297,7 +1337,9 @@
       "tests": [
         "internal/mcp/tools/catalog/catalog_test.go",
         "internal/mcp/tools/all/contract_test.go",
-        "internal/api/mcp_backend_contract_test.go"
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/service_scope_test.go",
+        "internal/api/service_scope_handlers_test.go"
       ]
     },
     {
@@ -1889,6 +1931,431 @@
         "internal/modules/home/workrequest/service_test.go",
         "internal/modules/home/workrequest/handlers_test.go",
         "internal/modules/home/workrequest/evidence_test.go"
+      ]
+    },
+    {
+      "name": "auto_rentals_create",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/rentals.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/rentals.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_rental_handlers.go",
+        "internal/services/auto_rental.go",
+        "internal/storage/auto_rental.go",
+        "internal/storage/auto.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_rental.go"
+      ],
+      "endpoints": [
+        "POST /api/autos/{id}/rentals"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_rental_handlers_test.go",
+        "internal/services/auto_rental_test.go",
+        "internal/mcp/tools/autos/rentals_test.go"
+      ]
+    },
+    {
+      "name": "auto_rentals_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/rentals.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/rentals.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_rental_handlers.go",
+        "internal/services/auto_rental.go",
+        "internal/storage/auto_rental.go",
+        "internal/storage/auto.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_rental.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/rentals",
+        "DELETE /api/autos/{id}/rentals/{rental_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_rental_handlers_test.go",
+        "internal/services/auto_rental_test.go",
+        "internal/mcp/tools/autos/rentals_test.go"
+      ]
+    },
+    {
+      "name": "auto_rentals_list",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/rentals.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/rentals.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_rental_handlers.go",
+        "internal/services/auto_rental.go",
+        "internal/storage/auto_rental.go",
+        "internal/storage/auto.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_rental.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/rentals"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_rental_handlers_test.go",
+        "internal/services/auto_rental_test.go",
+        "internal/mcp/tools/autos/rentals_test.go"
+      ]
+    },
+    {
+      "name": "auto_rentals_update",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/rentals.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/rentals.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_rental_handlers.go",
+        "internal/services/auto_rental.go",
+        "internal/storage/auto_rental.go",
+        "internal/storage/auto.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_rental.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/rentals",
+        "PUT /api/autos/{id}/rentals/{rental_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_rental_handlers_test.go",
+        "internal/services/auto_rental_test.go",
+        "internal/mcp/tools/autos/rentals_test.go"
+      ]
+    },
+    {
+      "name": "autos_finance_summary",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/rentals.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/tools/autos/rentals.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_rental_handlers.go",
+        "internal/services/auto_rental.go",
+        "internal/storage/auto_rental.go",
+        "internal/storage/auto.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_rental.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/finance/summary"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_rental_handlers_test.go",
+        "internal/services/auto_rental_test.go",
+        "internal/mcp/tools/autos/rentals_test.go"
+      ]
+    },
+    {
+      "name": "institutions_delete",
+      "docs": [
+        "docs/mcp/tools/entities.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/entities/institutions.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/entities/tools.go",
+        "internal/mcp/tools/entities/resolve.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/api/institution_handlers.go",
+        "internal/api/institution_category_handlers.go",
+        "internal/services/institution.go",
+        "internal/services/institution_category.go",
+        "internal/storage/institution.go",
+        "internal/storage/institution_category.go",
+        "internal/models/institution.go"
+      ],
+      "endpoints": [
+        "GET /api/institutions",
+        "DELETE /api/institutions/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/entities/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "institutions_update",
+      "docs": [
+        "docs/mcp/tools/entities.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/entities/institutions.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/entities/tools.go",
+        "internal/mcp/tools/entities/resolve.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/api/institution_handlers.go",
+        "internal/api/institution_category_handlers.go",
+        "internal/services/institution.go",
+        "internal/services/institution_category.go",
+        "internal/storage/institution.go",
+        "internal/storage/institution_category.go",
+        "internal/models/institution.go"
+      ],
+      "endpoints": [
+        "GET /api/institutions",
+        "GET /api/institution-categories",
+        "PUT /api/institutions/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/entities/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "services_delete",
+      "docs": [
+        "docs/mcp/tools/entities.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/entities/services.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/entities/tools.go",
+        "internal/mcp/tools/entities/resolve.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/api/service_handlers.go",
+        "internal/api/home_handlers.go",
+        "internal/api/institution_handlers.go",
+        "internal/api/institution_category_handlers.go",
+        "internal/api/currency_handlers.go",
+        "internal/api/auto_handlers.go",
+        "internal/services/service.go",
+        "internal/services/home.go",
+        "internal/services/institution.go",
+        "internal/services/institution_category.go",
+        "internal/services/currency.go",
+        "internal/storage/service.go",
+        "internal/storage/home.go",
+        "internal/storage/institution.go",
+        "internal/storage/institution_category.go",
+        "internal/storage/currency.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_service.go",
+        "internal/models/service.go",
+        "internal/models/auto_service.go",
+        "internal/models/institution.go"
+      ],
+      "endpoints": [
+        "GET /api/services/{id}",
+        "DELETE /api/services/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/entities/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "services_update",
+      "docs": [
+        "docs/mcp/tools/entities.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/entities/services.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/entities/tools.go",
+        "internal/mcp/tools/entities/resolve.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/api/service_handlers.go",
+        "internal/api/home_handlers.go",
+        "internal/api/institution_handlers.go",
+        "internal/api/institution_category_handlers.go",
+        "internal/api/currency_handlers.go",
+        "internal/api/auto_handlers.go",
+        "internal/services/service.go",
+        "internal/services/home.go",
+        "internal/services/institution.go",
+        "internal/services/institution_category.go",
+        "internal/services/currency.go",
+        "internal/storage/service.go",
+        "internal/storage/home.go",
+        "internal/storage/institution.go",
+        "internal/storage/institution_category.go",
+        "internal/storage/currency.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_service.go",
+        "internal/models/service.go",
+        "internal/models/auto_service.go",
+        "internal/models/institution.go"
+      ],
+      "endpoints": [
+        "GET /api/services/{id}",
+        "PUT /api/services/{id}",
+        "GET /api/homes",
+        "GET /api/currencies",
+        "GET /api/institutions",
+        "GET /api/autos"
+      ],
+      "tests": [
+        "internal/mcp/tools/entities/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "auto_inspections_list",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/inspection_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_inspection_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_inspection.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_inspection.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_inspection.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/inspections"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_records_test.go"
+      ]
+    },
+    {
+      "name": "auto_inspections_update",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/inspection_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_inspection_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_inspection.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_inspection.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_inspection.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/inspections",
+        "PUT /api/autos/{id}/inspections/{inspection_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_records_test.go"
+      ]
+    },
+    {
+      "name": "auto_inspections_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/inspection_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_inspection_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_inspection.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_inspection.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/currency.go",
+        "internal/models/auto_inspection.go"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/inspections",
+        "DELETE /api/autos/{id}/inspections/{inspection_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_records_test.go"
       ]
     }
   ],

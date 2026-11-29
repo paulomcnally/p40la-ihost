@@ -7,6 +7,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { useToast } from '../components/Toast'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Select, { addOption } from '../components/Select'
+import Tabs from '../components/Tabs'
 import DeleteModal from '../components/DeleteModal'
 import NumberInput from '../components/NumberInput'
 import PhoneInput from '../components/PhoneInput'
@@ -410,22 +411,16 @@ export default function LeaseFormPage() {
     <form onSubmit={submit} className="max-w-3xl mx-auto space-y-4" noValidate>
       <h2 className="text-lg sm:text-xl font-bold">{isEdit ? t('rental.lease.edit') : t('rental.lease.create')}</h2>
 
-      <div className="flex gap-1 p-1 bg-bg rounded-ios-sm" role="tablist">
-        {(['general', 'terms', 'parties'] as LeaseTab[]).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab}
-            onClick={() => setActiveTab(tab)}
-            className={`flex-1 px-3 py-2 rounded-ios-sm text-sm font-medium min-h-[40px] transition-colors ${
-              activeTab === tab ? 'bg-card text-primary shadow-ios' : 'text-text-secondary hover:text-text'
-            }`}
-          >
-            {t(`rental.lease.tab_${tab}`)}
-          </button>
-        ))}
-      </div>
+      <Tabs<LeaseTab>
+        id="lease-form-tabs"
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { key: 'general', label: t('rental.lease.tab_general'), icon: 'home' },
+          { key: 'terms', label: t('rental.lease.tab_terms'), icon: 'bill' },
+          { key: 'parties', label: t('rental.lease.tab_parties'), icon: 'group' },
+        ]}
+      />
 
       {activeTab === 'general' && (
       <SectionCard title={t('rental.lease.property')}>

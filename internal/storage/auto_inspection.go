@@ -24,9 +24,11 @@ func (s *AutoInspectionStorage) ListByAuto(ctx context.Context, autoID int64) ([
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT
 			i.id, i.auto_id, i.performed_at, i.inspection_year, i.institution_id,
-			i.result, i.notes, COALESCE(inst.name, ''), i.created_at, i.updated_at
+			i.result, i.notes, i.amount, i.currency_id, COALESCE(c.code, ''),
+			COALESCE(inst.name, ''), i.created_at, i.updated_at
 		FROM auto_inspections i
 		LEFT JOIN institutions inst ON inst.id = i.institution_id
+		LEFT JOIN currencies c ON c.id = i.currency_id
 		WHERE i.auto_id = ?
 		ORDER BY i.inspection_year DESC, i.performed_at DESC, i.id DESC
 	`, autoID)
@@ -52,9 +54,11 @@ func (s *AutoInspectionStorage) GetByID(ctx context.Context, autoID, id int64) (
 	row := s.db.QueryRowContext(ctx, `
 		SELECT
 			i.id, i.auto_id, i.performed_at, i.inspection_year, i.institution_id,
-			i.result, i.notes, COALESCE(inst.name, ''), i.created_at, i.updated_at
+			i.result, i.notes, i.amount, i.currency_id, COALESCE(c.code, ''),
+			COALESCE(inst.name, ''), i.created_at, i.updated_at
 		FROM auto_inspections i
 		LEFT JOIN institutions inst ON inst.id = i.institution_id
+		LEFT JOIN currencies c ON c.id = i.currency_id
 		WHERE i.auto_id = ? AND i.id = ?
 	`, autoID, id)
 
@@ -76,12 +80,14 @@ func (s *AutoInspectionStorage) Create(
 	performedAt string,
 	inspectionYear, institutionID int64,
 	result, notes string,
+	amount float64,
+	currencyID *int64,
 ) (*models.AutoInspection, error) {
 	res, err := s.db.ExecContext(ctx, `
 		INSERT INTO auto_inspections
-			(auto_id, performed_at, inspection_year, institution_id, result, notes)
-		VALUES (?, ?, ?, ?, ?, ?)
-	`, autoID, performedAt, inspectionYear, institutionID, result, notes)
+			(auto_id, performed_at, inspection_year, institution_id, result, notes, amount, currency_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	`, autoID, performedAt, inspectionYear, institutionID, result, notes, amount, currencyID)
 	if err != nil {
 		return nil, fmt.Errorf("crear inspección: %w", err)
 	}
@@ -107,13 +113,15 @@ func (s *AutoInspectionStorage) Update(
 	performedAt string,
 	inspectionYear, institutionID int64,
 	result, notes string,
+	amount float64,
+	currencyID *int64,
 ) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `
 		UPDATE auto_inspections
 		SET performed_at = ?, inspection_year = ?, institution_id = ?, result = ?,
-			notes = ?, updated_at = CURRENT_TIMESTAMP
+			notes = ?, amount = ?, currency_id = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE auto_id = ? AND id = ?
-	`, performedAt, inspectionYear, institutionID, result, notes, autoID, id)
+	`, performedAt, inspectionYear, institutionID, result, notes, amount, currencyID, autoID, id)
 	if err != nil {
 		return false, fmt.Errorf("actualizar inspección: %w", err)
 	}
@@ -193,11 +201,16 @@ type autoInspectionScanner interface {
 
 func scanAutoInspection(scanner autoInspectionScanner) (models.AutoInspectionDetail, error) {
 	var item models.AutoInspectionDetail
+	var currencyID sql.NullInt64
 	if err := scanner.Scan(
 		&item.ID, &item.AutoID, &item.PerformedAt, &item.InspectionYear, &item.InstitutionID,
-		&item.Result, &item.Notes, &item.InstitutionName, &item.CreatedAt, &item.UpdatedAt,
+		&item.Result, &item.Notes, &item.Amount, &currencyID, &item.CurrencyCode,
+		&item.InstitutionName, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return item, fmt.Errorf("escanear inspección: %w", err)
+	}
+	if currencyID.Valid {
+		item.CurrencyID = &currencyID.Int64
 	}
 	return item, nil
 }

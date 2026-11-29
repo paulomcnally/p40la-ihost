@@ -86,7 +86,7 @@ func newAutoRecordsFixture(t *testing.T) *autoRecordsFixture {
 	dataDir := t.TempDir()
 	attachmentService := NewAutoAttachmentService(attachmentStorage, autoStorage, dataDir)
 	maintenanceService := NewAutoMaintenanceService(maintenanceStorage, autoStorage, institutionStorage, currencyStorage, attachmentService)
-	inspectionService := NewAutoInspectionService(inspectionStorage, autoStorage, institutionStorage, attachmentService)
+	inspectionService := NewAutoInspectionService(inspectionStorage, autoStorage, institutionStorage, currencyStorage, attachmentService)
 	fixedNow := time.Date(2026, time.November, 7, 12, 0, 0, 0, time.UTC)
 	maintenanceService.now = func() time.Time { return fixedNow }
 	inspectionService.now = func() time.Time { return fixedNow }

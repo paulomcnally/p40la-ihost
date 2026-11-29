@@ -15,6 +15,7 @@ type EntitiesSearchInput struct {
 	Query  string `json:"query,omitempty" jsonschema:"Texto a buscar por nombre (sin distinguir mayúsculas ni acentos). Vacío lista las primeras entidades"`
 	Home   string `json:"home,omitempty" jsonschema:"Solo para service: nombre del hogar para filtrar"`
 	HomeID *int64 `json:"home_id,omitempty" jsonschema:"Solo para service: ID del hogar para filtrar (gana sobre home)"`
+	Scope  string `json:"scope,omitempty" jsonschema:"Solo para service o institution: filtra por ámbito home o auto"`
 	Limit  *int   `json:"limit,omitempty" jsonschema:"Máximo de resultados (default 10, máximo 50)"`
 }
 
@@ -24,7 +25,9 @@ type SearchItem struct {
 	Name            string   `json:"name"`
 	Address         string   `json:"address,omitempty"`
 	Usage           string   `json:"usage,omitempty"`
-	HomeID          *int64   `json:"home_id,omitempty"`
+	Scope           string   `json:"scope,omitempty"`
+	HomeID          *int64   `json:"home_id"`
+	AutoID          *int64   `json:"auto_id,omitempty"`
 	Institution     string   `json:"institution,omitempty"`
 	CurrencyID      *int64   `json:"currency_id,omitempty"`
 	Frequency       string   `json:"frequency,omitempty"`
@@ -70,6 +73,13 @@ func (t *Toolset) entitiesSearch(ctx context.Context, _ *mcp.CallToolRequest, in
 	if len(query) > searchMaxQuery {
 		return toolkit.ToolError("invalid_request", "query supera los 100 caracteres.", "Acortá el término de búsqueda.")
 	}
+	scope := strings.ToLower(strings.TrimSpace(in.Scope))
+	if scope != "" && scope != "home" && scope != "auto" {
+		return toolkit.ToolError("invalid_value", "scope debe ser home o auto.", "Valores válidos: home, auto.")
+	}
+	if scope != "" && entity != "service" && entity != "institution" {
+		return toolkit.ToolError("invalid_request", "scope solo aplica a service o institution.", "")
+	}
 	limit := searchDefaultLimit
 	if in.Limit != nil {
 		limit = *in.Limit
@@ -100,10 +110,14 @@ func (t *Toolset) entitiesSearch(ctx context.Context, _ *mcp.CallToolRequest, in
 			return toolkit.APIError(err)
 		}
 		for _, institution := range institutions {
+			if scope != "" && institution.Scope != scope && institution.Scope != "both" {
+				continue
+			}
 			items = append(items, SearchItem{
 				ID:         institution.ID,
 				Name:       institution.Name,
 				CategoryID: institution.CategoryID,
+				Scope:      institution.Scope,
 			})
 		}
 	case "bank":
@@ -137,14 +151,18 @@ func (t *Toolset) entitiesSearch(ctx context.Context, _ *mcp.CallToolRequest, in
 			return toolkit.APIError(err)
 		}
 		for _, service := range services {
-			home := service.HomeID
+			if scope != "" && service.Scope != scope {
+				continue
+			}
 			currency := service.CurrencyID
 			amount := service.SuggestedAmount
 			active := service.Active
 			items = append(items, SearchItem{
 				ID:              service.ID,
 				Name:            service.Name,
-				HomeID:          &home,
+				Scope:           service.Scope,
+				HomeID:          service.HomeID,
+				AutoID:          service.AutoID,
 				Institution:     service.Institution,
 				CurrencyID:      &currency,
 				Frequency:       service.Frequency,

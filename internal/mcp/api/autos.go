@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"net/http"
 )
 
 // AutosAPI es el contrato de autos que consumen las tools. Permite usar una
@@ -104,23 +105,28 @@ type Maintenance struct {
 
 // InspectionRequest es el contrato de POST /api/autos/{id}/inspections.
 type InspectionRequest struct {
-	PerformedAt    string `json:"performed_at"`
-	InspectionYear int64  `json:"inspection_year"`
-	InstitutionID  int64  `json:"institution_id"`
-	Result         string `json:"result"`
-	Notes          string `json:"notes"`
+	PerformedAt    string  `json:"performed_at"`
+	InspectionYear int64   `json:"inspection_year"`
+	InstitutionID  int64   `json:"institution_id"`
+	Result         string  `json:"result"`
+	Notes          string  `json:"notes"`
+	Amount         float64 `json:"amount"`
+	CurrencyID     *int64  `json:"currency_id,omitempty"`
 }
 
 // Inspection es una inspección mecánica registrada.
 type Inspection struct {
-	ID              int64  `json:"id"`
-	AutoID          int64  `json:"auto_id"`
-	PerformedAt     string `json:"performed_at"`
-	InspectionYear  int64  `json:"inspection_year"`
-	InstitutionID   int64  `json:"institution_id"`
-	InstitutionName string `json:"institution_name,omitempty"`
-	Result          string `json:"result"`
-	Notes           string `json:"notes"`
+	ID              int64   `json:"id"`
+	AutoID          int64   `json:"auto_id"`
+	PerformedAt     string  `json:"performed_at"`
+	InspectionYear  int64   `json:"inspection_year"`
+	InstitutionID   int64   `json:"institution_id"`
+	InstitutionName string  `json:"institution_name,omitempty"`
+	Result          string  `json:"result"`
+	Notes           string  `json:"notes"`
+	Amount          float64 `json:"amount"`
+	CurrencyID      *int64  `json:"currency_id,omitempty"`
+	CurrencyCode    string  `json:"currency_code,omitempty"`
 }
 
 // InspectionSchedule es el cronograma calculado por el backend.
@@ -171,6 +177,66 @@ type InsuranceDetail struct {
 	Active          bool    `json:"active"`
 	StartDate       *string `json:"start_date,omitempty"`
 	EndDate         *string `json:"end_date,omitempty"`
+}
+
+// AutoRentalRequest es el contrato de POST/PUT /api/autos/{id}/rentals.
+type AutoRentalRequest struct {
+	StartDate   string  `json:"start_date"`
+	EndDate     string  `json:"end_date"`
+	DailyAmount float64 `json:"daily_amount"`
+	CurrencyID  int64   `json:"currency_id"`
+	Status      string  `json:"status"`
+	Tenant      string  `json:"tenant"`
+	Notes       string  `json:"notes"`
+}
+
+// AutoRental es un alquiler diario de un vehículo.
+type AutoRental struct {
+	ID          int64   `json:"id"`
+	AutoID      int64   `json:"auto_id"`
+	StartDate   string  `json:"start_date"`
+	EndDate     string  `json:"end_date"`
+	DailyAmount float64 `json:"daily_amount"`
+	CurrencyID  int64   `json:"currency_id"`
+	Status      string  `json:"status"`
+	Tenant      string  `json:"tenant"`
+	Notes       string  `json:"notes"`
+	Days        int     `json:"days"`
+	Total       float64 `json:"total"`
+}
+
+// AutoFinanceMoney es un importe en una moneda.
+type AutoFinanceMoney struct {
+	Currency string  `json:"currency"`
+	Amount   float64 `json:"amount"`
+}
+
+// AutoFinanceRow es el resumen mensual de un vehículo.
+type AutoFinanceRow struct {
+	AutoID          int64              `json:"auto_id"`
+	Name            string             `json:"name"`
+	Income          []AutoFinanceMoney `json:"income"`
+	Expenses        []AutoFinanceMoney `json:"expenses"`
+	Net             []AutoFinanceMoney `json:"net"`
+	PendingIncome   []AutoFinanceMoney `json:"pending_income"`
+	PendingExpenses []AutoFinanceMoney `json:"pending_expenses"`
+}
+
+// AutoFinanceTotals agrega el resumen de todos los vehículos.
+type AutoFinanceTotals struct {
+	Income          []AutoFinanceMoney `json:"income"`
+	Expenses        []AutoFinanceMoney `json:"expenses"`
+	Net             []AutoFinanceMoney `json:"net"`
+	PendingIncome   []AutoFinanceMoney `json:"pending_income"`
+	PendingExpenses []AutoFinanceMoney `json:"pending_expenses"`
+}
+
+// AutoFinanceSummary es la respuesta de /api/autos/finance/summary.
+type AutoFinanceSummary struct {
+	Year   int               `json:"year"`
+	Month  int               `json:"month"`
+	Autos  []AutoFinanceRow  `json:"autos"`
+	Totals AutoFinanceTotals `json:"totals"`
 }
 
 // AvailableService es el subconjunto de un servicio que puede asociarse como
@@ -271,6 +337,22 @@ func (c *Client) CreateInspection(ctx context.Context, autoID int64, req Inspect
 	return &inspection, nil
 }
 
+// UpdateInspection actualiza una inspección existente.
+func (c *Client) UpdateInspection(ctx context.Context, autoID, inspectionID int64, req InspectionRequest) (*Inspection, error) {
+	var inspection Inspection
+	path := fmt.Sprintf("/api/autos/%d/inspections/%d", autoID, inspectionID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &inspection, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &inspection, nil
+}
+
+// DeleteInspection elimina una inspección.
+func (c *Client) DeleteInspection(ctx context.Context, autoID, inspectionID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/inspections/%d", autoID, inspectionID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
+}
+
 // ListInspections devuelve las inspecciones y el cronograma de un auto.
 func (c *Client) ListInspections(ctx context.Context, autoID int64) (*InspectionList, error) {
 	var list InspectionList
@@ -299,6 +381,52 @@ func (c *Client) CreateInsurance(ctx context.Context, autoID int64, req Insuranc
 		return nil, err
 	}
 	return &insurance, nil
+}
+
+// ListAutoRentals devuelve los alquileres de un auto.
+func (c *Client) ListAutoRentals(ctx context.Context, autoID int64) ([]AutoRental, error) {
+	var items []AutoRental
+	path := fmt.Sprintf("/api/autos/%d/rentals", autoID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &items, nil); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// CreateAutoRental crea un alquiler diario.
+func (c *Client) CreateAutoRental(ctx context.Context, autoID int64, req AutoRentalRequest) (*AutoRental, error) {
+	var item AutoRental
+	path := fmt.Sprintf("/api/autos/%d/rentals", autoID)
+	if err := c.doJSON(ctx, http.MethodPost, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// UpdateAutoRental actualiza un alquiler existente.
+func (c *Client) UpdateAutoRental(ctx context.Context, autoID, rentalID int64, req AutoRentalRequest) (*AutoRental, error) {
+	var item AutoRental
+	path := fmt.Sprintf("/api/autos/%d/rentals/%d", autoID, rentalID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// DeleteAutoRental elimina un alquiler.
+func (c *Client) DeleteAutoRental(ctx context.Context, autoID, rentalID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/rentals/%d", autoID, rentalID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
+}
+
+// GetAutoFinanceSummary devuelve el resumen mensual de ingresos y gastos.
+func (c *Client) GetAutoFinanceSummary(ctx context.Context, year, month int) (*AutoFinanceSummary, error) {
+	var summary AutoFinanceSummary
+	path := fmt.Sprintf("/api/autos/finance/summary?year=%d&month=%d", year, month)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &summary, nil); err != nil {
+		return nil, err
+	}
+	return &summary, nil
 }
 
 func sourceHeaders() map[string]string {

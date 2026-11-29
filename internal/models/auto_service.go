@@ -14,6 +14,15 @@ type AutoService struct {
 	CreatedAt     time.Time `json:"created_at"`
 }
 
+// AutoServicePolicy es el bloque opcional de póliza que se crea junto con un
+// servicio de auto (SPEC-167 REQ-004).
+type AutoServicePolicy struct {
+	CoverageType  string  `json:"coverage_type"`
+	PolicyNumber  string  `json:"policy_number"`
+	Certificate   *string `json:"certificate,omitempty"`
+	InsurerNumber string  `json:"insurer_number"`
+}
+
 // AutoServiceDetail incluye info del servicio e institución para la API.
 type AutoServiceDetail struct {
 	ID              int64   `json:"id"`
@@ -26,6 +35,8 @@ type AutoServiceDetail struct {
 	ServiceName     string  `json:"service_name"`
 	InstitutionName string  `json:"institution_name"`
 	InstitutionID   *int64  `json:"institution_id,omitempty"`
+	Scope           string  `json:"scope"`
+	ServiceAutoID   *int64  `json:"service_auto_id,omitempty"`
 	CurrencyID      int64   `json:"currency_id"`
 	SuggestedAmount float64 `json:"suggested_amount"`
 	Frequency       string  `json:"frequency"`

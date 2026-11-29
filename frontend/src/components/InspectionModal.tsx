@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { useAppStore } from '../stores/appStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { Icon } from './Icons'
-import Select from './Select'
+import NumberInput from './NumberInput'
+import QuickInstitutionModal from './QuickInstitutionModal'
+import Select, { ADD_OPTION_VALUE, addOption } from './Select'
 import type { AutoInspection, AutoInspectionResult, Institution, InstitutionCategory } from '../types'
 
 function todayISO(): string {
@@ -27,6 +30,7 @@ export default function InspectionModal({
   onCancel: () => void
 }) {
   const { t } = useI18nStore()
+  const { currencies, loadCurrencies } = useAppStore()
   const isEditing = !!inspection
 
   const firstDueYear = autoYear + 2
@@ -51,27 +55,40 @@ export default function InspectionModal({
   const [institutionId, setInstitutionId] = useState<number | ''>(inspection?.institution_id ?? '')
   const [result, setResult] = useState<AutoInspectionResult>(inspection?.result ?? 'approved')
   const [notes, setNotes] = useState(inspection?.notes ?? '')
+  const [amount, setAmount] = useState<number | ''>(inspection?.amount ?? 0)
+  const [currencyId, setCurrencyId] = useState<number | ''>(inspection?.currency_id ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [quickOpen, setQuickOpen] = useState(false)
 
   useEffect(() => {
+    loadCurrencies()
     Promise.all([api.institutions.list(), api.institutionCategories.list()])
       .then(([instList, catList]) => {
         setInstitutions(instList || [])
         setCategories(catList || [])
       })
       .finally(() => setLoading(false))
-  }, [])
+  }, [loadCurrencies])
+
+  useEffect(() => {
+    if (!currencyId && currencies.length > 0) {
+      setCurrencyId(inspection?.currency_id ?? currencies[0].id)
+    }
+  }, [currencies, currencyId, inspection])
 
   const inspectionCategory = categories.find((category) => category.key === 'mechanical_inspection')
   const centers = inspectionCategory
     ? institutions.filter((institution) => institution.category_id === inspectionCategory.id)
     : []
-  const centerOptions = centers.map((institution) => ({
-    value: institution.id,
-    label: institution.name,
-  }))
+  const centerOptions = [
+    ...centers.map((institution) => ({
+      value: institution.id,
+      label: institution.name,
+    })),
+    ...(inspectionCategory ? [addOption(t('app.add'))] : []),
+  ]
   const resultOptions = [
     { value: 'approved', label: t('autos.inspections.result_approved') },
     { value: 'rejected', label: t('autos.inspections.result_rejected') },
@@ -87,6 +104,15 @@ export default function InspectionModal({
       setError(t('autos.inspections.institution_required'))
       return
     }
+    const numericAmount = typeof amount === 'number' ? amount : 0
+    if (numericAmount < 0) {
+      setError(t('autos.inspections.amount_invalid'))
+      return
+    }
+    if (numericAmount > 0 && !currencyId) {
+      setError(t('autos.inspections.currency_required'))
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -96,6 +122,8 @@ export default function InspectionModal({
         institution_id: Number(institutionId),
         result,
         notes: notes.trim(),
+        amount: numericAmount,
+        currency_id: numericAmount > 0 ? Number(currencyId) : undefined,
       }
       const saved = isEditing && inspection
         ? await api.autos.updateInspection(autoId, inspection.id, body)
@@ -164,20 +192,18 @@ export default function InspectionModal({
                 <Select
                   options={centerOptions}
                   value={institutionId}
-                  onChange={(value) => setInstitutionId(value === '' ? '' : Number(value))}
+                  onChange={(value) => {
+                    if (value === ADD_OPTION_VALUE) {
+                      setQuickOpen(true)
+                      return
+                    }
+                    setInstitutionId(value === '' ? '' : Number(value))
+                  }}
                   placeholder={t('autos.inspections.select_institution')}
                   searchable
                   searchPlaceholder={t('app.search')}
                   emptyLabel={t('app.no_results')}
                 />
-                {centers.length === 0 && (
-                  <p className="text-xs text-text-secondary mt-1">
-                    {t('autos.inspections.no_centers')}{' '}
-                    <a href="/institutions/new" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                      {t('autos.inspections.create_institution')}
-                    </a>
-                  </p>
-                )}
               </div>
 
               <div>
@@ -188,6 +214,32 @@ export default function InspectionModal({
                   onChange={(value) => setResult(value as AutoInspectionResult)}
                   placeholder={t('autos.inspections.select_result')}
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">{t('autos.inspections.amount')}</label>
+                  <NumberInput
+                    value={amount}
+                    onValueChange={(value) => {
+                      setAmount(value)
+                      if (error === t('autos.inspections.amount_invalid')) setError('')
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">{t('autos.inspections.currency')}</label>
+                  <Select
+                    options={currencies.map((currency) => ({
+                      value: currency.id,
+                      label: `${currency.code} (${currency.symbol})`,
+                    }))}
+                    value={currencyId}
+                    onChange={(value) => setCurrencyId(value === '' ? '' : Number(value))}
+                    placeholder={t('autos.inspections.select_currency')}
+                    searchable
+                  />
+                </div>
               </div>
 
               <div>
@@ -225,6 +277,23 @@ export default function InspectionModal({
           </button>
         </div>
       </div>
+
+      {quickOpen && inspectionCategory && (
+        <QuickInstitutionModal
+          title={t('autos.inspections.create_center')}
+          categoryID={inspectionCategory.id}
+          categoryName={inspectionCategory.name}
+          onCreated={(institution) => {
+            setInstitutions(prev => (
+              prev.some((item) => item.id === institution.id)
+                ? prev
+                : [...prev, institution].sort((a, b) => a.name.localeCompare(b.name))
+            ))
+            setInstitutionId(institution.id)
+          }}
+          onClose={() => setQuickOpen(false)}
+        />
+      )}
     </div>
   )
 }

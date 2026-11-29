@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,14 +10,25 @@ import (
 	"github.com/paulomcnally/p40la-ihost/internal/storage"
 )
 
+// ErrServiceRequiresAuto indica que no se puede quitar la póliza del vehículo
+// que es destino de un servicio de auto (SPEC-167 REQ-012).
+var ErrServiceRequiresAuto = errors.New("el servicio tiene este vehículo como destino; cambiá el tipo de servicio antes de quitarlo")
+
 // AutoServiceService contiene la lógica de negocio para seguros de autos.
 type AutoServiceService struct {
 	autoServiceStorage *storage.AutoServiceStorage
+	serviceStorage     *storage.ServiceStorage
 }
 
 // NewAutoServiceService crea un nuevo AutoServiceService.
 func NewAutoServiceService(st *storage.AutoServiceStorage) *AutoServiceService {
 	return &AutoServiceService{autoServiceStorage: st}
+}
+
+// SetServiceStorage inyecta el storage de servicios para validar el destino
+// del gasto al quitar una póliza (SPEC-167).
+func (s *AutoServiceService) SetServiceStorage(st *storage.ServiceStorage) {
+	s.serviceStorage = st
 }
 
 // ListByAuto devuelve los seguros de un auto.
@@ -70,8 +82,18 @@ func (s *AutoServiceService) Update(ctx context.Context, autoID, serviceID int64
 	return nil
 }
 
-// Delete elimina un seguro de un auto.
+// Delete elimina un seguro de un auto. No permite quitar la póliza del
+// vehículo que es destino de un servicio de auto (SPEC-167 REQ-012).
 func (s *AutoServiceService) Delete(ctx context.Context, autoID, serviceID int64) error {
+	if s.serviceStorage != nil {
+		svc, err := s.serviceStorage.GetByID(ctx, serviceID)
+		if err != nil {
+			return err
+		}
+		if svc != nil && svc.Scope == models.ScopeAuto && svc.AutoID != nil && *svc.AutoID == autoID {
+			return ErrServiceRequiresAuto
+		}
+	}
 	return s.autoServiceStorage.Delete(ctx, autoID, serviceID)
 }
 

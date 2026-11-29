@@ -45,6 +45,11 @@ func TestMCPBackendContract(t *testing.T) {
 	mustExec("INSERT INTO homes (name) VALUES ('Casa Demo')")
 	mustExec(`INSERT INTO services (home_id, name, institution, currency_id, frequency, suggested_amount, active, icon_key, billing_type, is_recurring)
 		VALUES (1, 'Servicio Demo', 'Proveedor Demo', 1, 'monthly', 100, 1, 'internet', 'fixed', 1)`)
+	mustExec(`INSERT INTO institutions (name, category_id, scope)
+		VALUES ('Aseguradora Demo', (SELECT id FROM institution_categories WHERE key = 'insurance'), 'auto')`)
+	mustExec("INSERT INTO autos (year, model, brand, color, placa) VALUES (2024, 'Hilux Demo', 'Toyota Demo', 'white', 'DEMO-001')")
+	mustExec(`INSERT INTO services (scope, auto_id, name, institution, institution_id, currency_id, frequency, suggested_amount, active, icon_key, billing_type, is_recurring)
+		VALUES ('auto', 1, 'Seguro Demo', 'Aseguradora Demo', (SELECT id FROM institutions WHERE name = 'Aseguradora Demo'), 1, 'yearly', 300, 1, 'insurance', 'fixed', 1)`)
 
 	billStorage := storage.NewBillStorage(database)
 	serviceStorage := storage.NewServiceStorage(database)
@@ -102,10 +107,23 @@ func TestMCPBackendContract(t *testing.T) {
 	moduleRegistry.Register(maintenanceModule)
 	moduleRegistry.Register(homeworkrequest.New(database, maintenanceModule.Service(), t.TempDir(), homeworkrequest.UploadConfig{Secret: "demo-secret-demo-secret-demo-secret", TTL: homeworkrequest.DefaultUploadTTL}))
 
+	autoInsuranceService := services.NewAutoServiceService(storage.NewAutoServiceStorage(database))
+	autoInsuranceService.SetServiceStorage(serviceStorage)
+	autoServiceHandlers := NewAutoServiceHandlers(autoInsuranceService)
+	institutionHandlers := NewInstitutionHandlers(services.NewInstitutionService(storage.NewInstitutionStorage(database)), nil)
+	autoRentalHandlers := NewAutoRentalHandlers(services.NewAutoRentalService(
+		storage.NewAutoRentalStorage(database),
+		storage.NewAutoStorage(database),
+		currencyStorage,
+	))
+
 	handler := &Handler{
 		service:        serviceHandlers,
 		bill:           billHandlers,
 		home:           homeHandlers,
+		institution:    institutionHandlers,
+		autoService:    autoServiceHandlers,
+		autoRental:     autoRentalHandlers,
 		budget:         budgetHandlers,
 		webhooks:       &WebhookHandlers{},
 		apiKeys:        apiKeyService,
@@ -136,8 +154,67 @@ func TestMCPBackendContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetService: %v", err)
 	}
-	if service.Name != "Servicio Demo" || service.ID != 1 {
+	if service.Name != "Servicio Demo" || service.ID != 1 || service.Scope != "home" || service.HomeID == nil || *service.HomeID != 1 {
 		t.Fatalf("servicio inesperado: %+v", service)
+	}
+
+	autoService, err := client.GetService(requestCtx, 2)
+	if err != nil {
+		t.Fatalf("GetService auto: %v", err)
+	}
+	if autoService.Scope != "auto" || autoService.HomeID != nil || autoService.AutoID == nil || *autoService.AutoID != 1 {
+		t.Fatalf("servicio auto inesperado: %+v", autoService)
+	}
+
+	// CRUD de instituciones y servicios por MCP (SPEC-167, DELIV-MCP-CRUD).
+	createdInstitution, err := client.CreateInstitution(requestCtx, mcpapi.InstitutionCreateRequest{
+		Name: "Proveedor CRUD Demo", Scope: "both",
+	})
+	if err != nil {
+		t.Fatalf("CreateInstitution: %v", err)
+	}
+	updatedInstitution, err := client.UpdateInstitution(requestCtx, createdInstitution.ID, mcpapi.InstitutionCreateRequest{
+		Name: "Proveedor CRUD Demo", Scope: "auto",
+	})
+	if err != nil || updatedInstitution.Scope != "auto" {
+		t.Fatalf("UpdateInstitution: %v %+v", err, updatedInstitution)
+	}
+	if err := client.DeleteInstitution(requestCtx, createdInstitution.ID); err != nil {
+		t.Fatalf("DeleteInstitution: %v", err)
+	}
+
+	homeIDValue := int64(1)
+	institutionIDValue := int64(1)
+	createdService, err := client.CreateService(requestCtx, mcpapi.ServiceCreateRequest{
+		Scope:         "home",
+		HomeID:        &homeIDValue,
+		Name:          "Servicio CRUD Demo",
+		CurrencyID:    1,
+		Frequency:     "monthly",
+		Active:        false,
+		IconKey:       "other",
+		BillingType:   "variable",
+		InstitutionID: &institutionIDValue,
+	})
+	if err != nil {
+		t.Fatalf("CreateService CRUD: %v", err)
+	}
+	updatedService, err := client.UpdateService(requestCtx, createdService.ID, mcpapi.ServiceCreateRequest{
+		Scope:         "home",
+		HomeID:        &homeIDValue,
+		Name:          "Servicio CRUD Demo Editado",
+		CurrencyID:    1,
+		Frequency:     "monthly",
+		Active:        false,
+		IconKey:       "other",
+		BillingType:   "variable",
+		InstitutionID: &institutionIDValue,
+	})
+	if err != nil || updatedService.Name != "Servicio CRUD Demo Editado" {
+		t.Fatalf("UpdateService: %v %+v", err, updatedService)
+	}
+	if err := client.DeleteService(requestCtx, createdService.ID); err != nil {
+		t.Fatalf("DeleteService: %v", err)
 	}
 
 	home, err := client.UpdateHome(requestCtx, 1, mcpapi.HomeUpdateRequest{
@@ -396,6 +473,154 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 	if len(initialBills) != 0 {
 		t.Fatalf("facturas iniciales = %d, quiero 0", len(initialBills))
+	}
+
+	// Servicio auto (SPEC-167): bills_list no rompe con home_id NULL.
+	autoInitialBills, err := client.ListBills(requestCtx, 2)
+	if err != nil {
+		t.Fatalf("ListBills auto inicial: %v", err)
+	}
+	if len(autoInitialBills) != 0 {
+		t.Fatalf("facturas auto iniciales = %d, quiero 0", len(autoInitialBills))
+	}
+	autoGenerated, err := client.GenerateBills(requestCtx, 2, mcpapi.GenerateRequest{
+		From:   "2026-01",
+		To:     "2026-02",
+		DryRun: false,
+	})
+	if err != nil {
+		t.Fatalf("GenerateBills auto: %v", err)
+	}
+	if autoGenerated.Created != 1 || autoGenerated.ServiceName != "Seguro Demo" {
+		t.Fatalf("generación auto inesperada: %+v", autoGenerated)
+	}
+	autoPaid, err := client.PayBills(requestCtx, 2, mcpapi.PayRequest{
+		Month:  "2026-01",
+		DryRun: true,
+	})
+	if err != nil {
+		t.Fatalf("PayBills auto dry-run: %v", err)
+	}
+	if !autoPaid.DryRun || len(autoPaid.Items) != 1 {
+		t.Fatalf("pago auto inesperado: %+v", autoPaid)
+	}
+
+	available, err := client.ListAvailableServices(requestCtx, 1)
+	if err != nil {
+		t.Fatalf("ListAvailableServices: %v", err)
+	}
+	foundAuto := false
+	for _, item := range available {
+		if item.ID == 2 {
+			foundAuto = true
+		}
+		if item.ID == 1 {
+			t.Fatalf("un servicio de casa no debe ofrecerse como seguro de auto: %+v", item)
+		}
+	}
+	if !foundAuto {
+		t.Fatalf("el servicio auto no apareció en available-services: %+v", available)
+	}
+	insurance, err := client.CreateInsurance(requestCtx, 1, mcpapi.InsuranceRequest{
+		ServiceID:     2,
+		CoverageType:  "full_cover",
+		PolicyNumber:  "POL-DEMO-001",
+		InsurerNumber: "ASE-DEMO-001",
+	})
+	if err != nil {
+		t.Fatalf("CreateInsurance: %v", err)
+	}
+	if insurance.ServiceID != 2 || insurance.CoverageType != "full_cover" {
+		t.Fatalf("seguro inesperado: %+v", insurance)
+	}
+
+	// Alquileres diarios y resumen financiero por auto (SPEC-167 ampliación).
+	rental, err := client.CreateAutoRental(requestCtx, 1, mcpapi.AutoRentalRequest{
+		StartDate:   "2026-01-30",
+		EndDate:     "2026-02-02",
+		DailyAmount: 100,
+		CurrencyID:  1,
+		Status:      "paid",
+		Tenant:      "Cliente Demo",
+	})
+	if err != nil {
+		t.Fatalf("CreateAutoRental: %v", err)
+	}
+	if rental.Days != 4 || rental.Total != 400 {
+		t.Fatalf("alquiler inesperado: %+v", rental)
+	}
+	rentals, err := client.ListAutoRentals(requestCtx, 1)
+	if err != nil || len(rentals) != 1 || rentals[0].ID != rental.ID {
+		t.Fatalf("ListAutoRentals: %v %+v", err, rentals)
+	}
+	updatedRental, err := client.UpdateAutoRental(requestCtx, 1, rental.ID, mcpapi.AutoRentalRequest{
+		StartDate:   "2026-01-30",
+		EndDate:     "2026-02-02",
+		DailyAmount: 150,
+		CurrencyID:  1,
+		Status:      "paid",
+		Tenant:      "Cliente Demo",
+	})
+	if err != nil || updatedRental.Total != 600 {
+		t.Fatalf("UpdateAutoRental: %v %+v", err, updatedRental)
+	}
+	finance, err := client.GetAutoFinanceSummary(requestCtx, 2026, 1)
+	if err != nil {
+		t.Fatalf("GetAutoFinanceSummary: %v", err)
+	}
+	foundFinance := false
+	for _, row := range finance.Autos {
+		if row.AutoID == 1 && len(row.Income) == 1 && row.Income[0].Amount == 300 {
+			foundFinance = true
+		}
+	}
+	if !foundFinance {
+		t.Fatalf("resumen financiero inesperado: %+v", finance.Autos)
+	}
+	if err := client.DeleteAutoRental(requestCtx, 1, rental.ID); err != nil {
+		t.Fatalf("DeleteAutoRental: %v", err)
+	}
+
+	// service-bills incluye el destino auto y projection no rompe con home_id NULL.
+	detailReq, err := http.NewRequestWithContext(requestCtx, http.MethodGet, server.URL+"/api/service-bills?year=2026&month=1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	detailReq.Header.Set("Authorization", "Bearer "+apiKey)
+	detailResp, err := http.DefaultClient.Do(detailReq)
+	if err != nil {
+		t.Fatalf("service-bills: %v", err)
+	}
+	defer detailResp.Body.Close()
+	if detailResp.StatusCode != http.StatusOK {
+		t.Fatalf("service-bills status = %d", detailResp.StatusCode)
+	}
+	var serviceBills []struct {
+		ServiceID   int64  `json:"service_id"`
+		HomeID      *int64 `json:"home_id"`
+		TargetType  string `json:"target_type"`
+		TargetLabel string `json:"target_label"`
+	}
+	if err := json.NewDecoder(detailResp.Body).Decode(&serviceBills); err != nil {
+		t.Fatal(err)
+	}
+	if len(serviceBills) != 1 || serviceBills[0].ServiceID != 2 || serviceBills[0].HomeID != nil ||
+		serviceBills[0].TargetType != "auto" || serviceBills[0].TargetLabel != "Toyota Demo Hilux Demo (DEMO-001)" {
+		t.Fatalf("service-bills auto inesperado: %+v", serviceBills)
+	}
+
+	projectionReq, err := http.NewRequestWithContext(requestCtx, http.MethodGet, server.URL+"/api/service-bills/projection?from=2026-01&months=2", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	projectionReq.Header.Set("Authorization", "Bearer "+apiKey)
+	projectionResp, err := http.DefaultClient.Do(projectionReq)
+	if err != nil {
+		t.Fatalf("projection: %v", err)
+	}
+	defer projectionResp.Body.Close()
+	if projectionResp.StatusCode != http.StatusOK {
+		t.Fatalf("projection status = %d", projectionResp.StatusCode)
 	}
 
 	generated, err := client.GenerateBills(requestCtx, 1, mcpapi.GenerateRequest{

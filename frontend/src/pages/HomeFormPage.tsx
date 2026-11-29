@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAppStore } from '../stores/appStore'
 import { useI18nStore } from '../stores/i18nStore'
@@ -6,6 +6,8 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
 import Select from '../components/Select'
+import PhotoField from '../components/PhotoField'
+import { useToast } from '../components/Toast'
 import type { Home, HomeUsage } from '../types'
 
 export default function HomeFormPage() {
@@ -13,26 +15,69 @@ export default function HomeFormPage() {
   const { id } = useParams()
   const { homes, loadHomes } = useAppStore()
   const { t } = useI18nStore()
+  const { showToast } = useToast()
   const isEdit = !!id
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
   const [usage, setUsage] = useState<HomeUsage>('rental')
   const [usageError, setUsageError] = useState('')
   const [saveError, setSaveError] = useState('')
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoRemoved, setPhotoRemoved] = useState(false)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const photoPreviewRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   usePageTitle(isEdit ? (name || null) : t('home.create'))
 
   useEffect(() => {
-    if (isEdit) {
-      const home = homes.find(h => h.id === Number(id))
-      if (home) {
-        setName(home.name)
-        setAddress(home.address)
-        setUsage(home.usage || 'rental')
+    if (!isEdit) return
+    const applyHome = (home: Home) => {
+      setName(home.name)
+      setAddress(home.address)
+      setUsage(home.usage || 'rental')
+      if (home.photo_updated_at) {
+        setPhotoPreview(api.homes.photoUrl(home.id, home.photo_updated_at))
       }
     }
+    const cached = homes.find(h => h.id === Number(id))
+    if (cached) {
+      applyHome(cached)
+      return
+    }
+    api.homes.get(Number(id)).then((home) => {
+      if (home) applyHome(home)
+    })
   }, [id, homes, isEdit])
+
+  useEffect(() => {
+    photoPreviewRef.current = photoPreview
+  }, [photoPreview])
+
+  useEffect(() => () => {
+    if (photoPreviewRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreviewRef.current)
+    }
+  }, [])
+
+  const handlePhotoFile = (file: File) => {
+    if (photoPreviewRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreviewRef.current)
+    }
+    const url = URL.createObjectURL(file)
+    setPhotoFile(file)
+    setPhotoRemoved(false)
+    setPhotoPreview(url)
+  }
+
+  const handlePhotoRemove = () => {
+    if (photoPreviewRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreviewRef.current)
+    }
+    setPhotoFile(null)
+    setPhotoRemoved(true)
+    setPhotoPreview(null)
+  }
 
   const usageOptions = [
     { value: 'rental', label: t('home.usage.rental') },
@@ -47,10 +92,26 @@ export default function HomeFormPage() {
     setSaveError('')
     try {
       const data: Partial<Home> = { name, address, usage }
+      let saved: Home | null = null
       if (isEdit) {
-        await api.homes.update(Number(id), data)
+        saved = await api.homes.update(Number(id), data)
       } else {
-        await api.homes.create(data)
+        saved = await api.homes.create(data)
+      }
+      let photoFailed = false
+      if (saved) {
+        try {
+          if (photoFile) {
+            await api.homes.uploadPhoto(saved.id, photoFile)
+          } else if (isEdit && photoRemoved) {
+            await api.homes.deletePhoto(saved.id)
+          }
+        } catch {
+          photoFailed = true
+        }
+      }
+      if (photoFailed) {
+        showToast(t('photo.save_error'), 'error')
       }
       loadHomes()
       navigate('/home')
@@ -70,6 +131,12 @@ export default function HomeFormPage() {
     <div className="max-w-xl mx-auto bg-card rounded-ios shadow-ios p-4 sm:p-6">
       <h2 className="text-lg sm:text-xl font-bold mb-4 sm:mb-6">{t(isEdit ? 'home.edit' : 'home.create')}</h2>
       <form onSubmit={handleSubmit} className="space-y-5">
+        <PhotoField
+          value={photoPreview}
+          label={t('photo.home_label')}
+          onFile={handlePhotoFile}
+          onRemove={handlePhotoRemove}
+        />
         <div>
           <label className="block text-sm font-medium mb-1">{t('home.name')}</label>
           <input

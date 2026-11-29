@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
 import Select from '../components/Select'
+import Tabs from '../components/Tabs'
 import LoadingSpinner from '../components/LoadingSpinner'
 import type {
   AutomationAccountInput,
@@ -264,25 +265,17 @@ export default function AutomationFormPage() {
       </h2>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="flex gap-1 p-1 bg-bg rounded-ios-sm">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[40px] ${
-                activeTab === tab.key
-                  ? 'bg-card text-primary shadow-ios'
-                  : 'text-text-secondary hover:text-text'
-              }`}
-            >
-              {t(tab.labelKey)}
-              {tab.hasError && (
-                <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" aria-hidden="true" />
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs<FormTab>
+          id="automation-form-tabs"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={tabs.map((tab) => ({
+            key: tab.key,
+            label: t(tab.labelKey),
+            icon: tab.key === 'info' ? 'info' : tab.key === 'plugin' ? 'settings' : 'calendar',
+            dot: tab.hasError ? 'danger' as const : undefined,
+          }))}
+        />
 
         {activeTab === 'info' && (
           <div className="space-y-5">

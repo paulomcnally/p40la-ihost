@@ -7,6 +7,7 @@ import { api } from '../api'
 import { Icon } from '../components/Icons'
 import AnalyzerPickerModal from '../components/AnalyzerPickerModal'
 import Select from '../components/Select'
+import Tabs from '../components/Tabs'
 import type { AnalyzerInfo, InstitutionCategory } from '../types'
 
 type FormTab = 'info' | 'analyzers'
@@ -18,12 +19,19 @@ export default function InstitutionFormPage() {
   const { showToast } = useToast()
   const isEdit = !!id
   const nameInputRef = useRef<HTMLInputElement>(null)
-  const [formData, setFormData] = useState({ name: '', category_id: null as number | null, analyzer_ids: [] as string[] })
+  const [formData, setFormData] = useState({
+    name: '',
+    category_id: null as number | null,
+    visible_home: true,
+    visible_auto: true,
+    analyzer_ids: [] as string[],
+  })
   const [analyzers, setAnalyzers] = useState<AnalyzerInfo[]>([])
   const [categories, setCategories] = useState<InstitutionCategory[]>([])
   const [modalOpen, setModalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [nameError, setNameError] = useState(false)
+  const [scopeError, setScopeError] = useState(false)
 
   // La tab activa vive en la URL (?tab=info|analyzers) para que el formulario
   // se pueda compartir y sobreviva a una recarga (SPEC-116 REQ-010).
@@ -78,7 +86,13 @@ export default function InstitutionFormPage() {
     try {
       const inst = await api.institutions.get(Number(id))
       if (inst) {
-        setFormData(prev => ({ ...prev, name: inst.name, category_id: inst.category_id || null }))
+        setFormData(prev => ({
+          ...prev,
+          name: inst.name,
+          category_id: inst.category_id || null,
+          visible_home: inst.scope !== 'auto',
+          visible_auto: inst.scope !== 'home',
+        }))
       }
       const instAnalyzers = await api.institutions.getAnalyzers(Number(id))
       if (instAnalyzers) {
@@ -101,9 +115,21 @@ export default function InstitutionFormPage() {
       return
     }
     setNameError(false)
+    if (!formData.visible_home && !formData.visible_auto) {
+      setScopeError(true)
+      setActiveTab('info')
+      showToast(t('institutions.scope_required'), 'error')
+      return
+    }
+    setScopeError(false)
+    const scope: 'home' | 'auto' | 'both' = formData.visible_home && formData.visible_auto
+      ? 'both'
+      : formData.visible_home
+        ? 'home'
+        : 'auto'
     setLoading(true)
     try {
-      const payload = { name: formData.name, category_id: formData.category_id }
+      const payload = { name: formData.name, category_id: formData.category_id, scope }
       if (isEdit) {
         await api.institutions.update(Number(id), payload)
         await api.institutions.setAnalyzers(Number(id), formData.analyzer_ids)
@@ -151,26 +177,17 @@ export default function InstitutionFormPage() {
     <div className="max-w-xl mx-auto bg-card rounded-ios shadow-ios p-4 sm:p-6">
       <h2 className="text-lg sm:text-xl font-bold mb-4 sm:mb-6">{isEdit ? t('institutions.edit') : t('institutions.create')}</h2>
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        <div className="flex gap-1 p-1 bg-bg rounded-ios-sm">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              aria-current={activeTab === tab.key ? 'page' : undefined}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-ios-sm text-sm font-medium transition-colors min-h-[40px] ${
-                activeTab === tab.key
-                  ? 'bg-card text-primary shadow-ios'
-                  : 'text-text-secondary hover:text-text'
-              }`}
-            >
-              {t(tab.labelKey)}
-              {tab.hasError && (
-                <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" aria-hidden="true" />
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs<FormTab>
+          id="institution-form-tabs"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={tabs.map((tab) => ({
+            key: tab.key,
+            label: t(tab.labelKey),
+            icon: tab.key === 'info' ? 'info' : 'chart',
+            dot: tab.hasError ? 'danger' as const : undefined,
+          }))}
+        />
 
         {activeTab === 'info' && (
           <div className="space-y-5">
@@ -205,7 +222,71 @@ export default function InstitutionFormPage() {
                 value={formData.category_id || ''}
                 onChange={(value) => setFormData(prev => ({ ...prev, category_id: value ? Number(value) : null }))}
                 placeholder={t('institutions.select_category')}
+                searchable
+                searchPlaceholder={t('app.search')}
+                emptyLabel={t('app.no_results')}
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1">{t('institutions.scope')}</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label={t('institutions.scope')}>
+                {([
+                  {
+                    key: 'home' as const,
+                    selected: formData.visible_home,
+                    icon: 'home',
+                    label: t('institutions.scope_home'),
+                    hint: t('institutions.scope_home_hint'),
+                  },
+                  {
+                    key: 'auto' as const,
+                    selected: formData.visible_auto,
+                    icon: 'car',
+                    label: t('institutions.scope_auto'),
+                    hint: t('institutions.scope_auto_hint'),
+                  },
+                ]).map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={option.selected}
+                    onClick={() => {
+                      setScopeError(false)
+                      setFormData(prev => option.key === 'home'
+                        ? { ...prev, visible_home: !prev.visible_home }
+                        : { ...prev, visible_auto: !prev.visible_auto })
+                    }}
+                    className={`text-left rounded-ios-sm border p-3 transition-colors min-h-[72px] ${
+                      option.selected
+                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                        : 'border-border bg-card hover:border-primary/50'
+                    }`}
+                  >
+                    <span className="flex items-start gap-2">
+                      <span className={`w-9 h-9 rounded-ios flex items-center justify-center shrink-0 ${
+                        option.selected ? 'bg-primary/10 text-primary' : 'bg-bg text-text-secondary'
+                      }`}>
+                        <Icon name={option.icon} className="w-5 h-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-sm">{option.label}</span>
+                          <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                            option.selected
+                              ? 'bg-primary border-primary text-white'
+                              : 'border-border text-transparent'
+                          }`}>
+                            <Icon name="check" className="w-3.5 h-3.5" />
+                          </span>
+                        </span>
+                        <span className="block text-xs text-text-secondary mt-1">{option.hint}</span>
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {scopeError && <p className="text-sm text-danger mt-1">{t('institutions.scope_required')}</p>}
             </div>
           </div>
         )}

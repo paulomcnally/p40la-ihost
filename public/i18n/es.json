@@ -762,7 +762,8 @@
         "active": "Activa",
         "forfeited": "Perdida",
         "done": "Realizada"
-      }
+      },
+      "criteria": "Los ingresos se calculan con los cobros registrados. Los cargos impagos aparecen en Por cobrar."
     },
     "filter": {
       "title": "Filtrar por estado",
@@ -801,6 +802,30 @@
     "active": "Activo",
     "icon": "Icono",
     "home": "Casa",
+    "scope": "Tipo de servicio",
+    "scope_home": "Casa",
+    "scope_auto": "Auto",
+    "vehicle": "Vehículo",
+    "vehicle_required": "Seleccioná un vehículo.",
+    "home_required": "Seleccioná una casa.",
+    "home_required_title": "Primero debes crear una casa.",
+    "home_required_subtitle": "Los servicios de casa necesitan una casa. También podés crear un servicio de auto sin casas.",
+    "institution_required_title": "Primero debes crear una institución.",
+    "institution_required_subtitle": "Los servicios requieren una institución asociada. Crea una institución antes de continuar.",
+    "requires_auto": "Para crear un servicio de auto primero registrá al menos un vehículo.",
+    "no_compatible_institutions": "No hay instituciones visibles para este tipo de servicio.",
+    "institution_scope_mismatch": "La institución actual no es visible para este tipo de servicio. Se mantiene para no perderla.",
+    "coverage": "Tipo de cobertura",
+    "coverage_third_party": "Daños a terceros",
+    "coverage_full": "Full cover",
+    "policy_number": "Póliza",
+    "certificate": "Certificado",
+    "insurer_number": "Nº aseguradora",
+    "scope_change_title": "Cambiar el tipo de servicio",
+    "scope_change_warning": "El servicio tiene facturas. Al cambiar el tipo, los reportes históricos se recalculan y el gasto deja de imputarse al destino anterior. Esta acción es retroactiva.",
+    "scope_change_confirm": "Cambiar tipo",
+    "linked_autos_notice": "Este servicio tiene {count} vehículo(s) asociado(s) como póliza. Podés cambiar el tipo a Auto para imputar el gasto al vehículo.",
+    "switch_to_auto": "Cambiar a Auto",
     "all_homes": "Todas las casas",
     "homes": "Casas",
     "search_home": "Buscar casa...",
@@ -1002,6 +1027,10 @@
     "name": "Nombre",
     "name_placeholder": "Ej: Proveedor Demo",
     "category": "Categoría",
+    "scope": "Visible para",
+    "scope_home": "Casa",
+    "scope_auto": "Auto",
+    "scope_both": "Ambos",
     "uncategorized": "Sin categoría",
     "select_category": "Seleccionar categoría",
     "assigned_analyzers": "Analizadores asignados",
@@ -1025,7 +1054,10 @@
     "empty_title": "No hay instituciones registradas",
     "empty_subtitle": "Las instituciones son proveedores de servicios que generan facturas",
     "new": "Nueva institución",
-    "categories": "Categorías de instituciones"
+    "categories": "Categorías de instituciones",
+    "scope_home_hint": "Aparece en el formulario y en los reportes de casas.",
+    "scope_auto_hint": "Aparece en el formulario y en los reportes de vehículos.",
+    "scope_required": "Seleccioná al menos una visibilidad."
   },
   "autos": {
     "title": "Autos",
@@ -1058,11 +1090,56 @@
     "tabs": {
       "insurance": "Seguros",
       "maintenances": "Mantenimientos",
-      "inspections": "Inspecciones"
+      "inspections": "Inspecciones",
+      "rentals": "Alquileres",
+      "finances": "Finanzas"
     },
     "form_tabs": {
       "information": "Información",
       "invoices": "Facturas"
+    },
+    "insurance_empty": "No hay servicios de auto disponibles para asociar como póliza.",
+    "insurance_create_service": "Crear servicio de auto",
+    "insurance_year_cost": "Costo del año",
+    "insurance_last_payment": "Último pago",
+    "insurance_locked_hint": "Este vehículo es el destino del servicio; cambiá el tipo de servicio antes de quitar la póliza.",
+    "rentals": {
+      "add": "Agregar alquiler",
+      "create": "Nuevo alquiler",
+      "edit": "Editar alquiler",
+      "empty": "No hay alquileres registrados.",
+      "start_date": "Desde",
+      "end_date": "Hasta",
+      "daily_amount": "Monto por día",
+      "currency": "Moneda",
+      "status": "Estado",
+      "tenant": "Cliente",
+      "notes": "Notas",
+      "days": "Días",
+      "days_short": "días",
+      "total": "Total",
+      "no_tenant": "Sin cliente",
+      "delete_title": "¿Eliminar alquiler?",
+      "delete_subtitle": "Alquiler del {start} al {end}"
+    },
+    "finance": {
+      "title": "Resumen del mes",
+      "criteria": "Ingresos: alquileres cobrados prorrateados por día. Gastos: facturas de servicios y mantenimientos del vehículo. Por cobrar: alquileres pendientes del mes.",
+      "income": "Ingresos",
+      "expenses": "Gastos",
+      "net": "Neto",
+      "pending_income": "Por cobrar",
+      "pending_expenses": "Por pagar",
+      "month_net": "Neto del mes",
+      "prev_month": "Mes anterior",
+      "next_month": "Mes siguiente",
+      "load_error": "No se pudo cargar el resumen del mes.",
+      "detail_title": "Finanzas del vehículo",
+      "detail_criteria": "El mes elegido y los últimos 12 meses. Ingresos por alquileres cobrados; gastos por servicios, mantenimientos e inspecciones del vehículo.",
+      "series_title": "Últimos 12 meses",
+      "currency": "Moneda",
+      "retry": "Reintentar",
+      "no_data": "Todavía no hay movimientos para este vehículo."
     },
     "icons": {
       "van": "Van",
@@ -1111,8 +1188,6 @@
       "institution": "Taller",
       "select_institution": "Seleccionar taller",
       "institution_required": "Seleccioná un taller",
-      "no_workshops": "No hay talleres mecánicos registrados.",
-      "create_institution": "Crear institución",
       "description": "Descripción",
       "description_placeholder": "Ej: Cambio de aceite y filtros",
       "items": "Conceptos",
@@ -1139,7 +1214,9 @@
       "currency_required": "Seleccioná una moneda",
       "save_error": "Error al guardar el mantenimiento",
       "delete_title": "Eliminar mantenimiento",
-      "delete_subtitle": "¿Eliminar el mantenimiento del {date}?"
+      "delete_subtitle": "¿Eliminar el mantenimiento del {date}?",
+      "create_workshop": "Agregar taller",
+      "workshop_category_hint": "Se creará como institución de categoría {category}."
     },
     "inspections": {
       "title": "Inspecciones mecánicas",
@@ -1158,8 +1235,6 @@
       "first_due_hint": "Primera inspección: 1 de enero de {year}.",
       "institution": "Centro de inspección",
       "select_institution": "Seleccionar centro",
-      "no_centers": "No hay centros de inspección mecánica registrados.",
-      "create_institution": "Crear institución",
       "result": "Resultado",
       "select_result": "Seleccionar resultado",
       "result_approved": "Aprobada",
@@ -1174,7 +1249,14 @@
       "delete_subtitle": "¿Eliminar la inspección del año {year}?",
       "status_overdue": "Vencida",
       "status_due_soon": "Próxima",
-      "status_ok": "Al día"
+      "status_ok": "Al día",
+      "create_center": "Agregar centro de inspección",
+      "inspection_category_hint": "Se creará como institución de categoría {category}.",
+      "amount": "Costo",
+      "amount_invalid": "El costo no puede ser negativo.",
+      "currency": "Moneda",
+      "currency_required": "Seleccioná una moneda para el costo.",
+      "select_currency": "Seleccionar moneda"
     },
     "attachments": {
       "title": "Comprobantes PDF",
@@ -1189,6 +1271,9 @@
       "limit": "Se alcanzó el máximo de 20 adjuntos",
       "upload_error": "Error al subir el archivo",
       "delete_error": "Error al eliminar el archivo"
+    },
+    "insurance": {
+      "add": "Agregar seguro"
     }
   },
   "settings": {
@@ -2108,16 +2193,21 @@
       "deleted": "Contrato eliminado",
       "expiring": "Por vencer",
       "property": "Vivienda e intermediación",
-    "tab_general": "Vivienda",
-    "tab_terms": "Condiciones",
-    "tab_parties": "Personas",
+      "tab_general": "Vivienda",
+      "tab_terms": "Condiciones",
+      "tab_parties": "Personas",
       "terms": "Condiciones económicas",
       "home_required": "Seleccioná una vivienda",
       "amount_required": "La renta o el mantenimiento debe ser mayor que cero",
       "created": "Contrato creado",
       "updated": "Contrato actualizado",
-    "active_edit_hint": "Podés editar inmobiliaria, agente, comisión, datos de cobro, notas y personas. Las condiciones económicas quedan bloqueadas porque ya generaron cargos.",
-    "no_agency_hint": "Sin inmobiliaria: la gestión es directa del propietario."
+      "active_edit_hint": "Podés editar inmobiliaria, agente, comisión, datos de cobro, notas y personas. Las condiciones económicas quedan bloqueadas porque ya generaron cargos.",
+      "no_agency_hint": "Sin inmobiliaria: la gestión es directa del propietario.",
+      "draft_title": "Contrato en borrador",
+      "draft_hint": "Activalo para generar los cargos mensuales. Los ingresos aparecen cuando registrás un cobro.",
+      "missing_tenant_title": "Falta el inquilino",
+      "missing_tenant_hint": "Agregá una persona con email como inquilino para poder activar el contrato.",
+      "add_tenant": "Agregar inquilino"
     },
     "lease_status": {
       "draft": "Borrador",
@@ -2180,8 +2270,8 @@
       "custom": "Personalizada"
     },
     "role_label": "Rol",
-  "charges_title": "Cargos",
-  "role": {
+    "charges_title": "Cargos",
+    "role": {
       "tenant": "Inquilino",
       "guarantor": "Garante",
       "owner": "Propietario",
@@ -2190,13 +2280,13 @@
     },
     "commission_base": "Base de comisión",
     "commission_percent": "Comisión (%)",
-  "commission_type": "Tipo de comisión",
-  "commission_type_percent": "Porcentaje",
-  "commission_type_fixed": "Monto fijo",
-  "commission_amount": "Monto de la comisión",
-  "commission_amount_hint": "Ej.: el valor de un mes de alquiler.",
-  "commission_label": "Comisión",
-  "intermediation": "Intermediación",
+    "commission_type": "Tipo de comisión",
+    "commission_type_percent": "Porcentaje",
+    "commission_type_fixed": "Monto fijo",
+    "commission_amount": "Monto de la comisión",
+    "commission_amount_hint": "Ej.: el valor de un mes de alquiler.",
+    "commission_label": "Comisión",
+    "intermediation": "Intermediación",
     "commission": {
       "collected": "Sobre lo cobrado",
       "invoiced": "Sobre lo facturado"
@@ -2242,7 +2332,7 @@
       "created": "Pago registrado",
       "date": "Fecha de pago",
       "with_receipt": "Emitir recibo",
-    "auto_apply_hint": "Si no elegís factura, se imputa a la impaga más antigua o se genera la del período vencido.",
+      "auto_apply_hint": "Si no elegís factura, se imputa a la impaga más antigua o se genera la del período vencido.",
       "invoice": "Imputar a factura"
     },
     "payment_date": "Fecha de pago",
@@ -2324,11 +2414,11 @@
       "owner_split": "Reparto propietario (%)",
       "agency_split": "Reparto agencia (%)",
       "splits_hint": "Se usa como valor inicial en apartados nuevos.",
-    "automation": "Automatización",
-    "auto_invoice": "Facturación automática",
-    "auto_invoice_hint": "Emite una factura por período cuando llega el vencimiento.",
-    "auto_send_invoice": "Envío automático de facturas",
-    "auto_send_invoice_hint": "Envía la factura al inquilino y garantes si el SMTP está configurado.",
+      "automation": "Automatización",
+      "auto_invoice": "Facturación automática",
+      "auto_invoice_hint": "Emite una factura por período cuando llega el vencimiento.",
+      "auto_send_invoice": "Envío automático de facturas",
+      "auto_send_invoice_hint": "Envía la factura al inquilino y garantes si el SMTP está configurado.",
       "saved": "Configuración guardada"
     }
   },
@@ -2484,5 +2574,19 @@
     "delete_attachment_title": "Eliminar evidencia",
     "delete_attachment_subtitle": "Se eliminará «{name}».",
     "invalid_file": "Tipo de archivo no permitido"
+  },
+  "photo": {
+    "vehicle_label": "Foto del vehículo",
+    "home_label": "Foto de la casa",
+    "upload": "Subir foto",
+    "upload_hint": "JPG o PNG; se recorta antes de guardar",
+    "change": "Cambiar foto",
+    "remove": "Quitar foto",
+    "crop_title": "Recortar foto",
+    "crop_hint": "Arrastrá la imagen y ajustá el zoom. Se guarda solo el recorte, sin la foto original.",
+    "zoom": "Zoom",
+    "apply": "Usar recorte",
+    "invalid": "No pudimos leer la imagen. Probá con una foto JPG o PNG.",
+    "save_error": "Se guardó el registro, pero no se pudo guardar la foto. Podés reintentarlo desde Editar."
   }
 }

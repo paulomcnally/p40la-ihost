@@ -20,6 +20,7 @@ type Institution struct {
 	ID         int64  `json:"id"`
 	Name       string `json:"name"`
 	CategoryID *int64 `json:"category_id,omitempty"`
+	Scope      string `json:"scope"`
 }
 
 // Bank es el subconjunto de un banco que necesita el MCP.
@@ -67,6 +68,7 @@ type HomeUpdateRequest struct {
 type InstitutionCreateRequest struct {
 	Name       string `json:"name"`
 	CategoryID *int64 `json:"category_id,omitempty"`
+	Scope      string `json:"scope,omitempty"`
 }
 
 // BankCreateRequest es el contrato de POST /api/banks.
@@ -78,23 +80,35 @@ type BankCreateRequest struct {
 	Active    *bool  `json:"active,omitempty"`
 }
 
+// ServicePolicy es el bloque opcional de póliza para servicios de auto.
+type ServicePolicy struct {
+	CoverageType  string  `json:"coverage_type"`
+	PolicyNumber  string  `json:"policy_number"`
+	Certificate   *string `json:"certificate,omitempty"`
+	InsurerNumber string  `json:"insurer_number"`
+}
+
 // ServiceCreateRequest es el contrato de POST /api/services.
 type ServiceCreateRequest struct {
-	HomeID          int64   `json:"home_id"`
-	Name            string  `json:"name"`
-	Institution     string  `json:"institution,omitempty"`
-	CurrencyID      int64   `json:"currency_id"`
-	Frequency       string  `json:"frequency,omitempty"`
-	SuggestedAmount float64 `json:"suggested_amount,omitempty"`
-	Active          bool    `json:"active"`
-	IconKey         string  `json:"icon_key,omitempty"`
-	BillingType     string  `json:"billing_type,omitempty"`
-	BillingDay      *int    `json:"billing_day,omitempty"`
-	AutoGenerate    bool    `json:"auto_generate,omitempty"`
-	InstitutionID   *int64  `json:"institution_id,omitempty"`
-	StartDate       *string `json:"start_date,omitempty"`
-	EndDate         *string `json:"end_date,omitempty"`
-	IsRecurring     bool    `json:"is_recurring,omitempty"`
+	Scope              string         `json:"scope,omitempty"`
+	HomeID             *int64         `json:"home_id,omitempty"`
+	AutoID             *int64         `json:"auto_id,omitempty"`
+	Name               string         `json:"name"`
+	Institution        string         `json:"institution,omitempty"`
+	CurrencyID         int64          `json:"currency_id"`
+	Frequency          string         `json:"frequency,omitempty"`
+	SuggestedAmount    float64        `json:"suggested_amount,omitempty"`
+	Active             bool           `json:"active"`
+	IconKey            string         `json:"icon_key,omitempty"`
+	BillingType        string         `json:"billing_type,omitempty"`
+	BillingDay         *int           `json:"billing_day,omitempty"`
+	AutoGenerate       bool           `json:"auto_generate,omitempty"`
+	InstitutionID      *int64         `json:"institution_id,omitempty"`
+	StartDate          *string        `json:"start_date,omitempty"`
+	EndDate            *string        `json:"end_date,omitempty"`
+	IsRecurring        bool           `json:"is_recurring,omitempty"`
+	Policy             *ServicePolicy `json:"policy,omitempty"`
+	ConfirmScopeChange bool           `json:"confirm_scope_change,omitempty"`
 }
 
 // ListHomes devuelve todos los hogares.
@@ -141,6 +155,22 @@ func (c *Client) CreateInstitution(ctx context.Context, req InstitutionCreateReq
 		return nil, err
 	}
 	return &item, nil
+}
+
+// UpdateInstitution reemplaza los datos de una institución.
+func (c *Client) UpdateInstitution(ctx context.Context, id int64, req InstitutionCreateRequest) (*Institution, error) {
+	var item Institution
+	path := fmt.Sprintf("/api/institutions/%d", id)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// DeleteInstitution elimina una institución.
+func (c *Client) DeleteInstitution(ctx context.Context, id int64) error {
+	path := fmt.Sprintf("/api/institutions/%d", id)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }
 
 // ListBanks devuelve todos los bancos.
@@ -199,4 +229,20 @@ func (c *Client) CreateService(ctx context.Context, req ServiceCreateRequest) (*
 		return nil, err
 	}
 	return &item, nil
+}
+
+// UpdateService reemplaza los datos de un servicio.
+func (c *Client) UpdateService(ctx context.Context, id int64, req ServiceCreateRequest) (*Service, error) {
+	var item Service
+	path := fmt.Sprintf("/api/services/%d", id)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// DeleteService elimina lógicamente un servicio.
+func (c *Client) DeleteService(ctx context.Context, id int64) error {
+	path := fmt.Sprintf("/api/services/%d", id)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }

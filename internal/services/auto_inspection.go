@@ -16,6 +16,7 @@ type AutoInspectionService struct {
 	storage      *storage.AutoInspectionStorage
 	autos        *storage.AutoStorage
 	institutions *storage.InstitutionStorage
+	currencies   *storage.CurrencyStorage
 	attachments  *AutoAttachmentService
 	now          func() time.Time
 }
@@ -25,12 +26,14 @@ func NewAutoInspectionService(
 	st *storage.AutoInspectionStorage,
 	autos *storage.AutoStorage,
 	institutions *storage.InstitutionStorage,
+	currencies *storage.CurrencyStorage,
 	attachments *AutoAttachmentService,
 ) *AutoInspectionService {
 	return &AutoInspectionService{
 		storage:      st,
 		autos:        autos,
 		institutions: institutions,
+		currencies:   currencies,
 		attachments:  attachments,
 		now:          time.Now,
 	}
@@ -84,6 +87,7 @@ func (s *AutoInspectionService) Create(ctx context.Context, autoID int64, input 
 
 	created, err := s.storage.Create(
 		ctx, autoID, input.PerformedAt, input.InspectionYear, input.InstitutionID, input.Result, input.Notes,
+		input.Amount, input.CurrencyID,
 	)
 	if err != nil {
 		return nil, err
@@ -103,6 +107,7 @@ func (s *AutoInspectionService) Update(ctx context.Context, autoID, id int64, in
 
 	exists, err := s.storage.Update(
 		ctx, autoID, id, input.PerformedAt, input.InspectionYear, input.InstitutionID, input.Result, input.Notes,
+		input.Amount, input.CurrencyID,
 	)
 	if err != nil {
 		return nil, err
@@ -190,6 +195,24 @@ func (s *AutoInspectionService) validate(ctx context.Context, auto *models.Auto,
 	}
 	if !exists || key != institutionCategoryMechanicalInspection {
 		return fmt.Errorf("%w: se esperaba un centro de inspección mecánica", ErrInstitutionCategory)
+	}
+
+	if input.Amount < 0 {
+		return fmt.Errorf("el costo de la inspección no puede ser negativo")
+	}
+	if input.Amount > 0 {
+		if input.CurrencyID == nil || *input.CurrencyID <= 0 {
+			return fmt.Errorf("la moneda es requerida cuando la inspección tiene costo")
+		}
+		currency, err := s.currencies.GetByID(ctx, *input.CurrencyID)
+		if err != nil {
+			return err
+		}
+		if currency == nil {
+			return fmt.Errorf("la moneda seleccionada no existe")
+		}
+	} else {
+		input.CurrencyID = nil
 	}
 
 	input.PerformedAt = performedAt.Format("2006-01-02")

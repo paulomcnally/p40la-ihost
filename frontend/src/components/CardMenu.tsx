@@ -6,10 +6,12 @@ export interface CardMenuOption {
   label: string
   icon?: string
   danger?: boolean
+  disabled?: boolean
+  hint?: string
   onClick: () => void
 }
 
-export default function CardMenu({ options }: { options: CardMenuOption[] }) {
+export default function CardMenu({ options, buttonClassName = '', inline = false }: { options: CardMenuOption[]; buttonClassName?: string; inline?: boolean }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -45,7 +47,7 @@ export default function CardMenu({ options }: { options: CardMenuOption[] }) {
   }
 
   return (
-    <div className="absolute top-3 right-3 z-50">
+    <div className={inline ? 'relative z-50' : 'absolute top-3 right-3 z-50'}>
       <button
         ref={btnRef}
         data-no-dnd
@@ -54,7 +56,7 @@ export default function CardMenu({ options }: { options: CardMenuOption[] }) {
           toggle()
         }}
         onKeyDown={(e) => e.stopPropagation()}
-        className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-bg transition-colors"
+        className={`${inline ? 'w-10 h-10 border border-border bg-card' : 'w-8 h-8'} rounded-full flex items-center justify-center hover:bg-bg transition-colors ${buttonClassName}`}
         aria-label="Acciones"
       >
         <Icon name="more" className="w-5 h-5 text-text-secondary" />
@@ -69,14 +71,19 @@ export default function CardMenu({ options }: { options: CardMenuOption[] }) {
             {options.map((opt, i) => (
               <button
                 key={i}
+                disabled={opt.disabled}
+                title={opt.hint}
                 onClick={(e) => {
                   e.stopPropagation()
+                  if (opt.disabled) return
                   handleOptionClick(opt)
                 }}
                 className={`w-full flex items-center gap-2 px-3 py-2.5 text-sm transition-colors ${
-                  opt.danger
-                    ? 'text-danger hover:bg-danger/5'
-                    : 'hover:bg-bg'
+                  opt.disabled
+                    ? 'opacity-50 cursor-not-allowed'
+                    : opt.danger
+                      ? 'text-danger hover:bg-danger/5'
+                      : 'hover:bg-bg'
                 }`}
               >
                 {opt.icon && <Icon name={opt.icon} className="w-4 h-4" />}

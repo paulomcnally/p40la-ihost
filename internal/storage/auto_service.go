@@ -25,6 +25,7 @@ func (s *AutoServiceStorage) ListByAuto(ctx context.Context, autoID int64) ([]mo
 			asv.id, asv.auto_id, asv.service_id, asv.coverage_type,
 			asv.policy_number, asv.certificate, asv.insurer_number,
 			svc.name, COALESCE(inst.name, ''), svc.institution_id,
+			svc.scope, svc.auto_id,
 			svc.currency_id, svc.suggested_amount, svc.frequency, svc.icon_key, svc.active,
 			svc.start_date, svc.end_date, svc.is_recurring,
 			asv.created_at
@@ -42,13 +43,14 @@ func (s *AutoServiceStorage) ListByAuto(ctx context.Context, autoID int64) ([]mo
 	var results []models.AutoServiceDetail
 	for rows.Next() {
 		var d models.AutoServiceDetail
-		var institutionID sql.NullInt64
+		var institutionID, serviceAutoID sql.NullInt64
 		var startDate, endDate, certificate sql.NullString
 		var createdAt sql.NullTime
 		if err := rows.Scan(
 			&d.ID, &d.AutoID, &d.ServiceID, &d.CoverageType,
 			&d.PolicyNumber, &certificate, &d.InsurerNumber,
 			&d.ServiceName, &d.InstitutionName, &institutionID,
+			&d.Scope, &serviceAutoID,
 			&d.CurrencyID, &d.SuggestedAmount, &d.Frequency, &d.IconKey, &d.Active,
 			&startDate, &endDate, &d.IsRecurring,
 			&createdAt,
@@ -57,6 +59,9 @@ func (s *AutoServiceStorage) ListByAuto(ctx context.Context, autoID int64) ([]mo
 		}
 		if institutionID.Valid {
 			d.InstitutionID = &institutionID.Int64
+		}
+		if serviceAutoID.Valid {
+			d.ServiceAutoID = &serviceAutoID.Int64
 		}
 		if certificate.Valid {
 			d.Certificate = &certificate.String
@@ -165,7 +170,9 @@ func (s *AutoServiceStorage) Delete(ctx context.Context, autoID, serviceID int64
 	return nil
 }
 
-// ListAvailableServices devuelve servicios de la categoría "insurance" no asociados a un auto.
+// ListAvailableServices devuelve servicios de auto de la categoría "insurance"
+// cuyo destino es el vehículo y cuya institución es visible para autos
+// (SPEC-167 REQ-017).
 func (s *AutoServiceStorage) ListAvailableServices(ctx context.Context, autoID int64) ([]models.Service, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT `+serviceColumnsQualified+`
@@ -173,13 +180,23 @@ func (s *AutoServiceStorage) ListAvailableServices(ctx context.Context, autoID i
 		JOIN institutions i ON s.institution_id = i.id
 		JOIN institution_categories ic ON i.category_id = ic.id
 		WHERE s.deleted_at IS NULL
+		  AND s.scope = 'auto'
+		  AND s.auto_id = ?
+		  AND i.scope IN ('auto', 'both')
 		  AND ic.key = 'insurance'
 		  AND s.id NOT IN (SELECT service_id FROM auto_services WHERE auto_id = ?)
 		ORDER BY s.name
-	`, autoID)
+	`, autoID, autoID)
 	if err != nil {
 		return nil, fmt.Errorf("listar servicios disponibles: %w", err)
 	}
 	defer rows.Close()
-	return scanServices(rows)
+	services, err := scanServices(rows)
+	if err != nil {
+		return nil, err
+	}
+	if services == nil {
+		services = []models.Service{}
+	}
+	return services, nil
 }

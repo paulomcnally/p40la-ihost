@@ -56,13 +56,43 @@ var AllowedIconKeys = map[string]bool{
 	"shopping": true, "pet": true, "baby": true, "elderly": true,
 }
 
+// ServiceValidationError es un error de negocio con código HTTP estable
+// (SPEC-167: 400/404/409).
+type ServiceValidationError struct {
+	Status  int
+	Code    string
+	Message string
+}
+
+func (e *ServiceValidationError) Error() string { return e.Message }
+
+func serviceBadRequest(code, message string) error {
+	return &ServiceValidationError{Status: 400, Code: code, Message: message}
+}
+
+func serviceNotFound(code, message string) error {
+	return &ServiceValidationError{Status: 404, Code: code, Message: message}
+}
+
+func serviceConflict(code, message string) error {
+	return &ServiceValidationError{Status: 409, Code: code, Message: message}
+}
+
 // ServiceService contiene la lógica de negocio para servicios.
 type ServiceService struct {
-	services   *storage.ServiceStorage
-	homes      *storage.HomeStorage
-	currencies *storage.CurrencyStorage
-	bills      *storage.BillStorage
-	contracts  *ContractStore
+	services     *storage.ServiceStorage
+	homes        *storage.HomeStorage
+	currencies   *storage.CurrencyStorage
+	bills        *storage.BillStorage
+	autos        *storage.AutoStorage
+	autoServices *storage.AutoServiceStorage
+	contracts    *ContractStore
+}
+
+// SetAutoStores inyecta los storages de autos y pólizas (SPEC-167).
+func (s *ServiceService) SetAutoStores(autos *storage.AutoStorage, autoServices *storage.AutoServiceStorage) {
+	s.autos = autos
+	s.autoServices = autoServices
 }
 
 // NewServiceService crea un nuevo ServiceService.
@@ -80,9 +110,10 @@ func NewServiceService(
 	}
 }
 
-// List devuelve los servicios activos, opcionalmente filtrados por home_id.
-func (s *ServiceService) List(ctx context.Context, homeID *int64) ([]models.Service, error) {
-	list, err := s.services.List(ctx, homeID)
+// List devuelve los servicios activos, opcionalmente filtrados por home_id y
+// por ámbito (home|auto).
+func (s *ServiceService) List(ctx context.Context, homeID *int64, scope *string) ([]models.Service, error) {
+	list, err := s.services.List(ctx, homeID, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +190,16 @@ func (s *ServiceService) FindByWebhookUUID(ctx context.Context, uuid string) (*m
 
 // Create crea un nuevo servicio y genera su factura inicial si está activo.
 func (s *ServiceService) Create(ctx context.Context, svc *models.Service) (*models.Service, error) {
+	return s.CreateWithPolicy(ctx, svc, nil)
+}
+
+// CreateWithPolicy crea el servicio y, para un servicio de auto con póliza,
+// inserta ambos registros en una misma transacción (SPEC-167 REQ-004).
+func (s *ServiceService) CreateWithPolicy(ctx context.Context, svc *models.Service, policy *models.AutoServicePolicy) (*models.Service, error) {
 	if err := s.validate(ctx, svc); err != nil {
+		return nil, err
+	}
+	if err := s.validatePolicy(svc, policy); err != nil {
 		return nil, err
 	}
 
@@ -171,7 +211,16 @@ func (s *ServiceService) Create(ctx context.Context, svc *models.Service) (*mode
 		svc.WebhookUUID = uuid
 	}
 
-	created, err := s.services.Create(ctx, svc)
+	var created *models.Service
+	var err error
+	if policy != nil && svc.Scope == models.ScopeAuto {
+		if s.autoServices == nil {
+			return nil, fmt.Errorf("almacén de pólizas no configurado")
+		}
+		created, err = s.services.CreateWithPolicy(ctx, svc, policy)
+	} else {
+		created, err = s.services.Create(ctx, svc)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -184,10 +233,34 @@ func (s *ServiceService) Create(ctx context.Context, svc *models.Service) (*mode
 	return created, nil
 }
 
+func (s *ServiceService) validatePolicy(svc *models.Service, policy *models.AutoServicePolicy) error {
+	if policy == nil || svc.Scope != models.ScopeAuto {
+		return nil
+	}
+	policy.CoverageType = strings.TrimSpace(policy.CoverageType)
+	if policy.CoverageType == "" {
+		policy.CoverageType = "daños_a_terceros"
+	}
+	if policy.CoverageType != "daños_a_terceros" && policy.CoverageType != "full_cover" {
+		return serviceBadRequest("invalid_value", "coverage_type inválido")
+	}
+	policy.PolicyNumber = strings.TrimSpace(policy.PolicyNumber)
+	policy.InsurerNumber = strings.TrimSpace(policy.InsurerNumber)
+	if policy.Certificate != nil {
+		certificate := strings.TrimSpace(*policy.Certificate)
+		if certificate == "" {
+			policy.Certificate = nil
+		} else {
+			policy.Certificate = &certificate
+		}
+	}
+	return nil
+}
+
 // EnsureWebhookUUIDs asigna un webhook_uuid a todos los servicios que no lo
 // tengan (backfill de servicios existentes, REQ-010 SPEC-069).
 func (s *ServiceService) EnsureWebhookUUIDs(ctx context.Context) error {
-	list, err := s.services.List(ctx, nil)
+	list, err := s.services.List(ctx, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -227,16 +300,68 @@ func (s *ServiceService) RegenerateWebhookUUID(ctx context.Context, id int64) (*
 
 // Update actualiza un servicio existente.
 func (s *ServiceService) Update(ctx context.Context, svc *models.Service) (*models.Service, error) {
+	return s.UpdateWithPolicy(ctx, svc, nil)
+}
+
+// UpdateWithPolicy actualiza un servicio y, si corresponde, su ficha de póliza.
+// El cambio de ámbito exige confirmación explícita cuando hay facturas
+// (SPEC-167 REQ-011).
+func (s *ServiceService) UpdateWithPolicy(ctx context.Context, svc *models.Service, policy *models.AutoServicePolicy) (*models.Service, error) {
 	if svc.ID == 0 {
 		return nil, fmt.Errorf("id de servicio requerido")
 	}
+
+	existing, err := s.services.GetByID(ctx, svc.ID)
+	if err != nil {
+		return nil, err
+	}
+	if existing == nil {
+		return nil, nil
+	}
+
+	normalizedScope, err := normalizeServiceScope(svc.Scope)
+	if err != nil {
+		return nil, err
+	}
+	svc.Scope = normalizedScope
+	scopeChanged := existing.Scope != svc.Scope
+	if scopeChanged {
+		if err := s.validateScopeChange(ctx, existing, svc); err != nil {
+			return nil, err
+		}
+	}
+
 	if err := s.validate(ctx, svc); err != nil {
+		return nil, err
+	}
+	if err := s.validatePolicy(svc, policy); err != nil {
 		return nil, err
 	}
 
 	updated, err := s.services.Update(ctx, svc)
 	if err != nil {
 		return nil, err
+	}
+
+	if policy != nil && updated.Scope == models.ScopeAuto && updated.AutoID != nil {
+		if s.autoServices == nil {
+			return nil, fmt.Errorf("almacén de pólizas no configurado")
+		}
+		certificate := ""
+		if policy.Certificate != nil {
+			certificate = *policy.Certificate
+		}
+		exists, err := s.autoServices.Update(ctx, *updated.AutoID, updated.ID,
+			policy.CoverageType, policy.PolicyNumber, certificate, policy.InsurerNumber)
+		if err != nil {
+			return nil, err
+		}
+		if !exists {
+			if _, err := s.autoServices.Create(ctx, *updated.AutoID, updated.ID,
+				policy.CoverageType, policy.PolicyNumber, certificate, policy.InsurerNumber); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	if updated.Active {
@@ -247,6 +372,37 @@ func (s *ServiceService) Update(ctx context.Context, svc *models.Service) (*mode
 	return updated, nil
 }
 
+func (s *ServiceService) validateScopeChange(ctx context.Context, existing, updated *models.Service) error {
+	billCount, err := s.bills.CountByService(ctx, existing.ID)
+	if err != nil {
+		return err
+	}
+	if billCount > 0 && !updated.ConfirmScopeChange {
+		return serviceConflict("scope_change_requires_confirmation",
+			"el cambio de ámbito recalcula los reportes históricos; enviá confirm_scope_change=true")
+	}
+
+	if updated.Scope != models.ScopeAuto {
+		return nil
+	}
+	if s.autoServices == nil {
+		return fmt.Errorf("almacén de pólizas no configurado")
+	}
+	policies, err := s.autoServices.ListByService(ctx, existing.ID)
+	if err != nil {
+		return err
+	}
+	if len(policies) > 1 {
+		return serviceConflict("service_has_multiple_autos",
+			"el servicio tiene pólizas de varios vehículos; quitá las sobrantes antes de cambiar el tipo")
+	}
+	if len(policies) == 1 && (updated.AutoID == nil || policies[0].AutoID != *updated.AutoID) {
+		return serviceConflict("auto_mismatch",
+			"la póliza del servicio pertenece a otro vehículo; elegí el auto de la póliza")
+	}
+	return nil
+}
+
 // Delete elimina lógicamente un servicio.
 func (s *ServiceService) Delete(ctx context.Context, id int64) error {
 	return s.services.SoftDelete(ctx, id)
@@ -254,7 +410,7 @@ func (s *ServiceService) Delete(ctx context.Context, id int64) error {
 
 // ReconcileBills genera facturas pendientes para el periodo actual de todos los servicios activos.
 func (s *ServiceService) ReconcileBills(ctx context.Context) error {
-	services, err := s.services.List(ctx, nil)
+	services, err := s.services.List(ctx, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -274,12 +430,29 @@ func (s *ServiceService) decorateContract(svc *models.Service) {
 	svc.HasContract = s.contracts != nil && s.contracts.Exists(ContractOwnerService, svc.ID)
 }
 
+func normalizeServiceScope(scope string) (string, error) {
+	switch strings.TrimSpace(scope) {
+	case "", models.ScopeHome:
+		return models.ScopeHome, nil
+	case models.ScopeAuto:
+		return models.ScopeAuto, nil
+	default:
+		return "", serviceBadRequest("invalid_request", "scope debe ser home o auto")
+	}
+}
+
 func (s *ServiceService) validate(ctx context.Context, svc *models.Service) error {
 	svc.Name = strings.TrimSpace(svc.Name)
 	svc.Institution = strings.TrimSpace(svc.Institution)
 	svc.Frequency = strings.ToLower(strings.TrimSpace(svc.Frequency))
 	svc.IconKey = strings.ToLower(strings.TrimSpace(svc.IconKey))
 	svc.BillingType = strings.ToLower(strings.TrimSpace(svc.BillingType))
+
+	scope, err := normalizeServiceScope(svc.Scope)
+	if err != nil {
+		return err
+	}
+	svc.Scope = scope
 
 	if svc.BillingType == "" {
 		svc.BillingType = "variable"
@@ -296,9 +469,40 @@ func (s *ServiceService) validate(ctx context.Context, svc *models.Service) erro
 	if svc.Name == "" {
 		return fmt.Errorf("el nombre del servicio es requerido")
 	}
-	if svc.HomeID == 0 {
-		return fmt.Errorf("debe seleccionar un hogar")
+	switch svc.Scope {
+	case models.ScopeHome:
+		if svc.HomeID == nil || *svc.HomeID == 0 {
+			return serviceBadRequest("invalid_request", "scope=home requiere home_id")
+		}
+		if svc.AutoID != nil {
+			return serviceBadRequest("invalid_request", "scope=home no admite auto_id")
+		}
+		home, err := s.homes.GetByID(ctx, *svc.HomeID)
+		if err != nil {
+			return fmt.Errorf("validar hogar: %w", err)
+		}
+		if home == nil {
+			return serviceNotFound("not_found", "el hogar seleccionado no existe")
+		}
+	case models.ScopeAuto:
+		if svc.AutoID == nil || *svc.AutoID == 0 {
+			return serviceBadRequest("invalid_request", "scope=auto requiere auto_id")
+		}
+		if svc.HomeID != nil {
+			return serviceBadRequest("invalid_request", "scope=auto no admite home_id")
+		}
+		if s.autos == nil {
+			return fmt.Errorf("almacén de autos no configurado")
+		}
+		auto, err := s.autos.GetByID(ctx, *svc.AutoID)
+		if err != nil {
+			return fmt.Errorf("validar auto: %w", err)
+		}
+		if auto == nil {
+			return serviceNotFound("not_found", "el auto seleccionado no existe")
+		}
 	}
+
 	if svc.CurrencyID == 0 {
 		return fmt.Errorf("debe seleccionar una moneda")
 	}
@@ -310,14 +514,6 @@ func (s *ServiceService) validate(ctx context.Context, svc *models.Service) erro
 	}
 	if !AllowedIconKeys[svc.IconKey] {
 		return fmt.Errorf("el icono seleccionado no es válido")
-	}
-
-	home, err := s.homes.GetByID(ctx, svc.HomeID)
-	if err != nil {
-		return fmt.Errorf("validar hogar: %w", err)
-	}
-	if home == nil {
-		return fmt.Errorf("el hogar seleccionado no existe")
 	}
 
 	currency, err := s.currencies.GetByID(ctx, svc.CurrencyID)

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAppStore } from '../stores/appStore'
 import { useCurrencyFormatStore } from '../stores/currencyFormatStore'
+import { useI18nStore } from '../stores/i18nStore'
 import { Icon } from './Icons'
 import type { AutoService, Service } from '../types'
 import { resolveCurrency } from '../utils/currency'
@@ -15,6 +17,8 @@ interface AddInsuranceModalProps {
 
 export default function AddInsuranceModal({ autoId, onAdd, onCancel, insurance }: AddInsuranceModalProps) {
   const isEditing = !!insurance
+  const navigate = useNavigate()
+  const { t } = useI18nStore()
   const formatMoney = useCurrencyFormatStore(s => s.formatMoney)
   const { currencies, loadCurrencies } = useAppStore()
   const currencyLabel = (currencyId: number) => {
@@ -94,8 +98,23 @@ export default function AddInsuranceModal({ autoId, onAdd, onCancel, insurance }
           <div className="flex-1 overflow-y-auto p-4">
             {loading ? (
               <p className="text-text-secondary text-center py-4">Cargando...</p>
+            ) : services.length === 0 ? (
+              <div className="text-center py-4">
+                <p className="text-text-secondary mb-3">{t('autos.insurance_empty')}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCancel()
+                    navigate(`/services/new?scope=auto&auto=${autoId}`)
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-ios-sm hover:bg-primary/20 transition-colors min-h-[44px] text-sm font-medium"
+                >
+                  <Icon name="plus" className="w-4 h-4" />
+                  {t('autos.insurance_create_service')}
+                </button>
+              </div>
             ) : filtered.length === 0 ? (
-              <p className="text-text-secondary text-center py-4">No hay servicios disponibles</p>
+              <p className="text-text-secondary text-center py-4">{t('app.no_results')}</p>
             ) : (
               <div className="space-y-2">
                 {filtered.map(svc => (

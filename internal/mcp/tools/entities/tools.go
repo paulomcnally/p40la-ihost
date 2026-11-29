@@ -59,6 +59,20 @@ func (t *Toolset) Register(server *mcp.Server) {
 	}, t.institutionsCreate)
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name: "institutions_update",
+		Description: "Edita una institución existente. Requiere institution_id; name, category/category_id y scope son opcionales " +
+			"y lo omitido conserva su valor actual. scope: home, auto o both. Devuelve la institución actualizada.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.institutionsUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "institutions_delete",
+		Description: "Elimina una institución. Requiere institution_id. dry_run viene activado por defecto; con false exige " +
+			"P40LA_MCP_ALLOW_WRITES. Si tiene servicios u otros registros asociados, la API rechaza la eliminación.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.institutionsDelete)
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name: "banks_create",
 		Description: "Crea un banco. Requiere name; short_code, country ISO-2, notes y active son opcionales. " +
 			"Si ya existe un banco con el mismo nombre devuelve already_exists.",
@@ -83,6 +97,23 @@ func (t *Toolset) Register(server *mcp.Server) {
 			"Si ya existe un servicio con el mismo nombre en el hogar devuelve already_exists.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
 	}, t.servicesCreate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "services_update",
+		Description: "Edita un servicio existente. Requiere service_id; los campos omitidos conservan su valor actual. " +
+			"Permite cambiar el destino con scope (home|auto) y home/home_id o auto/auto_id. " +
+			"Si cambia el ámbito y hay facturas, exige confirm_scope_change=true; puede devolver " +
+			"scope_change_requires_confirmation, service_has_multiple_autos o auto_mismatch. " +
+			"El bloque policy solo aplica a scope=auto. Devuelve el servicio actualizado.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.servicesUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "services_delete",
+		Description: "Elimina lógicamente un servicio. Requiere service_id. dry_run viene activado por defecto; con false " +
+			"exige P40LA_MCP_ALLOW_WRITES. Devuelve el servicio previsualizado o el resultado del borrado.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.servicesDelete)
 }
 
 // checkWrites aplica la compuerta de escritura antes de cualquier llamada.

@@ -9,7 +9,10 @@ import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
 import InstitutionCategoriesModal from '../components/InstitutionCategoriesModal'
+import Select from '../components/Select'
 import type { Institution, InstitutionCategory } from '../types'
+
+type ScopeFilter = 'all' | 'home' | 'auto' | 'both'
 
 export default function InstitutionsPage() {
   const navigate = useNavigate()
@@ -21,6 +24,7 @@ export default function InstitutionsPage() {
   const [analyzerCounts, setAnalyzerCounts] = useState<Record<number, number>>({})
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
   const [showCategoriesModal, setShowCategoriesModal] = useState(false)
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
 
   const loadData = useCallback(async () => {
     try {
@@ -88,14 +92,43 @@ export default function InstitutionsPage() {
     return categories.find(c => c.id === categoryId)?.icon_key || 'other'
   }
 
+  const scopeLabel = (scope: Institution['scope']) => {
+    if (scope === 'home') return t('institutions.scope_home')
+    if (scope === 'auto') return t('institutions.scope_auto')
+    return t('institutions.scope_both')
+  }
+
+  const visibleInstitutions = scopeFilter === 'all'
+    ? institutions
+    : institutions.filter((inst) => inst.scope === scopeFilter)
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-4 sm:mb-5">
+      <div className="flex items-center justify-between gap-2 mb-4 sm:mb-5">
         <h2 className="text-xl sm:text-2xl font-bold">{t('institutions.title')}</h2>
-        <CreateMenu options={createOptions} />
+        <div className="flex items-center gap-2">
+          <div className="w-40">
+            <Select
+              options={[
+                { value: 'all', label: t('services.all') },
+                { value: 'home', label: t('institutions.scope_home') },
+                { value: 'auto', label: t('institutions.scope_auto') },
+                { value: 'both', label: t('institutions.scope_both') },
+              ]}
+              value={scopeFilter}
+              onChange={(value) => setScopeFilter(value as ScopeFilter)}
+            />
+          </div>
+          <CreateMenu options={createOptions} />
+        </div>
       </div>
+      {visibleInstitutions.length === 0 ? (
+        <div className="bg-card rounded-ios shadow-ios p-8 text-center text-text-secondary">
+          {t('app.no_results')}
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {institutions.map((inst) => {
+        {visibleInstitutions.map((inst) => {
           const count = analyzerCounts[inst.id] || 0
           const catName = getCategoryName(inst.category_id)
           const catIcon = getCategoryIcon(inst.category_id)
@@ -115,11 +148,16 @@ export default function InstitutionsPage() {
                 <Icon name={catIcon || 'building'} className="w-6 h-6" />
               </div>
               <h3 className="font-semibold text-base truncate">{inst.name}</h3>
-              {catName && (
-                <span className="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                  {catName}
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {catName && (
+                  <span className="inline-block text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                    {catName}
+                  </span>
+                )}
+                <span className="inline-block text-xs font-medium px-2 py-0.5 rounded-full bg-bg text-text-secondary">
+                  {scopeLabel(inst.scope)}
                 </span>
-              )}
+              </div>
               <p className="text-sm text-text-secondary mt-1 flex items-center gap-1.5">
                 {count > 0 ? (
                   <>
@@ -134,6 +172,7 @@ export default function InstitutionsPage() {
           )
         })}
       </div>
+      )}
       {deleteTarget && (
         <DeleteModal
           title={t('institutions.delete_title')}

@@ -762,7 +762,8 @@
         "active": "Active",
         "forfeited": "Forfeited",
         "done": "Done"
-      }
+      },
+      "criteria": "Income is calculated from recorded payments. Unpaid charges appear under To collect."
     },
     "filter": {
       "title": "Filter by status",
@@ -801,6 +802,30 @@
     "active": "Active",
     "icon": "Icon",
     "home": "Home",
+    "scope": "Service type",
+    "scope_home": "Home",
+    "scope_auto": "Car",
+    "vehicle": "Vehicle",
+    "vehicle_required": "Select a vehicle.",
+    "home_required": "Select a home.",
+    "home_required_title": "You need to create a home first.",
+    "home_required_subtitle": "Home services need a home. You can also create a car service without homes.",
+    "institution_required_title": "You need to create an institution first.",
+    "institution_required_subtitle": "Services require an associated institution. Create an institution before continuing.",
+    "requires_auto": "To create a car service, register at least one vehicle first.",
+    "no_compatible_institutions": "There are no institutions visible for this service type.",
+    "institution_scope_mismatch": "The current institution is not visible for this service type. It is kept so it is not lost.",
+    "coverage": "Coverage type",
+    "coverage_third_party": "Third-party liability",
+    "coverage_full": "Full cover",
+    "policy_number": "Policy",
+    "certificate": "Certificate",
+    "insurer_number": "Insurer number",
+    "scope_change_title": "Change service type",
+    "scope_change_warning": "This service has bills. Changing the type recalculates historical reports and stops charging the previous destination. This action is retroactive.",
+    "scope_change_confirm": "Change type",
+    "linked_autos_notice": "This service has {count} linked vehicle(s) as a policy. You can change the type to Car to charge the expense to the vehicle.",
+    "switch_to_auto": "Switch to Car",
     "all_homes": "All homes",
     "homes": "Homes",
     "search_home": "Search home...",
@@ -1002,6 +1027,10 @@
     "name": "Name",
     "name_placeholder": "e.g. Demo Provider",
     "category": "Category",
+    "scope": "Visible for",
+    "scope_home": "Home",
+    "scope_auto": "Car",
+    "scope_both": "Both",
     "uncategorized": "Uncategorized",
     "select_category": "Select category",
     "assigned_analyzers": "Assigned analyzers",
@@ -1025,7 +1054,10 @@
     "empty_title": "No institutions registered",
     "empty_subtitle": "Institutions are service providers that generate bills",
     "new": "New institution",
-    "categories": "Institution categories"
+    "categories": "Institution categories",
+    "scope_home_hint": "Appears in home forms and reports.",
+    "scope_auto_hint": "Appears in vehicle forms and reports.",
+    "scope_required": "Select at least one visibility."
   },
   "autos": {
     "title": "Cars",
@@ -1058,11 +1090,56 @@
     "tabs": {
       "insurance": "Insurance",
       "maintenances": "Maintenance",
-      "inspections": "Inspections"
+      "inspections": "Inspections",
+      "rentals": "Rentals",
+      "finances": "Finances"
     },
     "form_tabs": {
       "information": "Information",
       "invoices": "Invoices"
+    },
+    "insurance_empty": "There are no car services available to link as a policy.",
+    "insurance_create_service": "Create car service",
+    "insurance_year_cost": "Year cost",
+    "insurance_last_payment": "Last payment",
+    "insurance_locked_hint": "This vehicle is the service destination; change the service type before removing the policy.",
+    "rentals": {
+      "add": "Add rental",
+      "create": "New rental",
+      "edit": "Edit rental",
+      "empty": "No rentals registered.",
+      "start_date": "From",
+      "end_date": "To",
+      "daily_amount": "Daily amount",
+      "currency": "Currency",
+      "status": "Status",
+      "tenant": "Customer",
+      "notes": "Notes",
+      "days": "Days",
+      "days_short": "days",
+      "total": "Total",
+      "no_tenant": "No customer",
+      "delete_title": "Delete rental?",
+      "delete_subtitle": "Rental from {start} to {end}"
+    },
+    "finance": {
+      "title": "Monthly summary",
+      "criteria": "Income: paid rentals prorated by day. Expenses: service bills and vehicle maintenance. To collect: pending rentals for the month.",
+      "income": "Income",
+      "expenses": "Expenses",
+      "net": "Net",
+      "pending_income": "To collect",
+      "pending_expenses": "To pay",
+      "month_net": "Monthly net",
+      "prev_month": "Previous month",
+      "next_month": "Next month",
+      "load_error": "Could not load the monthly summary.",
+      "detail_title": "Vehicle finances",
+      "detail_criteria": "The selected month and the last 12 months. Income from paid rentals; expenses from services, maintenance and inspections for the vehicle.",
+      "series_title": "Last 12 months",
+      "currency": "Currency",
+      "retry": "Retry",
+      "no_data": "There are no movements for this vehicle yet."
     },
     "icons": {
       "van": "Van",
@@ -1111,8 +1188,6 @@
       "institution": "Workshop",
       "select_institution": "Select workshop",
       "institution_required": "Select a workshop",
-      "no_workshops": "No mechanical workshops registered.",
-      "create_institution": "Create institution",
       "description": "Description",
       "description_placeholder": "e.g. Oil and filter change",
       "items": "Line items",
@@ -1139,7 +1214,9 @@
       "currency_required": "Select a currency",
       "save_error": "Error saving maintenance",
       "delete_title": "Delete maintenance",
-      "delete_subtitle": "Delete the maintenance from {date}?"
+      "delete_subtitle": "Delete the maintenance from {date}?",
+      "create_workshop": "Add workshop",
+      "workshop_category_hint": "It will be created as a {category} institution."
     },
     "inspections": {
       "title": "Mechanical inspections",
@@ -1158,8 +1235,6 @@
       "first_due_hint": "First inspection: January 1, {year}.",
       "institution": "Inspection center",
       "select_institution": "Select center",
-      "no_centers": "No mechanical inspection centers registered.",
-      "create_institution": "Create institution",
       "result": "Result",
       "select_result": "Select result",
       "result_approved": "Approved",
@@ -1174,7 +1249,14 @@
       "delete_subtitle": "Delete the inspection for {year}?",
       "status_overdue": "Overdue",
       "status_due_soon": "Due soon",
-      "status_ok": "Up to date"
+      "status_ok": "Up to date",
+      "create_center": "Add inspection center",
+      "inspection_category_hint": "It will be created as a {category} institution.",
+      "amount": "Cost",
+      "amount_invalid": "Cost cannot be negative.",
+      "currency": "Currency",
+      "currency_required": "Select a currency for the cost.",
+      "select_currency": "Select currency"
     },
     "attachments": {
       "title": "PDF receipts",
@@ -1189,6 +1271,9 @@
       "limit": "The maximum of 20 attachments was reached",
       "upload_error": "Error uploading the file",
       "delete_error": "Error deleting the file"
+    },
+    "insurance": {
+      "add": "Add insurance"
     }
   },
   "settings": {
@@ -2108,16 +2193,21 @@
       "deleted": "Lease deleted",
       "expiring": "Expiring soon",
       "property": "Property and brokerage",
-    "tab_general": "Property",
-    "tab_terms": "Terms",
-    "tab_parties": "People",
+      "tab_general": "Property",
+      "tab_terms": "Terms",
+      "tab_parties": "People",
       "terms": "Financial terms",
       "home_required": "Select a property",
       "amount_required": "Rent or maintenance must be greater than zero",
       "created": "Lease created",
       "updated": "Lease updated",
-    "active_edit_hint": "You can edit the agency, agent, commission, collection details, notes and people. Financial terms are locked because charges were already generated.",
-    "no_agency_hint": "No agency: managed directly by the owner."
+      "active_edit_hint": "You can edit the agency, agent, commission, collection details, notes and people. Financial terms are locked because charges were already generated.",
+      "no_agency_hint": "No agency: managed directly by the owner.",
+      "draft_title": "Draft lease",
+      "draft_hint": "Activate it to generate monthly charges. Income appears when you record a payment.",
+      "missing_tenant_title": "Tenant missing",
+      "missing_tenant_hint": "Add a person with an email as tenant before activating the lease.",
+      "add_tenant": "Add tenant"
     },
     "lease_status": {
       "draft": "Draft",
@@ -2180,8 +2270,8 @@
       "custom": "Custom"
     },
     "role_label": "Role",
-  "charges_title": "Charges",
-  "role": {
+    "charges_title": "Charges",
+    "role": {
       "tenant": "Tenant",
       "guarantor": "Guarantor",
       "owner": "Owner",
@@ -2190,13 +2280,13 @@
     },
     "commission_base": "Commission base",
     "commission_percent": "Commission (%)",
-  "commission_type": "Commission type",
-  "commission_type_percent": "Percentage",
-  "commission_type_fixed": "Fixed amount",
-  "commission_amount": "Commission amount",
-  "commission_amount_hint": "E.g. one month's rent.",
-  "commission_label": "Commission",
-  "intermediation": "Brokerage",
+    "commission_type": "Commission type",
+    "commission_type_percent": "Percentage",
+    "commission_type_fixed": "Fixed amount",
+    "commission_amount": "Commission amount",
+    "commission_amount_hint": "E.g. one month's rent.",
+    "commission_label": "Commission",
+    "intermediation": "Brokerage",
     "commission": {
       "collected": "On collected",
       "invoiced": "On invoiced"
@@ -2242,7 +2332,7 @@
       "created": "Payment recorded",
       "date": "Payment date",
       "with_receipt": "Issue receipt",
-    "auto_apply_hint": "If no invoice is selected, it is applied to the oldest unpaid one or a due-period invoice is created.",
+      "auto_apply_hint": "If no invoice is selected, it is applied to the oldest unpaid one or a due-period invoice is created.",
       "invoice": "Apply to invoice"
     },
     "payment_date": "Payment date",
@@ -2324,11 +2414,11 @@
       "owner_split": "Owner split (%)",
       "agency_split": "Agency split (%)",
       "splits_hint": "Used as the initial value for new reservations.",
-    "automation": "Automation",
-    "auto_invoice": "Automatic invoicing",
-    "auto_invoice_hint": "Issues one invoice per period when it becomes due.",
-    "auto_send_invoice": "Automatic invoice email",
-    "auto_send_invoice_hint": "Sends the invoice to the tenant and guarantors when SMTP is configured.",
+      "automation": "Automation",
+      "auto_invoice": "Automatic invoicing",
+      "auto_invoice_hint": "Issues one invoice per period when it becomes due.",
+      "auto_send_invoice": "Automatic invoice email",
+      "auto_send_invoice_hint": "Sends the invoice to the tenant and guarantors when SMTP is configured.",
       "saved": "Settings saved"
     }
   },
@@ -2484,5 +2574,19 @@
     "delete_attachment_title": "Delete evidence",
     "delete_attachment_subtitle": "\"{name}\" will be deleted.",
     "invalid_file": "File type not allowed"
+  },
+  "photo": {
+    "vehicle_label": "Vehicle photo",
+    "home_label": "Home photo",
+    "upload": "Upload photo",
+    "upload_hint": "JPG or PNG; cropped before saving",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "crop_title": "Crop photo",
+    "crop_hint": "Drag the image and adjust the zoom. Only the crop is saved; the original is discarded.",
+    "zoom": "Zoom",
+    "apply": "Use crop",
+    "invalid": "We could not read the image. Try a JPG or PNG photo.",
+    "save_error": "The record was saved, but the photo could not be saved. You can retry from Edit."
   }
 }

@@ -54,8 +54,8 @@ func TestEntitiesSearchServicesByHome(t *testing.T) {
 	f := &fakeAPI{
 		homes: []api.Home{{ID: 7, Name: "Hogar Demo"}},
 		services: []api.Service{
-			{ID: 12, Name: "Internet Demo", HomeID: 7, Active: true, Frequency: "monthly"},
-			{ID: 13, Name: "Internet Playa", HomeID: 8, Active: true, Frequency: "monthly"},
+			{ID: 12, Name: "Internet Demo", HomeID: i64(7), Active: true, Frequency: "monthly"},
+			{ID: 13, Name: "Internet Playa", HomeID: i64(8), Active: true, Frequency: "monthly"},
 		},
 	}
 	tool := newTestToolset(f, true)
@@ -79,10 +79,43 @@ func TestEntitiesSearchServicesByHome(t *testing.T) {
 	}
 }
 
+func TestEntitiesSearchScopeFilter(t *testing.T) {
+	f := &fakeAPI{
+		services: []api.Service{
+			{ID: 12, Name: "Internet Demo", Scope: "home", HomeID: i64(7)},
+			{ID: 13, Name: "Seguro Demo", Scope: "auto", AutoID: i64(3)},
+		},
+		institutions: []api.Institution{
+			{ID: 4, Name: "Proveedor Home", Scope: "home"},
+			{ID: 5, Name: "Aseguradora Auto", Scope: "auto"},
+			{ID: 6, Name: "Proveedor Ambos", Scope: "both"},
+		},
+	}
+	tool := newTestToolset(f, true)
+	ctx := context.Background()
+
+	_, output, _ := tool.entitiesSearch(ctx, nil, EntitiesSearchInput{Entity: "service", Scope: "auto"})
+	got := searchResult(t, output)
+	if got.Count != 1 || got.Items[0].ID != 13 || got.Items[0].Scope != "auto" || got.Items[0].AutoID == nil {
+		t.Fatalf("services auto = %+v", got.Items)
+	}
+
+	_, output, _ = tool.entitiesSearch(ctx, nil, EntitiesSearchInput{Entity: "institution", Scope: "auto"})
+	got = searchResult(t, output)
+	if got.Count != 2 {
+		t.Fatalf("instituciones auto/both = %d, items=%+v", got.Count, got.Items)
+	}
+	for _, item := range got.Items {
+		if item.Scope != "auto" && item.Scope != "both" {
+			t.Fatalf("institución fuera de ámbito: %+v", item)
+		}
+	}
+}
+
 func TestEntitiesSearchAmbiguousHome(t *testing.T) {
 	f := &fakeAPI{
 		homes:    []api.Home{{ID: 7, Name: "Hogar Demo"}, {ID: 8, Name: "Hogar Demo"}},
-		services: []api.Service{{ID: 12, Name: "Internet Demo", HomeID: 7}},
+		services: []api.Service{{ID: 12, Name: "Internet Demo", HomeID: i64(7)}},
 	}
 	tool := newTestToolset(f, true)
 	_, output, _ := tool.entitiesSearch(context.Background(), nil, EntitiesSearchInput{Entity: "service", Home: "Hogar Demo"})

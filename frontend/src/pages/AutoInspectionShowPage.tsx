@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { useCurrencyFormatStore } from '../stores/currencyFormatStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { Icon } from '../components/Icons'
@@ -15,6 +16,7 @@ export default function AutoInspectionShowPage() {
   const { id, inspectionId } = useParams()
   const navigate = useNavigate()
   const { t } = useI18nStore()
+  const formatMoney = useCurrencyFormatStore((state) => state.formatMoney)
   const [inspection, setInspection] = useState<AutoInspection | null>(null)
   const [loading, setLoading] = useState(true)
   const [editOpen, setEditOpen] = useState(false)
@@ -89,6 +91,11 @@ export default function AutoInspectionShowPage() {
             </span>
           </div>
           <p className="text-text-secondary mt-1 break-words">{inspection.institution_name}</p>
+          {inspection.amount > 0 && (
+            <p className="text-sm text-text-secondary mt-1">
+              {t('autos.inspections.amount')}: {formatMoney(inspection.amount, inspection.currency_code || '')}
+            </p>
+          )}
           {inspection.notes && (
             <p className="text-sm text-text-secondary mt-2 break-words">{inspection.notes}</p>
           )}

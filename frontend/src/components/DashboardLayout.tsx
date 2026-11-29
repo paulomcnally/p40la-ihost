@@ -74,7 +74,7 @@ const BACK_ROUTES: { pattern: RegExp; to: string | ((pathname: string) => string
       return `/autos/${autoId}?tab=inspecciones`
     },
   },
-  { pattern: /^\/autos\/\d+$/, to: '/autos' },
+  { pattern: /^\/autos\/\d+$/, desktopBack: true, to: '/autos' },
   { pattern: /^\/autos\/(new|edit\/\d+)$/, to: '/autos' },
   { pattern: /^\/home\/(new|edit\/\d+)$/, to: '/home' },
   {
@@ -105,10 +105,10 @@ const BACK_ROUTES: { pattern: RegExp; to: string | ((pathname: string) => string
     desktopBack: true,
     to: (pathname) => `/home/${pathname.split('/')[2]}?tab=reports`,
   },
-  { pattern: /^\/home\/\d+$/, to: '/home' },
+  { pattern: /^\/home\/\d+$/, desktopBack: true, to: '/home' },
   { pattern: /^\/leases\/new$/, to: '/home' },
   { pattern: /^\/leases\/\d+\/edit$/, to: (pathname) => `/leases/${pathname.split('/')[2]}` },
-  { pattern: /^\/leases\/\d+$/, to: '/home' },
+  { pattern: /^\/leases\/\d+$/, desktopBack: true, to: '/home' },
   { pattern: /^\/reservations\/new$/, to: '/home' },
   { pattern: /^\/reservations\/\d+\/edit$/, to: (pathname) => `/reservations/${pathname.split('/')[2]}` },
   { pattern: /^\/reservations\/\d+$/, to: '/home' },

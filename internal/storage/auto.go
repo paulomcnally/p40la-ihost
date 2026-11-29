@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 )
@@ -21,7 +22,7 @@ func NewAutoStorage(db *sql.DB) *AutoStorage {
 // List devuelve todos los autos.
 func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, created_at, updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, created_at, updated_at, photo_updated_at
 		FROM autos
 		ORDER BY brand, model
 	`)
@@ -36,7 +37,7 @@ func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 // GetByID busca un auto por su ID.
 func (s *AutoStorage) GetByID(ctx context.Context, id int64) (*models.Auto, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, created_at, updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, created_at, updated_at, photo_updated_at
 		FROM autos
 		WHERE id = ?
 	`, id)
@@ -151,9 +152,35 @@ func (s *AutoStorage) ListWithExpiredInsurance(ctx context.Context) ([]models.Au
 	return alerts, nil
 }
 
+// UpdatePhoto marca la versión de la foto o la limpia con nil.
+func (s *AutoStorage) UpdatePhoto(ctx context.Context, id int64, updatedAt *time.Time) (*models.Auto, error) {
+	_, err := s.db.ExecContext(ctx, `
+		UPDATE autos SET photo_updated_at = ? WHERE id = ?
+	`, updatedAt, id)
+	if err != nil {
+		return nil, fmt.Errorf("actualizar foto del auto: %w", err)
+	}
+	return s.GetByID(ctx, id)
+}
+
+// scanAutoRecord centraliza el escaneo de las columnas de autos.
+func scanAutoRecord(scan func(...any) error, a *models.Auto) error {
+	var photoUpdatedAt sql.NullTime
+	if err := scan(
+		&a.ID, &a.Year, &a.Model, &a.Brand, &a.Color, &a.Icon, &a.Motor, &a.Chasis,
+		&a.VIN, &a.Placa, &a.CreatedAt, &a.UpdatedAt, &photoUpdatedAt,
+	); err != nil {
+		return err
+	}
+	if photoUpdatedAt.Valid {
+		a.PhotoUpdatedAt = &photoUpdatedAt.Time
+	}
+	return nil
+}
+
 func scanAuto(row *sql.Row) (*models.Auto, error) {
 	var a models.Auto
-	if err := row.Scan(&a.ID, &a.Year, &a.Model, &a.Brand, &a.Color, &a.Icon, &a.Motor, &a.Chasis, &a.VIN, &a.Placa, &a.CreatedAt, &a.UpdatedAt); err != nil {
+	if err := scanAutoRecord(row.Scan, &a); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
@@ -166,7 +193,7 @@ func scanAutos(rows *sql.Rows) ([]models.Auto, error) {
 	var autos []models.Auto
 	for rows.Next() {
 		var a models.Auto
-		if err := rows.Scan(&a.ID, &a.Year, &a.Model, &a.Brand, &a.Color, &a.Icon, &a.Motor, &a.Chasis, &a.VIN, &a.Placa, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := scanAutoRecord(rows.Scan, &a); err != nil {
 			return nil, fmt.Errorf("escanear auto: %w", err)
 		}
 		autos = append(autos, a)
