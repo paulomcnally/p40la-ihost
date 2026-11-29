@@ -1,18 +1,20 @@
 ---
 title: "Release paralelo sin bloqueos por ramas ajenas y sesiones aisladas"
 id: "SPEC-172"
-status: "in_progress"
+status: "released"
 author: "opencode"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 175
+release: "2026-11-29: release de proceso; merge cc0d6788; sin cambios de imagen (release.sh: Nada para liberar); issue #175 cerrado"
 ---
 
 # Release paralelo sin bloqueos por ramas ajenas y sesiones aisladas
 
 **ID**: SPEC-172  
-**Estado**: in_progress  
+**Estado**: released  
 **Autor**: opencode  
+**Release**: 2026-11-29 — release de proceso; merge `cc0d6788`; sin cambios de imagen (`release.sh`: «Nada para liberar»); issue #175 cerrado  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
 
@@ -173,24 +175,24 @@ Sin entidades CRUD: el cambio no toca modelos, migraciones ni tools MCP.
 
 ### 7.1 Funcionales
 
-- [ ] `CA-DELIV-PARALLEL`: con una rama local solo de docs y una rama con código no aprobado, `./scripts/release.sh` no aborta y muestra ambos avisos.
-- [ ] `CA-REQ-002`: con `--strict-unmerged`, una rama con código sin mergear aborta antes de crear tags.
-- [ ] `CA-REQ-003`: dos `release.sh` simultáneos no pueden adquirir el lock; el segundo falla con mensaje claro o espera si `RELEASE_LOCK_WAIT` está definido.
-- [ ] `CA-REQ-004`: si `origin/main` tiene commits que `main` local no incluye, el release falla con la instrucción de `pull --ff-only`.
-- [ ] `CA-REQ-005`: si `origin/main` avanza entre el inicio y la creación de tags, el release aborta sin crear tags.
-- [ ] `CA-DELIV-RELEASE`: la spec se marca `released` y se actualiza el README tracker; `release.sh` informa «Nada para liberar» porque no hay cambios de imagen.
-- [ ] `CA-REQ-009`: Developer y QA usan puerto `8088 + SPEC%100`, `DATA_DIR`, cookies, log y PID propios; no usan `killall`.
-- [ ] `CA-DELIV-WORKTREE`: todos los cambios y commits se hicieron en `p40la-ihost-spec-172`.
-- [ ] `CA-DELIV-COMMIT`: los commits usan `SPEC-172:`.
-- [ ] `CA-SEC-NO-PII`: no hay PII ni secretos en el diff.
-- [ ] `CA-SEC-COMMIT`: `git diff --cached` revisado.
-- [ ] `CA-MCP-IMPACT`: sección MCP completa con «ninguna tool afectada».
+- [x] `CA-DELIV-PARALLEL`: con una rama local solo de docs y una rama con código no aprobado, `./scripts/release.sh` no aborta y muestra ambos avisos.
+- [x] `CA-REQ-002`: con `--strict-unmerged`, una rama con código sin mergear aborta antes de crear tags.
+- [x] `CA-REQ-003`: dos `release.sh` simultáneos no pueden adquirir el lock; el segundo falla con mensaje claro o espera si `RELEASE_LOCK_WAIT` está definido.
+- [x] `CA-REQ-004`: si `origin/main` tiene commits que `main` local no incluye, el release falla con la instrucción de `pull --ff-only`.
+- [x] `CA-REQ-005`: si `origin/main` avanza entre el inicio y la creación de tags, el release aborta sin crear tags.
+- [x] `CA-DELIV-RELEASE`: la spec se marca `released` y se actualiza el README tracker; `release.sh` informa «Nada para liberar» porque no hay cambios de imagen.
+- [x] `CA-REQ-009`: Developer y QA usan puerto `8088 + SPEC%100`, `DATA_DIR`, cookies, log y PID propios; no usan `killall`.
+- [x] `CA-DELIV-WORKTREE`: todos los cambios y commits se hicieron en `p40la-ihost-spec-172`.
+- [x] `CA-DELIV-COMMIT`: los commits usan `SPEC-172:`.
+- [x] `CA-SEC-NO-PII`: no hay PII ni secretos en el diff.
+- [x] `CA-SEC-COMMIT`: `git diff --cached` revisado.
+- [x] `CA-MCP-IMPACT`: sección MCP completa con «ninguna tool afectada».
 
 ### 7.2 No funcionales
 
-- [ ] `CA-ARCH-IHOST`: no hay cambios de runtime ni de base de datos.
-- [ ] `CA-TEST-LOCAL`: `bash -n scripts/release.sh` y `./scripts/test-release-detection.sh` pasan.
-- [ ] `CA-DELIV-HOOKS`: hooks ejecutados sin `--no-verify`.
+- [x] `CA-ARCH-IHOST`: no hay cambios de runtime ni de base de datos.
+- [x] `CA-TEST-LOCAL`: `bash -n scripts/release.sh` y `./scripts/test-release-detection.sh` pasan.
+- [x] `CA-DELIV-HOOKS`: hooks ejecutados sin `--no-verify`.
 
 ### 7.3 Testing
 
@@ -223,3 +225,4 @@ Sin entidades CRUD: el cambio no toca modelos, migraciones ni tools MCP.
 |---|---|
 | 2026-11-29 | Spec creada para desbloquear releases con sesiones paralelas. |
 | 2026-11-29 | Se agrega aislamiento de puerto/PID para Developer y QA en sesiones paralelas. |
+| 2026-11-29 | Release de proceso: merge `cc0d6788`, `release.sh` sin cambios de imagen y 31/31 tests verdes. |
