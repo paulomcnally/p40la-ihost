@@ -117,10 +117,7 @@ export default function BankDetailPage() {
 
       {tab === 'cuentas' && (
         <div>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
-              {t('banks.accounts')}
-            </h3>
+          <div className="mb-3 flex justify-end">
             <CreateMenu
               title={t('banks.create_account')}
               options={[

@@ -53,10 +53,7 @@ export default function CreditCardsTab({ bankId }: { bankId: number }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">
-          {t('creditCards.title')}
-        </h3>
+      <div className="mb-3 flex justify-end">
         <CreateMenu
           title={t('creditCards.create')}
           options={[
