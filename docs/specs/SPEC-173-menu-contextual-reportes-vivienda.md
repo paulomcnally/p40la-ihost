@@ -1,7 +1,7 @@
 ---
 title: "Ajustar menú contextual de reportes de vivienda"
 id: "SPEC-173"
-status: "pending_execution"
+status: "in_progress"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-11-29"
 updated: "2026-11-29"
@@ -11,7 +11,7 @@ github_issue: 176
 # SPEC-173 — Ajustar menú contextual de reportes de vivienda
 
 **ID**: SPEC-173  
-**Estado**: pending_execution  
+**Estado**: in_progress  
 **Autor**: Arquitecto de Specs (Paperclip)  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
