@@ -1,7 +1,7 @@
 ---
 title: "Ajustar menú contextual de reportes de vivienda"
 id: "SPEC-173"
-status: "in_progress"
+status: "pending_release"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-11-29"
 updated: "2026-11-29"
@@ -11,7 +11,7 @@ github_issue: 176
 # SPEC-173 — Ajustar menú contextual de reportes de vivienda
 
 **ID**: SPEC-173  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: Arquitecto de Specs (Paperclip)  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
@@ -414,3 +414,4 @@ Sin entidades CRUD. No se crean, leen, actualizan ni eliminan entidades desde es
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Creación inicial de la especificación |
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Estado `pending_execution`; issue de GitHub creado; handoff al Developer |
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Ajuste de geometría: anclaje al lado con espacio para no romper menús `inline` cerca del borde izquierdo |
+| 2026-11-29 | DevOps (Paperclip) | QA (AGE-58) y Security (AGE-59) aprobados; estado `pending_release`; listo para merge y release |
