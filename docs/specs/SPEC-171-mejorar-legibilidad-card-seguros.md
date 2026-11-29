@@ -1,18 +1,20 @@
 ---
 title: "Mejorar legibilidad de la card de seguros en el detalle de vehículo"
 id: "SPEC-171"
-status: "draft"
+status: "released"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 174
+release: "2026-11-29: en main (merge eea80e5b); sin release.sh, bump ni tag por instrucción del usuario; issue #174 cerrado"
 ---
 
 # SPEC-171 — Mejorar legibilidad de la card de seguros en el detalle de vehículo
 
 **ID**: SPEC-171  
-**Estado**: draft  
+**Estado**: released  
 **Autor**: Arquitecto de Specs (Paperclip)  
+**Release**: 2026-11-29 — en `main` (merge `eea80e5b`); sin `release.sh`, bump ni tag por instrucción del usuario; issue #174 cerrado  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
 
@@ -412,45 +414,45 @@ EXIT=0
 
 ### 7.1 Funcionales
 
-- [ ] **CA-UI-INSURANCE-SINGLE-COLUMN**: La card de cada seguro ocupa una sola columna; no existe un contenedor flexible de dos columnas con `max-w-[45%]` ni `pr-8` dentro de la pestaña.
-- [ ] **CA-UI-INSURANCE-HEADER**: El encabezado muestra ícono de 32 px, título con hasta 2 líneas (`line-clamp-2`) y el menú «⋮» a la derecha; con el título `Seguro Autos — Cobertura amplia` en 360 px no se trunca antes de la segunda línea.
-- [ ] **CA-UI-INSURANCE-CHIP**: El chip `Daños a terceros` se renderiza en una sola línea (`getClientRects().length === 1` / sin wrap visual) y no empuja al menú fuera de la card.
-- [ ] **CA-UI-INSURANCE-AMOUNT**: `$54.63` aparece destacado y `Mensual` visible en la misma fila o inmediatamente debajo, sin partirse.
-- [ ] **CA-UI-INSURANCE-ROWS**: Existen filas etiqueta→valor para Póliza, Nº aseguradora, Vigencia, Costo del año y Último pago; el valor queda en la misma línea que la etiqueta o, si no cabe, en una segunda línea alineada a la derecha (nunca partido internamente).
-- [ ] **CA-UI-INSURANCE-NO-EMPTY-LABELS**: Con `policy_number = ""` y `insurer_number = ""`, esas filas no aparecen; no queda ningún texto «Póliza:» o «Aseguradora:» sin valor. Con ambos con valor, se muestran en la misma línea que la etiqueta.
-- [ ] **CA-UI-INSURANCE-NOWRAP**: `2026-05-23 → 2027-05-22` y `$54.58 · 2026-11-08` se muestran completos, sin corte de la fecha ni salto de línea interno.
-- [ ] **CA-UI-INSURANCE-CALLOUT**: Con un seguro que es destino del servicio, el mensaje aparece al final, a ancho completo, en un bloque `role="note"` con ícono (`aria-hidden`) y fondo sutil separado de los datos; sin ese caso, el bloque no existe y no hay `aria-live` espurio.
-- [ ] **CA-UI-INSURANCE-VIGENCIA**: Con `start_date` y `end_date` se muestra `2026-05-23 → 2027-05-22`; con solo `end_date`, se muestra esa fecha; sin ninguna, la fila no aparece.
-- [ ] **CA-UI-INSURANCE-SEMANTICS**: La card es `<article>`, el título `<h3>`, los detalles `<dl>`/`<dt>`/`<dd>`, y los chips y badges incluyen texto (no solo color).
-- [ ] **CA-UI-INSURANCE-GROUP-HEADER**: No hay una fila vacía con solo el menú arriba del primer grupo: con un grupo, el menú comparte fila con «ASSA (1)»; con dos grupos, la barra del menú queda a `mb-2` y ningún encabezado de grupo queda desalineado.
-- [ ] **CA-UI-INSURANCE-TOUCH44**: Los botones «⋮» (grupo y card) tienen caja de 44×44 px (`getBoundingClientRect()` ≥ 44 en ambos ejes) y su menú abre y cierra igual que antes.
-- [ ] **CA-UI-INSURANCE-FONT14**: Ningún texto visible de la card usa `text-xs`; el mínimo computado es 14 px.
-- [ ] **CA-UI-INSURANCE-TOKENS**: La pestaña no contiene `bg-gray-100`, `dark:bg-[#2c2c2e]`, `bg-amber-100`, `bg-green-100`, `bg-red-100`, `text-gray-*` ni colores hex; todo usa tokens (`border-border`, `bg-bg`, `bg-card`, `text-text`, `text-text-secondary`, `bg-warning/10`, `border-warning/40`, `bg-danger/10`, `bg-success/10`).
-- [ ] **CA-UI-DARKMODE**: En oscuro, texto principal y secundario, chips y aviso son legibles (contraste ≥4.5:1 medido o verificado con DevTools) y no hay fondos blancos ni grises claros.
-- [ ] **CA-UI-I18N**: Toda cadena visible de la pestaña pasa por `t()`; `npm run check:i18n` pasa; `autos.insurance_validity`, `autos.insurance_no_institution` y `autos.insurance_list_empty` existen en `es.json` y `en.json`; con idioma `en` no aparece texto en español.
-- [ ] **CA-UI-LIST-PATTERN**: La pestaña sigue siendo una lista de cards con menú de 3 puntos; no hay formularios inline.
-- [ ] **CA-UI-CREATE-MENU**: La única acción de alta es el `CardMenu` de 3 puntos; no hay botón «Crear» ni «+» suelto en el header ni en el estado vacío.
-- [ ] **CA-UI-EDIT-LABEL**: Las opciones del menú usan `app.edit` («Editar») y `app.delete` («Eliminar»).
-- [ ] **CA-UI-TABS**: El tab bar y el contador de seguros no cambian.
-- [ ] **CA-UI-STYLE**: La card usa `rounded-ios-sm`, `border-border`, `shadow` del contenedor y mantiene el patrón iOS.
-- [ ] **CA-UI-GUARDRAIL**: `npm run check:ui` pasa sin nuevos `<select>` ni checkbox nativos.
-- [ ] **CA-UX-DETAIL-ACTIONS**: Editar y Eliminar siguen exclusivamente dentro del `CardMenu`; Eliminar sigue deshabilitado con `hint` cuando el seguro es destino del servicio.
-- [ ] **CA-UX-DETAIL-READONLY**: La card no contiene inputs, selects, textareas ni botones Guardar/Cancelar.
-- [ ] **CA-UX-EMPTY**: Sin seguros, se muestra el estado vacío con su texto traducido; no queda un espacio en blanco sin explicación.
-- [ ] **CA-ARCH-STACK**: No se agregan dependencias a `frontend/package.json` ni a `go.mod`.
-- [ ] **CA-ARCH-IHOST**: No se agregan procesos, endpoints ni requerimientos de red.
-- [ ] **CA-SEC-SYNTHETIC**: Los ejemplos de la spec y las capturas usan datos `demo-*` (`ASSA`, `POL-DEMO-0001`, montos `$54.63`/`$382.31`).
-- [ ] **CA-DELIV-WORKTREE**: Los cambios se commitean en `feature/SPEC-171` desde `/home/paulomcnally/github/p40la-ihost-spec-171`.
-- [ ] **CA-DELIV-COMMIT**: El commit de la spec respeta `SPEC-171: descripción` y no incluye código.
-- [ ] **CA-DELIV-MCP-IMPACT**: La sección 6 declara cada tool candidata y contiene `Validación subagente:` con sesión y veredicto.
-- [ ] **CA-DELIV-MCP-CRUD**: La sección 6.1 declara «Sin entidades CRUD» y `crud-coverage.json` no cambia.
+- [x] **CA-UI-INSURANCE-SINGLE-COLUMN**: La card de cada seguro ocupa una sola columna; no existe un contenedor flexible de dos columnas con `max-w-[45%]` ni `pr-8` dentro de la pestaña.
+- [x] **CA-UI-INSURANCE-HEADER**: El encabezado muestra ícono de 32 px, título con hasta 2 líneas (`line-clamp-2`) y el menú «⋮» a la derecha; con el título `Seguro Autos — Cobertura amplia` en 360 px no se trunca antes de la segunda línea.
+- [x] **CA-UI-INSURANCE-CHIP**: El chip `Daños a terceros` se renderiza en una sola línea (`getClientRects().length === 1` / sin wrap visual) y no empuja al menú fuera de la card.
+- [x] **CA-UI-INSURANCE-AMOUNT**: `$54.63` aparece destacado y `Mensual` visible en la misma fila o inmediatamente debajo, sin partirse.
+- [x] **CA-UI-INSURANCE-ROWS**: Existen filas etiqueta→valor para Póliza, Nº aseguradora, Vigencia, Costo del año y Último pago; el valor queda en la misma línea que la etiqueta o, si no cabe, en una segunda línea alineada a la derecha (nunca partido internamente).
+- [x] **CA-UI-INSURANCE-NO-EMPTY-LABELS**: Con `policy_number = ""` y `insurer_number = ""`, esas filas no aparecen; no queda ningún texto «Póliza:» o «Aseguradora:» sin valor. Con ambos con valor, se muestran en la misma línea que la etiqueta.
+- [x] **CA-UI-INSURANCE-NOWRAP**: `2026-05-23 → 2027-05-22` y `$54.58 · 2026-11-08` se muestran completos, sin corte de la fecha ni salto de línea interno.
+- [x] **CA-UI-INSURANCE-CALLOUT**: Con un seguro que es destino del servicio, el mensaje aparece al final, a ancho completo, en un bloque `role="note"` con ícono (`aria-hidden`) y fondo sutil separado de los datos; sin ese caso, el bloque no existe y no hay `aria-live` espurio.
+- [x] **CA-UI-INSURANCE-VIGENCIA**: Con `start_date` y `end_date` se muestra `2026-05-23 → 2027-05-22`; con solo `end_date`, se muestra esa fecha; sin ninguna, la fila no aparece.
+- [x] **CA-UI-INSURANCE-SEMANTICS**: La card es `<article>`, el título `<h3>`, los detalles `<dl>`/`<dt>`/`<dd>`, y los chips y badges incluyen texto (no solo color).
+- [x] **CA-UI-INSURANCE-GROUP-HEADER**: No hay una fila vacía con solo el menú arriba del primer grupo: con un grupo, el menú comparte fila con «ASSA (1)»; con dos grupos, la barra del menú queda a `mb-2` y ningún encabezado de grupo queda desalineado.
+- [x] **CA-UI-INSURANCE-TOUCH44**: Los botones «⋮» (grupo y card) tienen caja de 44×44 px (`getBoundingClientRect()` ≥ 44 en ambos ejes) y su menú abre y cierra igual que antes.
+- [x] **CA-UI-INSURANCE-FONT14**: Ningún texto visible de la card usa `text-xs`; el mínimo computado es 14 px.
+- [x] **CA-UI-INSURANCE-TOKENS**: La pestaña no contiene `bg-gray-100`, `dark:bg-[#2c2c2e]`, `bg-amber-100`, `bg-green-100`, `bg-red-100`, `text-gray-*` ni colores hex; todo usa tokens (`border-border`, `bg-bg`, `bg-card`, `text-text`, `text-text-secondary`, `bg-warning/10`, `border-warning/40`, `bg-danger/10`, `bg-success/10`).
+- [x] **CA-UI-DARKMODE**: En oscuro, texto principal y secundario, chips y aviso son legibles (contraste ≥4.5:1 medido o verificado con DevTools) y no hay fondos blancos ni grises claros.
+- [x] **CA-UI-I18N**: Toda cadena visible de la pestaña pasa por `t()`; `npm run check:i18n` pasa; `autos.insurance_validity`, `autos.insurance_no_institution` y `autos.insurance_list_empty` existen en `es.json` y `en.json`; con idioma `en` no aparece texto en español.
+- [x] **CA-UI-LIST-PATTERN**: La pestaña sigue siendo una lista de cards con menú de 3 puntos; no hay formularios inline.
+- [x] **CA-UI-CREATE-MENU**: La única acción de alta es el `CardMenu` de 3 puntos; no hay botón «Crear» ni «+» suelto en el header ni en el estado vacío.
+- [x] **CA-UI-EDIT-LABEL**: Las opciones del menú usan `app.edit` («Editar») y `app.delete` («Eliminar»).
+- [x] **CA-UI-TABS**: El tab bar y el contador de seguros no cambian.
+- [x] **CA-UI-STYLE**: La card usa `rounded-ios-sm`, `border-border`, `shadow` del contenedor y mantiene el patrón iOS.
+- [x] **CA-UI-GUARDRAIL**: `npm run check:ui` pasa sin nuevos `<select>` ni checkbox nativos.
+- [x] **CA-UX-DETAIL-ACTIONS**: Editar y Eliminar siguen exclusivamente dentro del `CardMenu`; Eliminar sigue deshabilitado con `hint` cuando el seguro es destino del servicio.
+- [x] **CA-UX-DETAIL-READONLY**: La card no contiene inputs, selects, textareas ni botones Guardar/Cancelar.
+- [x] **CA-UX-EMPTY**: Sin seguros, se muestra el estado vacío con su texto traducido; no queda un espacio en blanco sin explicación.
+- [x] **CA-ARCH-STACK**: No se agregan dependencias a `frontend/package.json` ni a `go.mod`.
+- [x] **CA-ARCH-IHOST**: No se agregan procesos, endpoints ni requerimientos de red.
+- [x] **CA-SEC-SYNTHETIC**: Los ejemplos de la spec y las capturas usan datos `demo-*` (`ASSA`, `POL-DEMO-0001`, montos `$54.63`/`$382.31`).
+- [x] **CA-DELIV-WORKTREE**: Los cambios se commitean en `feature/SPEC-171` desde `/home/paulomcnally/github/p40la-ihost-spec-171`.
+- [x] **CA-DELIV-COMMIT**: El commit de la spec respeta `SPEC-171: descripción` y no incluye código.
+- [x] **CA-DELIV-MCP-IMPACT**: La sección 6 declara cada tool candidata y contiene `Validación subagente:` con sesión y veredicto.
+- [x] **CA-DELIV-MCP-CRUD**: La sección 6.1 declara «Sin entidades CRUD» y `crud-coverage.json` no cambia.
 
 ### 7.2 No funcionales
 
-- [ ] **CA-NF-BUILD**: `npm run build` (que corre `check:ui`, `check:i18n`, `check:numbers`, `sync-i18n`, `tsc -b` y `vite build`) termina sin errores.
-- [ ] **CA-NF-GO**: `go build ./...` y `go test ./...` pasan (no se esperan cambios, pero el gate es obligatorio).
-- [ ] **CA-NF-NO-REGRESSION**: Las otras pestañas del detalle (Finanzas, Alquileres, Mantenimientos, Inspecciones) se renderizan sin cambios visibles y sin errores de consola.
-- [ ] **CA-NF-PERF**: El tamaño del bundle JS no crece más de 1 KB gzip respecto de `main`.
+- [x] **CA-NF-BUILD**: `npm run build` (que corre `check:ui`, `check:i18n`, `check:numbers`, `sync-i18n`, `tsc -b` y `vite build`) termina sin errores.
+- [x] **CA-NF-GO**: `go build ./...` y `go test ./...` pasan (no se esperan cambios, pero el gate es obligatorio).
+- [x] **CA-NF-NO-REGRESSION**: Las otras pestañas del detalle (Finanzas, Alquileres, Mantenimientos, Inspecciones) se renderizan sin cambios visibles y sin errores de consola.
+- [x] **CA-NF-PERF**: El tamaño del bundle JS no crece más de 1 KB gzip respecto de `main`.
 
 ### 7.3 Testing
 
@@ -546,3 +548,4 @@ EXIT=0
 |-------|-------|-------------|
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Creación inicial de la especificación (modo solo spec draft) |
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Issue de GitHub [#174](https://github.com/paulomcnally/p40la-ihost/issues/174); spec lista para revisión, sin tarea de Developer |
+| 2026-11-29 | opencode | Implementación (`97ecc48d`), merge a `main` (`eea80e5b`) y release sin `release.sh`: build, go test y verificación visual 360/390 px en oscuro/claro y es/en; sin bump ni tag por instrucción del usuario |
