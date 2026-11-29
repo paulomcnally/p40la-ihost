@@ -65,6 +65,9 @@ export default function HomeShowPage() {
     if (next === 'finances') params.delete('tab')
     else params.set('tab', next)
     setSearchParams(params, { replace: true })
+    requestAnimationFrame(() => {
+      document.getElementById('home-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
   }
 
   if (loading) return <LoadingSpinner />
@@ -109,7 +112,7 @@ export default function HomeShowPage() {
         </div>
       </div>
 
-      <div className="flex gap-1 p-1 bg-bg rounded-ios-sm overflow-x-auto" role="tablist">
+      <div id="home-tabs" className="flex gap-1 p-1 bg-bg rounded-ios-sm overflow-x-auto scroll-mt-20" role="tablist">
         {([
           { key: 'finances' as Tab, label: t('home.finances.tab'), icon: 'chart' },
           { key: 'rental' as Tab, label: t('rental.tab_rental'), icon: 'key' },

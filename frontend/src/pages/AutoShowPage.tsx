@@ -48,6 +48,9 @@ export default function AutoShowPage() {
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
     setSearchParams(next, { replace: false })
+    requestAnimationFrame(() => {
+      document.getElementById('auto-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
   }
   const formatMoney = useCurrencyFormatStore(s => s.formatMoney)
   const { currencies, loadCurrencies } = useAppStore()
@@ -227,7 +230,7 @@ export default function AutoShowPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4">
+      <div id="auto-tabs" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4 scroll-mt-20">
         {([
           { key: 'finanzas' as TabKey, label: t('autos.tabs.finances'), icon: 'chart' },
           { key: 'alquileres' as TabKey, label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },

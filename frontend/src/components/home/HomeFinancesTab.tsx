@@ -29,18 +29,25 @@ function amountOf(list: PortfolioMoney[] | undefined, currency: string): number 
 
 function pickCurrency(data: HomeFinances): string {
   let best = ''
+  let bestIncome = 0
+  let fallback = ''
   let bestTotal = -1
   for (const currency of data.currencies) {
+    const income = data.months.reduce((sum, month) => sum + amountOf(month.income, currency), 0)
     const total = data.months.reduce(
       (sum, month) => sum + amountOf(month.income, currency) + amountOf(month.expenses, currency),
       0,
     )
-    if (total > bestTotal) {
+    if (income > bestIncome) {
       best = currency
+      bestIncome = income
+    }
+    if (total > bestTotal) {
+      fallback = currency
       bestTotal = total
     }
   }
-  return best
+  return best || fallback
 }
 
 function formatDate(value: string, lang: string): string {

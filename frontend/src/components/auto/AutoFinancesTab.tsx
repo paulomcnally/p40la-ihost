@@ -13,18 +13,25 @@ function amountOf(items: AutoFinanceMoney[] | undefined, currency: string): numb
 
 function pickCurrency(data: AutoFinanceDetail): string {
   let best = ''
-  let bestTotal = -1
+  let bestIncome = 0
+  let fallback = ''
+  let bestActivity = -1
   for (const currency of data.currencies) {
-    const total = data.months.reduce(
+    const income = data.months.reduce((sum, month) => sum + amountOf(month.income, currency), 0)
+    const activity = data.months.reduce(
       (sum, month) => sum + amountOf(month.income, currency) + amountOf(month.expenses, currency),
       0,
     )
-    if (total > bestTotal) {
+    if (income > bestIncome) {
       best = currency
-      bestTotal = total
+      bestIncome = income
+    }
+    if (activity > bestActivity) {
+      fallback = currency
+      bestActivity = activity
     }
   }
-  return best
+  return best || fallback
 }
 
 function Kpi({ label, children, strong = false }: { label: string; children: React.ReactNode; strong?: boolean }) {
