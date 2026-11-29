@@ -1,18 +1,20 @@
 ---
 title: "Ajustar menú contextual de reportes de vivienda"
 id: "SPEC-173"
-status: "pending_release"
+status: "released"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-11-29"
 updated: "2026-11-29"
 github_issue: 176
+release: "2026-11-29: app v0.5.30 (workflow 46296071837); merge 8982cc13; bump 90c8559a; MCP y Tailscale sin cambios; issue #176 cerrado"
 ---
 
 # SPEC-173 — Ajustar menú contextual de reportes de vivienda
 
 **ID**: SPEC-173  
-**Estado**: pending_release  
+**Estado**: released  
 **Autor**: Arquitecto de Specs (Paperclip)  
+**Release**: 2026-11-29 — app `v0.5.30` (workflow [46296071837](https://github.com/paulomcnally/p40la-ihost/actions/runs/46296071837)); merge `8982cc13`; bump `90c8559a`; MCP y Tailscale sin cambios; issue #176 cerrado  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-11-29
 
@@ -415,3 +417,4 @@ Sin entidades CRUD. No se crean, leen, actualizan ni eliminan entidades desde es
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Estado `pending_execution`; issue de GitHub creado; handoff al Developer |
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Ajuste de geometría: anclaje al lado con espacio para no romper menús `inline` cerca del borde izquierdo |
 | 2026-11-29 | DevOps (Paperclip) | QA (AGE-58) y Security (AGE-59) aprobados; estado `pending_release`; listo para merge y release |
+| 2026-11-29 | DevOps (Paperclip) | Merge `8982cc13` a `main`; app `v0.5.30` publicada (workflow [46296071837](https://github.com/paulomcnally/p40la-ihost/actions/runs/46296071837)), bump `90c8559a`; estado `released`; issue #176 cerrado; worktree y rama limpiados |
