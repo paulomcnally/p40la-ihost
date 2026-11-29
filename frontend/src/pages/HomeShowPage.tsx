@@ -15,7 +15,7 @@ import HomeStateBadge from '../components/home/HomeStateBadge'
 import type { Home } from '../types'
 import type { HomeRentalStatus, Lease } from '../types/rental'
 
-type Tab = 'summary' | 'maintenance' | 'rental' | 'finances' | 'reports'
+type Tab = 'maintenance' | 'rental' | 'finances' | 'reports'
 
 export default function HomeShowPage() {
   const navigate = useNavigate()
@@ -24,11 +24,10 @@ export default function HomeShowPage() {
   const { t } = useI18nStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
-  const tab: Tab = rawTab === 'rental' ? 'rental'
-    : rawTab === 'maintenance' ? 'maintenance'
-      : rawTab === 'finances' ? 'finances'
-        : rawTab === 'reports' ? 'reports'
-          : 'summary'
+  const tab: Tab = rawTab === 'maintenance' ? 'maintenance'
+    : rawTab === 'finances' ? 'finances'
+      : rawTab === 'reports' ? 'reports'
+        : 'rental'
   const [home, setHome] = useState<Home | null>(null)
   const [status, setStatus] = useState<HomeRentalStatus | null>(null)
   const [draftLease, setDraftLease] = useState<Lease | null>(null)
@@ -63,7 +62,7 @@ export default function HomeShowPage() {
 
   const setTab = (next: Tab) => {
     const params = new URLSearchParams(searchParams)
-    if (next === 'summary') params.delete('tab')
+    if (next === 'rental') params.delete('tab')
     else params.set('tab', next)
     setSearchParams(params, { replace: true })
   }
@@ -112,7 +111,6 @@ export default function HomeShowPage() {
 
       <div className="flex gap-1 p-1 bg-bg rounded-ios-sm overflow-x-auto" role="tablist">
         {([
-          { key: 'summary' as Tab, label: t('rental.tab_summary') },
           { key: 'rental' as Tab, label: t('rental.tab_rental') },
           { key: 'finances' as Tab, label: t('home.finances.tab') },
           { key: 'maintenance' as Tab, label: t('homeMaintenance.tab') },
@@ -133,20 +131,7 @@ export default function HomeShowPage() {
         ))}
       </div>
 
-      {tab === 'summary' ? (
-        <SectionCard title={t('rental.summary.title')}>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div>
-              <dt className="text-text-secondary">{t('home.name')}</dt>
-              <dd className="font-medium mt-0.5">{home.name}</dd>
-            </div>
-            <div>
-              <dt className="text-text-secondary">{t('home.address')}</dt>
-              <dd className="font-medium mt-0.5">{home.address || '—'}</dd>
-            </div>
-          </dl>
-        </SectionCard>
-      ) : tab === 'maintenance' ? (
+      {tab === 'maintenance' ? (
         <HomeMaintenanceTab homeId={homeId} />
       ) : tab === 'reports' ? (
         <HomeWorkRequestTab homeId={homeId} />
