@@ -354,6 +354,8 @@ Sin cambios. Se consumen los campos existentes de `AutoService` (`frontend/src/t
 | `autos.insurance_validity` | `Vigencia` | `Validity` |
 | `autos.insurance_no_institution` | `Sin institución` | `No institution` |
 | `autos.insurance_list_empty` | `No hay seguros asociados` | `No insurance policies linked` |
+| `autos.insurance_delete_title` | `Eliminar seguro` | `Delete insurance` |
+| `autos.insurance_delete_subtitle` | `¿Eliminar «{name}» de este auto?` | `Remove «{name}» from this car?` |
 
 > No se crean claves duplicadas: cobertura, póliza, aseguradora, certificado, frecuencia, inactivo y vencido ya existen en `services.*` y `frequency.*`.
 
@@ -364,8 +366,8 @@ Sin cambios. Se consumen los campos existentes de `AutoService` (`frontend/src/t
 | `frontend/src/components/auto/AutoInsuranceCard.tsx` | **Nuevo**: card apilada de una columna |
 | `frontend/src/components/CardMenu.tsx` | Prop opcional `size?: 'sm' \| 'lg'` (44 px) |
 | `frontend/src/pages/AutoShowPage.tsx` | Bloque `seguros`: encabezado de grupo, toolbar y `map` al nuevo componente |
-| `frontend/public/i18n/es.json` | 3 claves nuevas |
-| `frontend/public/i18n/en.json` | 3 claves nuevas |
+| `frontend/public/i18n/es.json` | 5 claves nuevas |
+| `frontend/public/i18n/en.json` | 5 claves nuevas |
 | `frontend/src/i18n/*.json` | **No editar**: lo regenera `scripts/sync-i18n.cjs` en el build |
 
 Sin cambios en Go, `migrations/`, `docs/mcp/` ni `docs/rules/`.
@@ -548,4 +550,4 @@ EXIT=0
 |-------|-------|-------------|
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Creación inicial de la especificación (modo solo spec draft) |
 | 2026-11-29 | Arquitecto de Specs (Paperclip) | Issue de GitHub [#174](https://github.com/paulomcnally/p40la-ihost/issues/174); spec lista para revisión, sin tarea de Developer |
-| 2026-11-29 | opencode | Implementación (`97ecc48d`), merge a `main` (`eea80e5b`) y release sin `release.sh`: build, go test y verificación visual 360/390 px en oscuro/claro y es/en; sin bump ni tag por instrucción del usuario |
+| 2026-11-29 | opencode | Implementación (`97ecc48d`), merge a `main` (`eea80e5b`) y release sin `release.sh`: build, go test y verificación visual 360/390 px en oscuro/claro y es/en; se agregan 2 claves i18n para el modal de borrado; sin bump ni tag por instrucción del usuario |
