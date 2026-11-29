@@ -928,7 +928,7 @@ Elimina lógicamente un servicio. El registro deja de aparecer en los listados, 
 
 - `dry_run=true` (default) no llama al `DELETE`: devuelve el servicio y `status: "planned"`.
 - Con `dry_run=false` y la compuerta activa ejecuta el borrado lógico y devuelve `status: "deleted"`.
-- El borrado no elimina facturas, pólizas ni el histórico de reportes.
+- El borrado no elimina las facturas ni la ficha de póliza asociada.
 - Un `service_id` inexistente devuelve `not_found` sin escribir.
 - **No es idempotente**: repetir el borrado devuelve `not_found` porque el servicio ya no aparece como activo.
 

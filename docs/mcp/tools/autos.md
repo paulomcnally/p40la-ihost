@@ -305,7 +305,7 @@ Crea un alquiler diario. No es idempotente: repetir la llamada con los mismos da
 | `daily_amount` | number | Sí | Monto por día; no puede ser negativo |
 | `currency_id` | integer | Sí | ID de una moneda existente |
 | `status` | string | No | `pending` (default) o `paid` |
-| `tenant` | string | No | Nombre del inquilino |
+| `tenant` | string | No | Nombre del cliente |
 | `notes` | string | No | Notas |
 | `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
 
@@ -394,7 +394,7 @@ Edita un alquiler diario existente con **merge parcial**: lo omitido conserva su
 | `daily_amount` | number | No | Nuevo monto por día; no puede ser negativo |
 | `currency_id` | integer | No | Nueva moneda |
 | `status` | string | No | `pending` o `paid` |
-| `tenant` | string | No | Nombre del inquilino; vacío lo limpia |
+| `tenant` | string | No | Nombre del cliente; vacío lo limpia |
 | `notes` | string | No | Notas; vacío las limpia |
 | `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
 
@@ -406,7 +406,7 @@ Edita un alquiler diario existente con **merge parcial**: lo omitido conserva su
   "rental_id": 3,
   "status": "paid",
   "notes": "Pagado en efectivo",
-  "dry_run": true
+  "dry_run": false
 }
 ```
 
@@ -577,8 +577,9 @@ El ingreso de enero es 200 porque el alquiler de `2026-01-30` a `2026-02-02` se 
 
 - `income` suma los alquileres **pagados** prorrateados por los días que caen dentro del mes; `pending_income` hace lo mismo con los alquileres `pending`.
 - `expenses` suma las facturas del mes de servicios `scope=auto` del vehículo; `pending_expenses` suma solo las pendientes.
-- `net = income - expenses` por moneda. Los pendientes no se incluyen en `net`.
+- `net = income - expenses` por moneda. `pending_income` no se suma a `net`; `pending_expenses` ya está incluido en `expenses`.
 - Los importes se agrupan por **código de moneda** (`NIO`, etc.); si no hay movimientos, el array correspondiente queda vacío.
+- `totals` repite los cinco importes agregados de todos los autos, por moneda.
 - Incluye todos los autos, aunque no tengan alquileres ni gastos en el mes.
 - `year` o `month` fuera de rango devuelve `invalid_period` sin llamar a la API.
 - No escribe: no crea alquileres ni facturas.

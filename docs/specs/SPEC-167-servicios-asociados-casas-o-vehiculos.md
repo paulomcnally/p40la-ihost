@@ -109,7 +109,7 @@ Reglas del proyecto aplicables a esta spec (índice: `docs/rules/00-index.md`).
 15. **REQ-022**: Exponer `GET/POST /api/autos/{id}/rentals`, `PUT/DELETE /api/autos/{id}/rentals/{rental_id}` y `GET /api/autos/finance/summary?year=&month=`. Los alquileres pagados alimentan ingresos; los pendientes alimentan "por cobrar".
 16. **REQ-023**: El resumen mensual por vehículo prorratea el ingreso de cada alquiler por los días que caen en el mes (`daily_amount × días`), toma como gastos las facturas de servicios `scope='auto'` del vehículo y calcula neto = ingresos − gastos. Los gastos pendientes se muestran como "por pagar".
 17. **REQ-024**: `AutosPage` muestra el mismo bloque de resumen que `HomesPage` (ingresos, gastos, neto, por cobrar, por pagar), con navegación de mes, y el neto del mes en cada card del vehículo.
-18. **REQ-025**: `AutoShowPage` agrega la pestaña `Alquileres` con alta, edición y borrado. El monto diario usa `NumberInput`; las fechas usan inputs `date`; el estado se elige con `Select`; el listado muestra rango, días, total, inquilino y estado.
+18. **REQ-025**: `AutoShowPage` agrega la pestaña `Alquileres` con alta, edición y borrado. El monto diario usa `NumberInput`; las fechas usan inputs `date`; el estado se elige con `Select`; el listado muestra rango, días, total, cliente y estado.
 19. **REQ-026**: Todas las claves nuevas de alquileres y finanzas de vehículos existen en `es` y `en`; `check:i18n` pasa.
 
 ### 3.2 Requerimientos Funcionales (P1 - Importantes)
