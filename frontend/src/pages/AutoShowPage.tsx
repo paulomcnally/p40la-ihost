@@ -18,6 +18,7 @@ import IgnoreInspectionModal from '../components/IgnoreInspectionModal'
 import InspectionStatusBadge from '../components/InspectionStatusBadge'
 import { useToast } from '../components/Toast'
 import AutoFinancesTab from '../components/auto/AutoFinancesTab'
+import AutoInsuranceCard from '../components/auto/AutoInsuranceCard'
 import EntityPhoto from '../components/EntityPhoto'
 import type {
   Auto,
@@ -207,11 +208,21 @@ export default function AutoShowPage() {
   if (!auto) return <div className="text-center text-text-secondary p-8">Auto no encontrado</div>
 
   const groupedByInstitution = insurance.reduce((acc, item) => {
-    const key = item.institution_name || 'Sin institución'
+    const key = item.institution_name.trim()
     if (!acc[key]) acc[key] = []
     acc[key].push(item)
     return acc
   }, {} as Record<string, AutoService[]>)
+  const insuranceGroups = Object.entries(groupedByInstitution)
+  const addInsuranceMenu = (
+    <CardMenu
+      inline
+      size="lg"
+      options={[
+        { label: t('autos.insurance.add'), icon: 'plus', onClick: () => setShowAddModal(true) },
+      ]}
+    />
+  )
 
   return (
     <div>
@@ -271,121 +282,53 @@ export default function AutoShowPage() {
 
       {tab === 'seguros' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
-        <div className="flex justify-end mb-4">
-          <CardMenu
-            inline
-            options={[
-              { label: t('autos.insurance.add'), icon: 'plus', onClick: () => setShowAddModal(true) },
-            ]}
-          />
-        </div>
-
         {insurance.length === 0 ? (
-          <div className="text-center py-8">
-            <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
-              <Icon name="insurance" className="w-full h-full" />
-            </div>
-            <p className="text-text-secondary">No hay seguros asociados</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {Object.entries(groupedByInstitution).map(([instName, items]) => (
-              <div key={instName}>
-                <div className="flex items-center gap-2 mb-2 min-w-0">
-                  <Icon name="building" className="w-4 h-4 text-text-secondary flex-shrink-0" />
-                  <span className="text-sm font-semibold text-text-secondary truncate">{instName}</span>
-                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full dark:bg-[#2c2c2e] dark:text-gray-400 flex-shrink-0">{items.length}</span>
-                </div>
-                <div className="space-y-2">
-                  {items.map((item) => {
-                    const isExpired = item.end_date && new Date(item.end_date) < new Date()
-                    const isDestination = item.scope === 'auto' && item.service_auto_id === auto.id
-                    return (
-<div
-                        key={item.id}
-                        className={`relative rounded-ios-sm border border-border p-3 ${
-                          !item.active ? 'bg-gray-50 opacity-60 dark:bg-[#2c2c2e]' : 'bg-bg'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-ios flex items-center justify-center flex-shrink-0 ${
-                            item.active ? 'bg-primary/10 text-primary' : 'bg-gray-200 text-gray-400 dark:bg-[#2c2c2e] dark:text-gray-500'
-                          }`}>
-                            <Icon name={item.icon_key || 'other'} className="w-5 h-5" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm truncate">{item.service_name}</p>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
-                              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                                item.coverage_type === 'full_cover' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                              }`}>
-                                {item.coverage_type === 'full_cover' ? 'Full Cover' : 'Daños a terceros'}
-                              </span>
-                              <span className="text-xs text-text-secondary break-all">Póliza: {item.policy_number}</span>
-                              <span className="text-xs text-text-secondary break-all">Aseguradora: {item.insurer_number}</span>
-                              {item.certificate && (
-                                <span className="text-xs text-text-secondary break-all">Certificado: {item.certificate}</span>
-                              )}
-                              {!item.active && (
-                                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 dark:bg-[#2c2c2e] dark:text-gray-400">
-                                  Inactivo
-                                </span>
-                              )}
-                              {isExpired && (
-                                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
-                                  Vencido
-                                </span>
-                              )}
-                            </div>
-                            {isDestination && (
-                              <p className="text-xs text-text-secondary mt-1">
-                                {t('autos.insurance_locked_hint')}
-                              </p>
-                            )}
-                          </div>
-                          <div className="text-right shrink-0 min-w-0 max-w-[45%] pr-8">
-                            <p className="text-sm font-semibold break-words">{formatMoney(item.suggested_amount, currencyLabel(item.currency_id))}</p>
-                            <p className="text-xs text-text-secondary">{item.frequency === 'monthly' ? 'Mensual' : 'Anual'}</p>
-                            {serviceCosts[item.service_id] && (
-                              <div className="text-xs text-text-secondary mt-1 space-y-0.5">
-                                <p>
-                                  {t('autos.insurance_year_cost')}: {formatMoney(serviceCosts[item.service_id].yearTotal, currencyLabel(item.currency_id))}
-                                </p>
-                                {serviceCosts[item.service_id].lastPayment !== undefined && (
-                                  <p>
-                                    {t('autos.insurance_last_payment')}: {formatMoney(serviceCosts[item.service_id].lastPayment || 0, currencyLabel(item.currency_id))}
-                                    {serviceCosts[item.service_id].lastPaymentDate ? ` · ${serviceCosts[item.service_id].lastPaymentDate?.slice(0, 10)}` : ''}
-                                  </p>
-                                )}
-                              </div>
-                            )}
-                            {item.start_date && (
-                              <p className="text-xs text-text-secondary mt-0.5 break-words">
-                                {item.start_date}{item.end_date ? ` → ${item.end_date}` : ''}
-                              </p>
-                            )}
-                          </div>
-                          <CardMenu
-                            options={[
-                              { label: t('app.edit'), icon: 'edit', onClick: () => setEditInsurance(item) },
-                              {
-                                label: t('app.delete'),
-                                icon: 'delete',
-                                danger: true,
-                                disabled: isDestination,
-                                hint: isDestination ? t('autos.insurance_locked_hint') : undefined,
-                                onClick: () => setDeleteTarget({ serviceId: item.service_id, serviceName: item.service_name }),
-                              },
-                            ]}
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
+          <>
+            <div className="flex justify-end mb-2">{addInsuranceMenu}</div>
+            <div className="text-center py-8">
+              <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
+                <Icon name="insurance" className="w-full h-full" />
               </div>
-            ))}
-          </div>
+              <p className="text-text-secondary">{t('autos.insurance_list_empty')}</p>
+            </div>
+          </>
+        ) : (
+          <>
+            {insuranceGroups.length !== 1 && (
+              <div className="flex justify-end mb-2">{addInsuranceMenu}</div>
+            )}
+            <div className={insuranceGroups.length === 1 ? 'space-y-2' : 'space-y-4'}>
+              {insuranceGroups.map(([instName, items]) => (
+                <div key={instName || '__none__'}>
+                  <div className={`mb-2 flex min-w-0 items-center gap-3 ${insuranceGroups.length === 1 ? 'justify-between' : ''}`}>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Icon name="building" className="h-4 w-4 flex-shrink-0 text-text-secondary" />
+                      <span className="truncate text-sm font-semibold text-text-secondary">
+                        {instName || t('autos.insurance_no_institution')}
+                      </span>
+                      <span className="flex-shrink-0 rounded-full bg-bg px-2 py-0.5 text-sm text-text-secondary ring-1 ring-border">
+                        {items.length}
+                      </span>
+                    </div>
+                    {insuranceGroups.length === 1 && addInsuranceMenu}
+                  </div>
+                  <div className="space-y-2">
+                    {items.map((item) => (
+                      <AutoInsuranceCard
+                        key={item.id}
+                        autoId={auto.id}
+                        item={item}
+                        cost={serviceCosts[item.service_id]}
+                        money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
+                        onEdit={setEditInsurance}
+                        onDelete={(target) => setDeleteTarget({ serviceId: target.service_id, serviceName: target.service_name })}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
       )}
@@ -719,8 +662,8 @@ export default function AutoShowPage() {
       )}
       {deleteTarget && (
         <DeleteModal
-          title="Eliminar seguro"
-          subtitle={`¿Eliminar "${deleteTarget.serviceName}" de este auto?`}
+          title={t('autos.insurance_delete_title')}
+          subtitle={t('autos.insurance_delete_subtitle').replace('{name}', deleteTarget.serviceName)}
           onConfirm={handleRemoveInsurance}
           onCancel={() => setDeleteTarget(null)}
         />

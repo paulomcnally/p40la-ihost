@@ -1102,6 +1102,11 @@
     "insurance_create_service": "Crear servicio de auto",
     "insurance_year_cost": "Costo del año",
     "insurance_last_payment": "Último pago",
+    "insurance_validity": "Vigencia",
+    "insurance_no_institution": "Sin institución",
+    "insurance_list_empty": "No hay seguros asociados",
+    "insurance_delete_title": "Eliminar seguro",
+    "insurance_delete_subtitle": "¿Eliminar «{name}» de este auto?",
     "insurance_locked_hint": "Este vehículo es el destino del servicio; cambiá el tipo de servicio antes de quitar la póliza.",
     "rentals": {
       "add": "Agregar alquiler",
