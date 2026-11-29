@@ -43,7 +43,7 @@ export default function AutoShowPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   const tab: TabKey =
-    tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' ? tabParam : 'seguros'
+    tabParam === 'seguros' || tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' ? tabParam : 'finanzas'
   const setTab = (key: TabKey) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
@@ -227,13 +227,13 @@ export default function AutoShowPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4">
         {([
-          { key: 'seguros' as TabKey, label: t('autos.tabs.insurance'), icon: 'insurance', count: insurance.length },
+          { key: 'finanzas' as TabKey, label: t('autos.tabs.finances'), icon: 'chart' },
+          { key: 'alquileres' as TabKey, label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },
           { key: 'mantenimientos' as TabKey, label: t('autos.tabs.maintenances'), icon: 'wrench', count: maintenances?.items.length ?? 0 },
           { key: 'inspecciones' as TabKey, label: t('autos.tabs.inspections'), icon: 'calendar', count: inspections?.items.length ?? 0 },
-          { key: 'alquileres' as TabKey, label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },
-          { key: 'finanzas' as TabKey, label: t('autos.tabs.finances'), icon: 'chart' },
+          { key: 'seguros' as TabKey, label: t('autos.tabs.insurance'), icon: 'insurance', count: insurance.length },
         ]).map((item) => (
           <button
             key={item.key}
