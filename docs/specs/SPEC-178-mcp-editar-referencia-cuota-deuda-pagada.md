@@ -1,7 +1,7 @@
 ---
 title: "MCP: editar la referencia de pago de una cuota de deuda pagada"
 id: "SPEC-178"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-01"
 updated: "2026-12-01"
@@ -11,7 +11,7 @@ github_issue: 181
 # MCP: editar la referencia de pago de una cuota de deuda pagada
 
 **ID**: SPEC-178<br>
-**Estado**: pending_execution<br>
+**Estado**: in_progress<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-01<br>
 **Actualizado**: 2026-12-01
@@ -665,3 +665,4 @@ El manifiesto declara `internal/api/routes.go`, `internal/mcp/api/`, `internal/m
 |---|---|---|
 | 2026-12-01 | opencode | Creación inicial de la especificación |
 | 2026-12-01 | opencode | Spec lista para implementar: estado `pending_execution`, issue GitHub #181. Validación de impacto MCP con subagente `explore` (78 tools declaradas), 77→78 tools en docs y golden, `crud-coverage.json` sin cambios con justificación |
+| 2026-12-01 | opencode (Developer) | Implementación completa: storage + servicio + handler + ruta, cliente MCP, tool `debt_bills_payment_reference_update`, manifiesto `impact.json`, golden `contracts.json` (78 tools) y `docs/mcp/` (redactado por subagente). Estado `in_progress`; tests unitarios y de contrato verdes. Se corrigió además una prueba ajena dependiente de la fecha (`TestGenerateBillsHandlerErrors`), que fallaba con cualquier cambio a partir de 2026-12; se documenta en el handoff |

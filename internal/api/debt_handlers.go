@@ -277,6 +277,50 @@ func (h *DebtHandlers) PayDebtBill(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, bill)
 }
 
+// updateDebtBillPaymentReferenceRequest es el cuerpo de
+// PUT /api/debt-bills/{id}/payment-reference (SPEC-178).
+type updateDebtBillPaymentReferenceRequest struct {
+	PaymentReference  string  `json:"payment_reference"`
+	ExpectedReference *string `json:"expected_reference"`
+}
+
+// UpdateDebtBillPaymentReference edita solo la referencia de pago de una cuota
+// ya pagada (SPEC-178). No cambia estado, fecha de pago ni monto.
+func (h *DebtHandlers) UpdateDebtBillPaymentReference(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+
+	var req updateDebtBillPaymentReferenceRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
+		return
+	}
+
+	bill, err := h.service.UpdateBillPaymentReference(r.Context(), id, req.PaymentReference, req.ExpectedReference)
+	if err != nil {
+		switch {
+		case errors.Is(err, services.ErrDebtBillNotFound):
+			respondError(w, http.StatusNotFound, "not_found", err.Error())
+		case errors.Is(err, services.ErrDebtBillNotPaid):
+			respondError(w, http.StatusConflict, "bill_not_paid", err.Error())
+		case errors.Is(err, services.ErrPaymentReferenceInvalid):
+			respondError(w, http.StatusBadRequest, "invalid_reference",
+				"La referencia debe tener entre 1 y 255 caracteres, sin caracteres de control")
+		case errors.Is(err, services.ErrPaymentReferenceInUse):
+			respondError(w, http.StatusConflict, "reference_in_use", err.Error())
+		case errors.Is(err, services.ErrPaymentReferenceConflict):
+			respondError(w, http.StatusConflict, "reference_conflict", err.Error())
+		default:
+			respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
+		}
+		return
+	}
+	respondJSON(w, http.StatusOK, bill)
+}
+
 func formFileUpload(r *http.Request, field string) (*services.PDFUpload, io.Closer, error) {
 	file, header, err := r.FormFile(field)
 	if err != nil {

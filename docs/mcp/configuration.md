@@ -15,7 +15,7 @@ description: "Variables de entorno y configuración de clientes MCP"
 | `P40LA_BASE_URL` | No | `http://ihost.local:8088` | URL base del servidor; admite un path (ej. detrás de proxy) |
 | `P40LA_API_KEY` | Sí | — | API key global `p40la_...` (ver [api-key.md](api-key.md)) |
 | `P40LA_MCP_TRANSPORT` | No | `stdio` | `stdio` o `http` |
-| `P40LA_MCP_ALLOW_WRITES` | No | `false` | Compuerta principal de escritura: aplica a toda tool que escribe (`bills_*`, `debt_bills_pay`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `homes_update` y las `*_create` de entidades) |
+| `P40LA_MCP_ALLOW_WRITES` | No | `false` | Compuerta principal de escritura: aplica a toda tool que escribe (`bills_*`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `homes_update` y las `*_create` de entidades) |
 | `P40LA_UPLOAD_PUBLIC_URL` | No | — | Origen público opcional del backend para los links de carga de evidencia. Si se define, `upload_url` lo usa y la tool clasifica `reachability=public`; si se omite, usa `P40LA_BASE_URL` y clasifica `private`. Debe ser `https` (http solo loopback), sin query ni fragment, y admite un prefijo de proxy |
 | `P40LA_TIMEOUT` | No | `15s` | Timeout HTTP por llamada (1s a 60s) |
 | `P40LA_TIMEZONE` | No | `America/Managua` | Zona para “mes actual” y “hoy” |
@@ -182,9 +182,9 @@ Reemplazá el valor por tu key real solo en tu configuración local (nunca en el
 
 ## dry_run y compuerta de escritura
 
-`P40LA_MCP_ALLOW_WRITES` es la compuerta principal y aplica a **toda** tool de escritura: `bills_*`, `debt_bills_pay`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `homes_update` y las `*_create` de entidades. En modo HTTP se suma `P40LA_MCP_REMOTE_WRITES=true`; **ambas** deben estar encendidas.
+`P40LA_MCP_ALLOW_WRITES` es la compuerta principal y aplica a **toda** tool de escritura: `bills_*`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `homes_update` y las `*_create` de entidades. En modo HTTP se suma `P40LA_MCP_REMOTE_WRITES=true`; **ambas** deben estar encendidas.
 
-`dry_run` aplica a facturas, autos, deudas, presupuesto, reparaciones del hogar y reportes de vivienda: `bills_generate`, `bills_pay`, `debt_bills_pay`, `autos_create`, `autos_update`, `autos_maintenance_register`, `autos_inspection_register`, `autos_insurance_register`, `home_maintenance_create`, `home_maintenance_update`, `home_maintenance_labor_register`, `home_maintenance_supplies_register`, `home_maintenance_item_update`, `home_maintenance_item_delete`, `home_maintenance_item_move`, `budget_transactions_create`, `home_work_request_create`, `home_work_request_update`, `home_work_request_convert`, `home_work_request_status`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add` y `home_work_request_attachment_delete`.
+`dry_run` aplica a facturas, autos, deudas, presupuesto, reparaciones del hogar y reportes de vivienda: `bills_generate`, `bills_pay`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `autos_create`, `autos_update`, `autos_maintenance_register`, `autos_inspection_register`, `autos_insurance_register`, `home_maintenance_create`, `home_maintenance_update`, `home_maintenance_labor_register`, `home_maintenance_supplies_register`, `home_maintenance_item_update`, `home_maintenance_item_delete`, `home_maintenance_item_move`, `budget_transactions_create`, `home_work_request_create`, `home_work_request_update`, `home_work_request_convert`, `home_work_request_status`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add` y `home_work_request_attachment_delete`.
 
 - Vienen con `dry_run=true` por defecto en el MCP.
 - Un `dry_run=true` funciona aunque las escrituras estén deshabilitadas.
@@ -195,7 +195,7 @@ Las tools de banca (`bank_accounts_create`, `bank_accounts_update`, `credit_card
 
 Las altas de entidades y `homes_update` tampoco tienen `dry_run`: con la compuerta activa escriben directamente. El agente muestra la entidad y el cuerpo del alta, o el hogar resuelto y los campos que cambian, y pide confirmación explícita antes de ejecutar.
 
-Sin la compuerta, `bills_generate`, `bills_pay` y `debt_bills_pay` devuelven:
+Sin la compuerta, `bills_generate`, `bills_pay`, `debt_bills_pay` y `debt_bills_payment_reference_update` devuelven:
 
 ```json
 {

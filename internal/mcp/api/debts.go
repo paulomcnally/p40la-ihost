@@ -8,11 +8,19 @@ import (
 )
 
 // DebtBillsAPI es el contrato de cuotas de deuda que consumen las tools de
-// deudas (SPEC-177). Embebe ReadAPI para validar la pertenencia de la cuota
-// sin agregar métodos a API.
+// deudas (SPEC-177, SPEC-178). Embebe ReadAPI para validar la pertenencia de la
+// cuota sin agregar métodos a API.
 type DebtBillsAPI interface {
 	ReadAPI
 	PayDebtBill(ctx context.Context, billID int64, req DebtBillPayRequest) (*DebtBillPayResult, error)
+	UpdateDebtBillPaymentReference(ctx context.Context, billID int64, req DebtBillPaymentReferenceRequest) (*DebtBillPayResult, error)
+}
+
+// DebtBillPaymentReferenceRequest es el contrato de
+// PUT /api/debt-bills/{id}/payment-reference (SPEC-178).
+type DebtBillPaymentReferenceRequest struct {
+	PaymentReference  string  `json:"payment_reference"`
+	ExpectedReference *string `json:"expected_reference,omitempty"`
 }
 
 // DebtBillPayRequest es el contrato de PUT /api/debt-bills/{id}/pay.
@@ -42,6 +50,17 @@ type DebtBillPayResult struct {
 func (c *Client) PayDebtBill(ctx context.Context, billID int64, req DebtBillPayRequest) (*DebtBillPayResult, error) {
 	var result DebtBillPayResult
 	path := fmt.Sprintf("/api/debt-bills/%d/pay", billID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &result, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateDebtBillPaymentReference edita solo la referencia de pago de una cuota
+// pagada (SPEC-178).
+func (c *Client) UpdateDebtBillPaymentReference(ctx context.Context, billID int64, req DebtBillPaymentReferenceRequest) (*DebtBillPayResult, error) {
+	var result DebtBillPayResult
+	path := fmt.Sprintf("/api/debt-bills/%d/payment-reference", billID)
 	if err := c.doJSON(ctx, http.MethodPut, path, req, &result, sourceHeaders()); err != nil {
 		return nil, err
 	}
