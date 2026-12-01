@@ -1,20 +1,20 @@
 ---
 title: "Seguros de auto vigentes, cuenta regresiva y registro de combustible"
 id: "SPEC-175"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-11-29"
-updated: "2026-11-29"
+updated: "2026-12-01"
 github_issue: 178
 ---
 
 # SPEC-175 — Seguros de auto vigentes, cuenta regresiva y registro de combustible
 
 **ID**: SPEC-175  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: opencode  
 **Creado**: 2026-11-29  
-**Actualizado**: 2026-11-29
+**Actualizado**: 2026-12-01
 
 ---
 
@@ -683,3 +683,4 @@ Mismo contrato JSON; cambia el orden de los elementos según REQ-001. No se agre
 | 2026-11-29 | 1.1 | Gasolinera pasa de texto libre a institución con categoría `gas_station` y ámbito auto; alta rápida con ámbito fijo; impacto MCP de `institutions_create`/`institutions_update` | opencode |
 | 2026-11-29 | 1.2 | Implementación P0/P1 en el worktree: migración 0070, backend, frontend, MCP, tests y documentación | opencode |
 | 2026-11-29 | 1.3 | La cuenta regresiva usa un helper localizado propio (textos concisos «en 3 meses»), no `Intl.RelativeTimeFormat` | opencode |
+| 2026-12-01 | 1.4 | Integración con `main` (SPEC-177/178): catálogo 78 → 82 tools; filtro por año y resumen mensual de combustible (REQ-021/REQ-022); migración validada contra copia de producción; listo para release | opencode |
