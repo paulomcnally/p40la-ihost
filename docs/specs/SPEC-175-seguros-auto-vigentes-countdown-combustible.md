@@ -1,18 +1,20 @@
 ---
 title: "Seguros de auto vigentes, cuenta regresiva y registro de combustible"
 id: "SPEC-175"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-11-29"
 updated: "2026-12-01"
 github_issue: 178
+release: "2026-12-01: app v0.5.34 (workflow 46672250146); MCP mcp-v0.6.10 (workflow 46672255766); merge 08bd4a30; bump be6e9e78; issue #178 cerrado"
 ---
 
 # SPEC-175 — Seguros de auto vigentes, cuenta regresiva y registro de combustible
 
 **ID**: SPEC-175  
-**Estado**: pending_release  
+**Estado**: released  
 **Autor**: opencode  
+**Release**: 2026-12-01 — app `v0.5.34` (workflow [46672250146](https://github.com/paulomcnally/p40la-ihost/actions/runs/46672250146)); MCP `mcp-v0.6.10` (workflow [46672255766](https://github.com/paulomcnally/p40la-ihost/actions/runs/46672255766)); merge `08bd4a30`; bump `be6e9e78`; issue #178 cerrado  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-12-01
 
@@ -684,3 +686,4 @@ Mismo contrato JSON; cambia el orden de los elementos según REQ-001. No se agre
 | 2026-11-29 | 1.2 | Implementación P0/P1 en el worktree: migración 0070, backend, frontend, MCP, tests y documentación | opencode |
 | 2026-11-29 | 1.3 | La cuenta regresiva usa un helper localizado propio (textos concisos «en 3 meses»), no `Intl.RelativeTimeFormat` | opencode |
 | 2026-12-01 | 1.4 | Integración con `main` (SPEC-177/178): catálogo 78 → 82 tools; filtro por año y resumen mensual de combustible (REQ-021/REQ-022); migración validada contra copia de producción; listo para release | opencode |
+| 2026-12-01 | 1.5 | Release: merge `08bd4a30`; app `v0.5.34` (workflow `46672250146`) y MCP `mcp-v0.6.10` (workflow `46672255766`) multi-arch; bump `be6e9e78`; Tailscale sin cambios; issue #178 cerrado; worktree y rama liberados | opencode |
