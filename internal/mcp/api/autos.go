@@ -33,6 +33,7 @@ type FullAPI interface {
 	API
 	AutosAPI
 	ReadAPI
+	DebtBillsAPI
 	HomeMaintenanceAPI
 	HomeWorkRequestAPI
 	BudgetAPI

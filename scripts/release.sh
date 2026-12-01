@@ -114,6 +114,25 @@ Cada artefacto tiene su propio tag y su propio workflow:
 EOF
 }
 
+# Lanza un comando desacoplado del release.
+#
+# El navegador puede seguir vivo mucho después de que `release.sh` termine. Si
+# hereda el fd 9 del lock (`flock`), el lock queda retenido y el siguiente
+# release espera indefinidamente (AGE-69). Por eso el hijo se lanza con:
+#   - `9>&-`: no hereda el descriptor del lock de release,
+#   - stdin en /dev/null y stdout/stderr descartados,
+#   - `setsid` (o `nohup`): queda en otra sesión y no depende del release.
+detach_command() {
+  if command -v setsid >/dev/null 2>&1; then
+    setsid "$@" </dev/null >/dev/null 2>&1 9>&- &
+  elif command -v nohup >/dev/null 2>&1; then
+    nohup "$@" </dev/null >/dev/null 2>&1 9>&- &
+  else
+    "$@" </dev/null >/dev/null 2>&1 9>&- &
+  fi
+  disown 2>/dev/null || true
+}
+
 # Abre una URL en el navegador del sistema.
 open_url() {
   local url="$1"
@@ -123,18 +142,18 @@ open_url() {
   case "${os}" in
     Linux)
       if command -v google-chrome >/dev/null 2>&1; then
-        google-chrome "${url}" >/dev/null 2>&1 &
+        detach_command google-chrome "${url}"
       elif command -v xdg-open >/dev/null 2>&1; then
-        xdg-open "${url}" >/dev/null 2>&1 &
+        detach_command xdg-open "${url}"
       else
         log "No se pudo abrir el navegador automáticamente. URL: ${url}"
       fi
       ;;
     Darwin)
-      open "${url}"
+      detach_command open "${url}"
       ;;
     CYGWIN* | MINGW* | MSYS*)
-      cmd.exe /c start "" "${url}" >/dev/null 2>&1 || log "No se pudo abrir el navegador automáticamente. URL: ${url}"
+      detach_command cmd.exe /c start "" "${url}"
       ;;
     *)
       log "Sistema operativo no soportado para abrir navegador. URL: ${url}"
@@ -603,8 +622,12 @@ validate_unmerged_branches() {
     fi
     spec_status=""
     if [[ -n "${spec_file}" ]]; then
+      # `awk` corta en la primera línea `status:`, así que `git show` puede
+      # recibir SIGPIPE cuando la spec supera el buffer del pipe y, con
+      # `pipefail`, abortar el release. La clasificación es informativa: se
+      # tolera el fallo del pipeline y se conserva lo que awk alcanzó a imprimir.
       spec_status=$(git show "${branch}:${spec_file}" 2>/dev/null \
-        | awk -F': *' '/^status:/{gsub(/"/, "", $2); print $2; exit}')
+        | awk -F': *' '/^status:/{gsub(/"/, "", $2); print $2; exit}') || true
     fi
 
     if [[ -z "${code_files}" ]]; then
