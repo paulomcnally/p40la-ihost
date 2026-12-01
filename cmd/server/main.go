@@ -81,6 +81,7 @@ func main() {
 	autoStorage := storage.NewAutoStorage(database)
 	autoServiceStorage := storage.NewAutoServiceStorage(database)
 	autoRentalStorage := storage.NewAutoRentalStorage(database)
+	autoFuelLogStorage := storage.NewAutoFuelLogStorage(database)
 	autoMaintenanceStorage := storage.NewAutoMaintenanceStorage(database)
 	autoInspectionStorage := storage.NewAutoInspectionStorage(database)
 	autoAttachmentStorage := storage.NewAutoAttachmentStorage(database)
@@ -127,6 +128,7 @@ func main() {
 	billService.SetBillHistoryStorage(billHistoryStorage)
 	billService.SetCurrencyStorage(currencyStorage)
 	institutionService := services.NewInstitutionService(institutionStorage)
+	institutionService.SetCategoryStorage(institutionCategoryStorage)
 	documentService := services.NewDocumentService(serviceStorage, billStorage, institutionStorage)
 	documentService.SetBillHistoryStorage(billHistoryStorage)
 	autoService := services.NewAutoService(autoStorage)
@@ -136,6 +138,7 @@ func main() {
 	autoInsuranceService := services.NewAutoServiceService(autoServiceStorage)
 	autoInsuranceService.SetServiceStorage(serviceStorage)
 	autoRentalService := services.NewAutoRentalService(autoRentalStorage, autoStorage, currencyStorage)
+	autoFuelLogService := services.NewAutoFuelLogService(autoFuelLogStorage, autoStorage, institutionStorage, currencyStorage)
 	autoAttachmentService := services.NewAutoAttachmentService(autoAttachmentStorage, autoStorage, cfg.DataDir)
 	autoMaintenanceService := services.NewAutoMaintenanceService(autoMaintenanceStorage, autoStorage, institutionStorage, currencyStorage, autoAttachmentService)
 	autoInspectionService := services.NewAutoInspectionService(autoInspectionStorage, autoStorage, institutionStorage, currencyStorage, autoAttachmentService)
@@ -267,6 +270,7 @@ func main() {
 	handler := api.NewHandler(authService, settingsHandlers, systemSettingsHandlers, alertsHandlers, currencyHandlers, homeHandlers, serviceHandlers, billHandlers, institutionHandlers, documentHandlers, documentRecognitionHandlers, autoHandlers, autoServiceHandlers, autoMaintenanceHandlers, autoInspectionHandlers, autoAttachmentHandlers, serviceCycleHandlers, institutionCategoryHandlers, notificationHandlers, childHandlers, salaryHandlers, pensionCategoryHandlers, supportRecordHandlers, salaryPaymentHandlers, monthClosingHandlers, configHandlers, pensionDashboardHandlers, pensionImportHandlers, debtHandlers, debtInformationHandlers, webhookHandlers, budgetHandlers, automationHandlers, bankHandlers, moduleRegistry)
 	handler.SetAPIKeyService(services.NewAPIKeyService(systemSettingsStorage))
 	handler.SetAutoRentalHandlers(api.NewAutoRentalHandlers(autoRentalService))
+	handler.SetAutoFuelLogHandlers(api.NewAutoFuelLogHandlers(autoFuelLogService))
 	handler.SetPhotoHandlers(api.NewPhotoHandlers(autoService, homeService))
 
 	// Backfill de webhook_uuid para servicios existentes (REQ-010, SPEC-069).

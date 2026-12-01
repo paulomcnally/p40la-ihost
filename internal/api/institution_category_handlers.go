@@ -2,8 +2,10 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/services"
@@ -107,6 +109,14 @@ func (h *InstitutionCategoryHandlers) DeleteCategory(w http.ResponseWriter, r *h
 		return
 	}
 	if err := h.svc.Delete(r.Context(), id); err != nil {
+		if errors.Is(err, services.ErrSystemCategory) {
+			respondError(w, http.StatusBadRequest, "system_category", err.Error())
+			return
+		}
+		if strings.Contains(strings.ToLower(err.Error()), "categoría no encontrada") {
+			respondError(w, http.StatusNotFound, "not_found", err.Error())
+			return
+		}
 		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}

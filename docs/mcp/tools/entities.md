@@ -422,11 +422,13 @@ Crea una institución o proveedor y declara para qué ámbito es visible.
 | `name` | string | Sí | Nombre de la institución |
 | `category_id` | integer | No | ID de la categoría; gana sobre `category` |
 | `category` | string | No | Clave o nombre de la categoría |
-| `scope` | string | No | Visibilidad: `home`, `auto` o `both` (default `both`) |
+| `scope` | string | No | Visibilidad: `home`, `auto` o `both` (default `both`; `gas_station` exige `auto`) |
 
 `category` se resuelve contra `GET /api/institution-categories`. Acepta la clave (`insurance`) o el nombre (`Seguros`). Si se envían `category_id` y `category`, se usa `category_id`. Si no se envía ninguno, no se manda `category_id` al backend.
 
 `scope` se normaliza a minúsculas; un valor fuera de `home`, `auto` o `both` devuelve `invalid_value`. La respuesta siempre incluye el `scope` persistido.
+
+Las **gasolineras** se crean como una institución con `category=gas_station` (nombre «Gasolineras») y `scope=auto`. La API asume `auto` cuando el ámbito llega vacío y rechaza `home` y `both` con `invalid_request`; como esta tool completa `scope` con `both` si se omite, enviá `scope: "auto"` explícito. Solo una institución con categoría `gas_station` se puede usar en `auto_fuel_logs_create`.
 
 ### Ejemplo
 
@@ -449,6 +451,27 @@ Crea una institución o proveedor y declara para qué ámbito es visible.
 }
 ```
 
+### Ejemplo: gasolinera
+
+```json
+{
+  "name": "Gasolinera Demo",
+  "category": "gas_station",
+  "scope": "auto"
+}
+```
+
+```json
+{
+  "id": 7,
+  "name": "Gasolinera Demo",
+  "category_id": 12,
+  "scope": "auto"
+}
+```
+
+Crear una gasolinera con `scope: "home"` o `scope: "both"` devuelve `invalid_request` («las gasolineras solo pueden tener ámbito auto»).
+
 ## `institutions_update`
 
 Edita una institución existente con **merge parcial**: lo omitido conserva su valor actual. No tiene `dry_run` y requiere la compuerta de escritura.
@@ -461,7 +484,7 @@ Edita una institución existente con **merge parcial**: lo omitido conserva su v
 | `name` | string | No | Nombre nuevo; si se omite, conserva el actual |
 | `category_id` | integer | No | ID de la categoría; si se omite, conserva la actual y gana sobre `category` |
 | `category` | string | No | Clave o nombre de la categoría |
-| `scope` | string | No | Visibilidad: `home`, `auto` o `both`; si se omite, conserva la actual |
+| `scope` | string | No | Visibilidad: `home`, `auto` o `both`; si se omite, conserva la actual (`gas_station` exige `auto`) |
 
 `category` se resuelve contra `GET /api/institution-categories`; `scope` se normaliza a minúsculas. La respuesta es la institución actualizada con `id`, `name`, `category_id` y `scope`.
 
@@ -490,15 +513,35 @@ Edita una institución existente con **merge parcial**: lo omitido conserva su v
 
 - `name` vacío o solo espacios devuelve `invalid_request`; para conservar el nombre, omitilo.
 - `scope` fuera de `home`, `auto` o `both` devuelve `invalid_value`.
+- Si la institución (o la categoría que se asigna) es `gas_station`, `scope` debe ser `auto`: `home` y `both` devuelven `invalid_request`. Omitir `scope` conserva el actual, y si ese valor es válido se mantiene.
 - `category`/`category_id` inexistente devuelve `not_found`; más de una categoría con el mismo nombre devuelve `ambiguous_reference`.
 - Es idempotente: repetir la misma edición deja la institución en el mismo estado.
 - No hace preflight de duplicados: si el nombre nuevo ya existe, la API rechaza la edición con `invalid_request`.
+
+### Ejemplo: gasolinera
+
+```json
+{
+  "institution_id": 7,
+  "name": "Gasolinera Demo Norte",
+  "scope": "auto"
+}
+```
+
+```json
+{
+  "id": 7,
+  "name": "Gasolinera Demo Norte",
+  "category_id": 12,
+  "scope": "auto"
+}
+```
 
 ### Errores
 
 | Código | Cuándo |
 |---|---|
-| `invalid_request` | `institution_id` es `0` o negativo, `name` queda vacío o el nombre nuevo ya existe |
+| `invalid_request` | `institution_id` es `0` o negativo, `name` queda vacío, el nombre nuevo ya existe, o una institución `gas_station` recibe `scope` `home`/`both` |
 | `invalid_value` | `scope` fuera de `home`, `auto` o `both` |
 | `not_found` | La institución o la categoría no existen; el `hint` lista opciones |
 | `ambiguous_reference` | Más de una categoría coincide con `category` |
@@ -509,7 +552,7 @@ Edita una institución existente con **merge parcial**: lo omitido conserva su v
 
 ## `institutions_delete`
 
-Elimina una institución existente. Es un **borrado físico** y la API lo rechaza si la institución tiene registros asociados (servicios, deudas, etc.). Tiene `dry_run=true` por defecto.
+Elimina una institución existente. Es un **borrado físico** y la API lo rechaza si la institución tiene registros asociados (servicios, deudas, cargas de combustible, etc.). Tiene `dry_run=true` por defecto.
 
 ### Entrada
 
@@ -555,9 +598,27 @@ Elimina una institución existente. Es un **borrado físico** y la API lo rechaz
 
 - `dry_run=true` (default) no llama al `DELETE`: devuelve la institución y `status: "planned"`.
 - Con `dry_run=false` y la compuerta activa elimina la institución y devuelve `status: "deleted"`.
-- Si la institución tiene servicios u otros registros asociados, la API rechaza el borrado; la tool devuelve el error de la API.
+- Si la institución tiene servicios u otros registros asociados, la API rechaza el borrado con `409` y la tool devuelve `institution_in_use`. En una gasolinera, las cargas de combustible (`auto_fuel_logs.institution_id`) cuentan como registros asociados: el historial se conserva y la institución no se elimina.
 - Un `institution_id` inexistente devuelve `not_found` sin escribir.
 - **No es idempotente**: repetir el borrado devuelve `not_found`.
+
+### Ejemplo: gasolinera con cargas
+
+```json
+{
+  "institution_id": 7,
+  "dry_run": false
+}
+```
+
+```json
+{
+  "error": "institution_in_use",
+  "message": "la institución tiene registros asociados"
+}
+```
+
+Para borrar la gasolinera hay que eliminar antes sus cargas con `auto_fuel_logs_delete`; el historial no se borra en cascada.
 
 ### Errores
 
@@ -565,8 +626,8 @@ Elimina una institución existente. Es un **borrado físico** y la API lo rechaz
 |---|---|
 | `invalid_request` | `institution_id` es `0` o negativo |
 | `not_found` | La institución no existe o ya fue eliminada |
+| `institution_in_use` | La institución tiene registros asociados (servicios, deudas o cargas de combustible) y la API responde `409` |
 | `writes_disabled` | `dry_run=false` sin la compuerta de escritura |
-| `internal_error` | La API rechaza el borrado porque la institución tiene registros asociados |
 | `api_error` | La API rechazó la operación con un error de negocio propio |
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | Error de red o respuesta del servidor no interpretable |
@@ -956,7 +1017,7 @@ Todos los errores devuelven `isError=true` y un objeto `{error, message, hint?}`
 | `ambiguous_reference` | Más de una entidad coincide con el nombre; el `hint` trae los candidatos. Repetir con `home_id`, `auto_id`, `currency_id`, `institution_id` o `category_id` según la tool |
 | `home_has_active_rental` | El hogar tiene un contrato o reserva activa y se intentó cambiar el uso a `inhabited` o `unused` (409); el `hint` aclara que `name` y `address` sí se pueden editar |
 | `already_exists` | Ya existe una entidad con ese nombre; en servicios, dentro del mismo destino (casa o auto). El `hint` trae el `id` existente y su nombre. En `homes_update` aplica cuando el `name` nuevo pertenece a otro hogar |
-| `internal_error` | La API rechazó el borrado de una institución porque tiene registros asociados |
+| `institution_in_use` | La API rechazó el borrado de una institución porque tiene registros asociados (servicios, deudas o cargas de combustible) |
 | `api_error` | La API rechazó la operación con un error de negocio propio |
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | Error de red o respuesta del servidor no interpretable |

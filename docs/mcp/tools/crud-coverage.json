@@ -92,11 +92,14 @@
       "entity": "autos",
       "kind": "support",
       "specs": [
-        "SPEC-167"
+        "SPEC-167",
+        "SPEC-175"
       ],
       "migrations": [
         "0067_entity_photos.up.sql",
-        "0067_entity_photos.down.sql"
+        "0067_entity_photos.down.sql",
+        "0070_auto_fuel_logs.up.sql",
+        "0070_auto_fuel_logs.down.sql"
       ]
     },
     {
@@ -153,6 +156,24 @@
         "0069_home_devices.up.sql",
         "0069_home_devices.down.sql"
       ]
+    },
+    {
+      "entity": "auto_fuel_logs",
+      "kind": "crud",
+      "specs": [
+        "SPEC-175"
+      ],
+      "migrations": [
+        "0070_auto_fuel_logs.up.sql",
+        "0070_auto_fuel_logs.down.sql"
+      ],
+      "operations": {
+        "create": "auto_fuel_logs_create",
+        "read": "auto_fuel_logs_list",
+        "list": "auto_fuel_logs_list",
+        "update": "auto_fuel_logs_update",
+        "delete": "auto_fuel_logs_delete"
+      }
     }
   ]
 }

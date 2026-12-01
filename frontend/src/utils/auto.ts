@@ -1,4 +1,4 @@
-import type { Auto } from '../types'
+import type { Auto, Institution, InstitutionCategory } from '../types'
 
 type Translate = (key: string, fallback?: string) => string
 
@@ -15,4 +15,19 @@ export function autoSubtitle(t: Translate, auto: Pick<Auto, 'year' | 'color' | '
   return [auto.year ? String(auto.year) : '', autoColorLabel(t, auto.color), (auto.placa || '').trim()]
     .filter(Boolean)
     .join(' · ')
+}
+
+// gasStationOptions filtra las instituciones que pueden usarse como
+// gasolinera: categoría gas_station y ámbito auto o both (SPEC-175).
+export function gasStationOptions(institutions: Institution[], categories: InstitutionCategory[]): Institution[] {
+  const category = categories.find((item) => item.key === 'gas_station')
+  if (!category) return []
+  return institutions.filter((institution) =>
+    institution.category_id === category.id && (institution.scope === 'auto' || institution.scope === 'both')
+  )
+}
+
+export function autoFuelTypeLabel(t: Translate, code?: string | null): string {
+  if (!code) return ''
+  return t(`autos.fuel_types.${code}`, code)
 }

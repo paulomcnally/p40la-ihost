@@ -1,13 +1,16 @@
 import CardMenu from '../CardMenu'
 import { Icon } from '../Icons'
 import { useI18nStore } from '../../stores/i18nStore'
+import type { ReactNode } from 'react'
 import type { AutoService } from '../../types'
+import { policyCountdown, telHref } from '../../utils/policyCountdown'
 
 type Props = {
   autoId: number
   item: AutoService
   cost?: { yearTotal: number; lastPayment?: number; lastPaymentDate?: string }
   money: (amount: number, currencyId: number) => string
+  today?: Date
   onEdit: (item: AutoService) => void
   onDelete: (item: AutoService) => void
 }
@@ -15,7 +18,7 @@ type Props = {
 type DetailRow = {
   key: string
   label: string
-  value: string
+  value: ReactNode
   nowrap?: boolean
 }
 
@@ -35,9 +38,10 @@ function chipToneClass(tone: 'warning' | 'success' | 'neutral' | 'danger'): stri
 }
 
 // AutoInsuranceCard muestra una póliza en una sola columna, en modo lectura.
-export default function AutoInsuranceCard({ autoId, item, cost, money, onEdit, onDelete }: Props) {
-  const { t } = useI18nStore()
-  const isExpired = Boolean(item.end_date && new Date(item.end_date) < new Date())
+export default function AutoInsuranceCard({ autoId, item, cost, money, onEdit, onDelete, today }: Props) {
+  const { t, lang } = useI18nStore()
+  const countdown = policyCountdown(item.end_date, lang, today)
+  const isExpired = Boolean(countdown?.expired)
   const isDestination = item.scope === 'auto' && item.service_auto_id === autoId
   const policyNumber = item.policy_number?.trim() ?? ''
   const insurerNumber = item.insurer_number?.trim() ?? ''
@@ -50,7 +54,21 @@ export default function AutoInsuranceCard({ autoId, item, cost, money, onEdit, o
     rows.push({ key: 'policy', label: t('services.policy_number'), value: policyNumber })
   }
   if (insurerNumber) {
-    rows.push({ key: 'insurer', label: t('services.insurer_number'), value: insurerNumber })
+    const href = telHref(insurerNumber)
+    rows.push({
+      key: 'insurer',
+      label: t('services.insurer_number'),
+      value: href ? (
+        <a
+          href={href}
+          className="inline-flex items-center gap-1.5 text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
+          aria-label={t('autos.insurance.call_insurer').replace('{name}', item.institution_name || item.service_name)}
+        >
+          <Icon name="phone" className="h-4 w-4 flex-shrink-0" />
+          {insurerNumber}
+        </a>
+      ) : insurerNumber,
+    })
   }
   if (certificate) {
     rows.push({ key: 'certificate', label: t('services.certificate'), value: certificate })
@@ -91,6 +109,15 @@ export default function AutoInsuranceCard({ autoId, item, cost, money, onEdit, o
             </span>
             {!item.active && (
               <span className={`${chipClass} ${chipToneClass('neutral')}`}>{t('services.inactive')}</span>
+            )}
+            {countdown && (
+              <span
+                className={`${chipClass} ${chipToneClass(countdown.tone)}`}
+                title={t('autos.insurance.expires_on').replace('{date}', endDate)}
+                aria-label={t('autos.insurance.expires_on').replace('{date}', endDate)}
+              >
+                {countdown.text}
+              </span>
             )}
             {isExpired && (
               <span className={`${chipClass} ${chipToneClass('danger')}`}>{t('services.expired')}</span>

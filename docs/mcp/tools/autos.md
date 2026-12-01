@@ -1,14 +1,14 @@
 ---
 title: "Tools de autos"
 sidebar_position: 5
-description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el registro de mantenimientos, inspecciones y seguros, la omisión de años de inspección y los alquileres diarios"
+description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el registro de mantenimientos, inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
 ---
 
 # Tools de autos
 
-Las dieciséis tools —once de escritura y cinco de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo.
+Las veinte tools —catorce de escritura y seis de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
 
-El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/rentals` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
 
 ## Resumen
 
@@ -18,8 +18,12 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`
 | `autos_inspection_alerts` | Lectura | Estado de inspección de toda la flota en una llamada | — |
 | `auto_rentals_list` | Lectura | Lista los alquileres diarios de un auto | — |
 | `autos_finance_summary` | Lectura | Resumen mensual de ingresos, gastos y pendientes por auto | — |
+| `auto_fuel_logs_list` | Lectura | Lista las cargas de combustible de un auto | — |
 | `autos_create` | Escritura | Crea un auto | No |
 | `autos_update` | Escritura | Reemplaza los datos de un auto | Sí |
+| `auto_fuel_logs_create` | Escritura | Registra una carga de combustible | No |
+| `auto_fuel_logs_update` | Escritura | Edita una carga de combustible con merge parcial | Sí |
+| `auto_fuel_logs_delete` | Escritura | Elimina una carga de combustible | No (repetir devuelve `not_found`) |
 | `auto_rentals_create` | Escritura | Crea un alquiler diario | No |
 | `auto_rentals_update` | Escritura | Edita un alquiler diario con merge parcial | Sí |
 | `auto_rentals_delete` | Escritura | Elimina un alquiler diario | No (repetir devuelve `not_found`) |
@@ -65,7 +69,8 @@ Lista los autos registrados, ordenados por marca, modelo e ID. Solo lectura.
       "color": "white",
       "icon": "vehicle",
       "vin": "VIN0000000000000001",
-      "placa": "DEMO-001"
+      "placa": "DEMO-001",
+      "fuel_type": "diesel"
     }
   ]
 }
@@ -76,7 +81,8 @@ Lista los autos registrados, ordenados por marca, modelo e ID. Solo lectura.
 - `query` se compara contra marca, modelo, placa y VIN; `sedan` encuentra `Sedán`.
 - Si se envían `query` y `auto_id`, se aplican ambos filtros.
 - `query` aparece en la salida solo cuando tiene texto.
-- `motor`, `chasis`, `vin` y `placa` aparecen solo cuando tienen valor.
+- `motor`, `chasis`, `vin`, `placa` y `fuel_type` aparecen solo cuando tienen valor.
+- `fuel_type` es `gasoline`, `diesel`, `electric` o vacío en autos legacy creados antes de SPEC-175.
 - `count` es la cantidad de autos devueltos, no el total del sistema.
 - No modifica datos.
 
@@ -92,6 +98,7 @@ Crea un auto. No es idempotente: repetir la llamada con los mismos datos crea ot
 | `brand` | string | Sí | Marca |
 | `model` | string | Sí | Modelo |
 | `color` | string | Sí | Código canónico de la paleta |
+| `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo deja sin tipo |
 | `icon` | string | No | Ícono; default `vehicle` |
 | `motor` | string | No | Número de motor |
 | `chasis` | string | No | Número de chasis |
@@ -109,6 +116,7 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
   "brand": "Marca Demo",
   "model": "Modelo Demo",
   "color": "white",
+  "fuel_type": "diesel",
   "vin": "VIN0000000000000001",
   "placa": "DEMO-001",
   "dry_run": true
@@ -129,7 +137,8 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
     "color": "white",
     "icon": "vehicle",
     "vin": "VIN0000000000000001",
-    "placa": "DEMO-001"
+    "placa": "DEMO-001",
+    "fuel_type": "diesel"
   }
 }
 ```
@@ -150,7 +159,8 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
     "color": "white",
     "icon": "vehicle",
     "vin": "VIN0000000000000001",
-    "placa": "DEMO-001"
+    "placa": "DEMO-001",
+    "fuel_type": "diesel"
   }
 }
 ```
@@ -160,8 +170,9 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
 - `dry_run=true` (default) no llama a `POST /api/autos`.
 - Con `dry_run=false` y la compuerta activa crea el auto y devuelve `status: created`.
 - **No es idempotente**: no deduplica por placa ni VIN. Antes de crear, usá `autos_list` para verificar que no exista.
+- `fuel_type` acepta `gasoline`, `diesel` o `electric`; un valor distinto devuelve `invalid_request`. Vacío crea el auto sin tipo (útil para autos legacy).
 - Un `year` fuera de rango, marca/modelo/color vacíos o un color fuera de la paleta devuelven `invalid_request`.
-- El preflight de `dry_run` valida forma y rango de año, pero **no** la paleta de color: eso lo hace el backend al escribir.
+- El preflight de `dry_run` valida forma, rango de año y `fuel_type`, pero **no** la paleta de color: eso lo hace el backend al escribir.
 
 ## `autos_update`
 
@@ -176,6 +187,7 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
 | `brand` | string | Sí | Marca |
 | `model` | string | Sí | Modelo |
 | `color` | string | Sí | Código canónico de la paleta |
+| `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo limpia |
 | `icon` | string | No | Ícono; default `vehicle` |
 | `motor` | string | No | Número de motor; vacío lo limpia |
 | `chasis` | string | No | Número de chasis; vacío lo limpia |
@@ -192,6 +204,7 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
   "brand": "Marca Demo",
   "model": "Modelo Demo Actualizado",
   "color": "black",
+  "fuel_type": "gasoline",
   "icon": "vehicle",
   "vin": "VIN0000000000000001",
   "placa": "DEMO-001",
@@ -213,7 +226,8 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
     "color": "black",
     "icon": "vehicle",
     "vin": "VIN0000000000000001",
-    "placa": "DEMO-001"
+    "placa": "DEMO-001",
+    "fuel_type": "gasoline"
   }
 }
 ```
@@ -232,7 +246,8 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
     "color": "black",
     "icon": "vehicle",
     "vin": "VIN0000000000000001",
-    "placa": "DEMO-001"
+    "placa": "DEMO-001",
+    "fuel_type": "gasoline"
   }
 }
 ```
@@ -241,9 +256,285 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
 
 - Enviá siempre `year`, `brand`, `model` y `color`: el `PUT` reemplaza el registro.
 - Si omitís `icon`, se usa `vehicle`.
-- Si omitís `motor`, `chasis`, `vin` o `placa`, se envían vacíos y **se limpian**. Para conservar un valor, reenvialo tal como está.
+- Si omitís `motor`, `chasis`, `vin`, `placa` o `fuel_type`, se envían vacíos y **se limpian**. Para conservar un valor, reenvialo tal como está.
+- `fuel_type` acepta `gasoline`, `diesel` o `electric`; un valor distinto devuelve `invalid_request`. Un auto con cargas registradas puede cambiar de tipo, pero cada carga conserva su propio `fuel_type`.
 - En `dry_run`, la tool consulta el auto: un `auto_id` inexistente devuelve `not_found` sin escribir.
 - Es idempotente: repetir el mismo `PUT` deja el auto en el mismo estado.
+
+## `auto_fuel_logs_list`
+
+Lista las cargas de combustible de un auto, de la más reciente a la más antigua. Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `log_id` | integer | No | Si se indica, devuelve solo esa carga |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1
+}
+```
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "count": 2,
+  "items": [
+    {
+      "id": 31,
+      "auto_id": 1,
+      "filled_on": "2026-11-15",
+      "fuel_type": "diesel",
+      "quantity": 40,
+      "unit": "liters",
+      "amount": 50.00,
+      "currency_id": 1,
+      "institution_id": 7,
+      "institution_name": "Gasolinera Demo",
+      "created_at": "2026-11-15T10:00:00Z",
+      "updated_at": "2026-11-15T10:00:00Z"
+    },
+    {
+      "id": 28,
+      "auto_id": 1,
+      "filled_on": "2026-10-02",
+      "fuel_type": "gasoline",
+      "quantity": 12.5,
+      "unit": "gallons",
+      "amount": 45.00,
+      "currency_id": 1,
+      "institution_id": 7,
+      "institution_name": "Gasolinera Demo",
+      "created_at": "2026-10-02T09:30:00Z",
+      "updated_at": "2026-10-02T09:30:00Z"
+    }
+  ]
+}
+```
+
+### Reglas
+
+- Ordena por `filled_on` descendente y desempata por `id` descendente.
+- `institution_id` e `institution_name` identifican la gasolinera; el nombre se resuelve desde `institutions`.
+- `count` es la cantidad de cargas devueltas, no el total del sistema.
+- Sin cargas devuelve `count: 0` e `items: []`.
+- `log_id` se filtra sobre las cargas del auto: un ID de otro vehículo devuelve `count: 0`, no un error.
+- Un `auto_id` inexistente devuelve `not_found`.
+- No modifica datos y no depende de la compuerta de escritura.
+
+## `auto_fuel_logs_create`
+
+Registra una carga de combustible. No es idempotente: repetir la llamada con los mismos datos crea otra carga.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `filled_on` | string `YYYY-MM-DD` | Sí | Fecha de la carga |
+| `quantity` | number | Sí | Cantidad cargada; mayor que `0` |
+| `unit` | string | Sí | `liters` o `gallons` |
+| `amount` | number | Sí | Monto pagado; mayor que `0` |
+| `currency_id` | integer | Sí | ID de una moneda existente; mayor que `0` |
+| `institution_id` | integer | Sí | ID de una institución con categoría `gas_station` y ámbito `auto` o `both` |
+| `fuel_type` | string | No | `gasoline` o `diesel`; si se omite usa el `fuel_type` del auto |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+`unit` y `fuel_type` se normalizan a minúsculas. `quantity` y `amount` se envían como números decimales, sin redondeo.
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "filled_on": "2026-11-15",
+  "quantity": 40,
+  "unit": "liters",
+  "amount": 50.00,
+  "currency_id": 1,
+  "institution_id": 7,
+  "fuel_type": "diesel",
+  "dry_run": true
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "planned": {
+    "filled_on": "2026-11-15",
+    "fuel_type": "diesel",
+    "quantity": 40,
+    "unit": "liters",
+    "amount": 50.00,
+    "currency_id": 1,
+    "institution_id": 7
+  }
+}
+```
+
+El plan muestra el cuerpo normalizado que se enviaría al `POST`; todavía no existen `id`, `institution_name`, `created_at` ni `updated_at`.
+
+### Salida con escritura
+
+```json
+{
+  "status": "created",
+  "dry_run": false,
+  "fuel_log": {
+    "id": 31,
+    "auto_id": 1,
+    "filled_on": "2026-11-15",
+    "fuel_type": "diesel",
+    "quantity": 40,
+    "unit": "liters",
+    "amount": 50.00,
+    "currency_id": 1,
+    "institution_id": 7,
+    "institution_name": "Gasolinera Demo",
+    "created_at": "2026-11-15T10:00:00Z",
+    "updated_at": "2026-11-15T10:00:00Z"
+  }
+}
+```
+
+### Reglas
+
+- `filled_on` no puede quedar vacío y debe tener formato `YYYY-MM-DD`; un formato inválido devuelve `invalid_request`.
+- `quantity` y `amount` mayores que `0`; `unit` solo acepta `liters` o `gallons`.
+- `fuel_type` es opcional: si se omite, se usa el del auto. Si el auto no tiene tipo, el backend devuelve `invalid_request`; en ese caso enviá `fuel_type` explícito.
+- Un auto con `fuel_type=electric` no registra combustible: devuelve `invalid_request`.
+- `institution_id` debe apuntar a una institución con categoría `gas_station` y ámbito `auto` o `both`; cualquier otra devuelve `invalid_request`. Para obtener el ID, usá `entities_search` con `entity: "institution"` y `scope: "auto"`.
+- `currency_id` debe existir; una moneda inexistente devuelve `invalid_request`.
+- `dry_run=true` (default) no llama al `POST`; con `false` y la compuerta activa crea la carga.
+- **No es idempotente**: repetir el alta crea otra carga.
+
+## `auto_fuel_logs_update`
+
+Edita una carga de combustible existente con **merge parcial**: lo omitido conserva su valor actual.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `log_id` | integer | Sí | ID de la carga |
+| `filled_on` | string `YYYY-MM-DD` | No | Nueva fecha |
+| `quantity` | number | No | Nueva cantidad; mayor que `0` |
+| `unit` | string | No | `liters` o `gallons` |
+| `amount` | number | No | Nuevo monto; mayor que `0` |
+| `currency_id` | integer | No | Nueva moneda |
+| `institution_id` | integer | No | Nueva gasolinera |
+| `fuel_type` | string | No | `gasoline` o `diesel` |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "log_id": 31,
+  "amount": 52.50,
+  "dry_run": false
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "updated",
+  "dry_run": false,
+  "fuel_log": {
+    "id": 31,
+    "auto_id": 1,
+    "filled_on": "2026-11-15",
+    "fuel_type": "diesel",
+    "quantity": 40,
+    "unit": "liters",
+    "amount": 52.50,
+    "currency_id": 1,
+    "institution_id": 7,
+    "institution_name": "Gasolinera Demo",
+    "created_at": "2026-11-15T10:00:00Z",
+    "updated_at": "2026-11-16T08:15:00Z"
+  }
+}
+```
+
+### Reglas
+
+- La tool exige `auto_id` y `log_id` mayores que `0`; si se envían, `filled_on` no puede estar vacío y `quantity`/`amount` deben ser mayores que `0`.
+- El backend completa los campos omitidos con la carga actual y revalida el conjunto: fecha, tipo, unidad, cantidad, monto, moneda e institución.
+- `institution_id` solo se revalida como gasolinera cuando cambia; una carga histórica sigue siendo editable si la institución dejó de tener la categoría.
+- `fuel_type` solo acepta `gasoline` o `diesel`; un auto `electric` no admite cargas.
+- `dry_run=true` (default) devuelve `status: "planned"` con **solo los campos del cuerpo que se enviarían**, sin consultar la carga actual; el backend hace el merge al escribir.
+- Con `dry_run=false`, un `log_id` que no pertenece al auto devuelve `not_found` sin escribir.
+- Es idempotente: repetir la misma edición deja la carga en el mismo estado.
+
+## `auto_fuel_logs_delete`
+
+Elimina una carga de combustible. Tiene `dry_run=true` por defecto.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `log_id` | integer | Sí | ID de la carga |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "log_id": 31
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "planned": {
+    "auto_id": 1,
+    "log_id": 31
+  }
+}
+```
+
+`dry_run` no consulta la API: no verifica que la carga exista. La baja real confirma la existencia.
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "auto_id": 1,
+  "log_id": 31
+}
+```
+
+### Reglas
+
+- `dry_run=true` (default) no llama al `DELETE` y devuelve exactamente `auto_id` y `log_id`.
+- Con `dry_run=false` y la compuerta activa elimina la carga y devuelve `status: "deleted"`.
+- Un `auto_id` o un `log_id` inexistente, o una carga de otro auto, devuelve `not_found` sin escribir.
+- **No es idempotente**: repetir el borrado devuelve `not_found`.
 
 ## `auto_rentals_list`
 
@@ -1242,7 +1533,7 @@ Asocia un servicio de seguro a un auto.
 
 ## Compuerta de escritura
 
-Las once tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
+Las catorce tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
 
 | Transporte | Lectura y `dry_run=true` | `dry_run=false` |
 |---|---|---|
@@ -1267,11 +1558,11 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 
 | Código | Cuándo |
 |---|---|
-| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id` menores o iguales a `0`, `inspection_year` fuera del rango permitido, o un auto/moneda inexistente que rechaza la API |
+| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id`/`log_id`/`institution_id` menores o iguales a `0`, `inspection_year` fuera del rango permitido, o un auto/moneda/institución inexistente que rechaza la API. En cargas de combustible también cubre `filled_on` mal formada, `quantity`/`amount` no positivos, `unit` fuera de `liters`/`gallons`, `fuel_type` fuera de `gasoline`/`diesel`, auto eléctrico y `institution_id` que no es una gasolinera |
 | `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura; en alquileres, `start_date`/`end_date` mal formadas o `end_date` anterior a `start_date` |
 | `invalid_value` | `daily_amount` negativo o `status` de alquiler fuera de `pending`/`paid` |
 | `invalid_period` | `year` fuera de `2000..2100` o `month` fuera de `1..12` en `autos_finance_summary` |
-| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto |
+| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto; en cargas de combustible, `log_id` no pertenece al auto |
 | `prerequisite_missing` | El `service_id` no está disponible para asociar al auto: no es un servicio `scope=auto` del mismo vehículo con institución visible para autos, o ya no está en la lista de disponibles |
 | `already_exists` | El auto ya tiene ese `service_id` como seguro |
 | `inspection_year_conflict` | El año de inspección ya tiene una inspección aprobada o un registro ignorado |
@@ -1285,7 +1576,8 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 
 Las tools son adaptadores delgados: validan forma y hacen el preflight de `dry_run`, pero **la fuente de verdad es el backend**. Un cambio en estas reglas se refleja en el MCP sin modificar las tools.
 
-- **Auto**: marca, modelo y color obligatorios; color de la paleta canónica; año entre 1900 y 2100.
+- **Auto**: marca, modelo y color obligatorios; color de la paleta canónica; año entre 1900 y 2100; `fuel_type` opcional (`gasoline`, `diesel`, `electric` o vacío).
+- **Carga de combustible**: fecha `YYYY-MM-DD`, `quantity` y `amount` mayores que `0`, `unit` `liters`/`gallons`, `fuel_type` `gasoline`/`diesel` (si se omite se toma el del auto), moneda existente y gasolinera con categoría `gas_station` y ámbito `auto`/`both`. Un auto `electric` no registra cargas; una carga histórica sigue siendo editable aunque la institución cambie de categoría, porque la categoría solo se revalida cuando cambia `institution_id`.
 - **Mantenimiento**: fecha no futura, kilometraje no negativo, moneda existente e institución de categoría taller.
 - **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica. Un año se puede **ignorar** entre `auto.year + 2` y el año actual, siempre que no tenga una aprobada ni otro ignorado; una rechazada sí se puede ignorar. El registro ignorado no tiene fecha, centro, costo, moneda ni adjuntos, y su motivo se guarda en `notes`.
 - **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio `scope=auto` del mismo vehículo con institución visible para autos (`auto`/`both`).
@@ -1348,11 +1640,12 @@ Es la forma más rápida de responder «¿qué autos tienen inspección pendient
 
 ## Flujo recomendado para un agente
 
-1. `autos_list` para ubicar el `auto_id`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección y `autos_finance_summary` para el resumen del mes.
-2. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
-3. Pedir confirmación explícita.
-4. Repetir con `dry_run=false` y la compuerta activa.
-5. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
-6. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list` o volviendo a consultar en la UI.
+1. `autos_list` para ubicar el `auto_id`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección, `auto_fuel_logs_list` para las cargas de combustible y `autos_finance_summary` para el resumen del mes.
+2. Para una carga de combustible, verificar el `fuel_type` del auto con `autos_list` y resolver la gasolinera con `entities_search` (`entity: "institution"`, `scope: "auto"`).
+3. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
+4. Pedir confirmación explícita.
+5. Repetir con `dry_run=false` y la compuerta activa.
+6. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
+7. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list`, `auto_fuel_logs_list` o volviendo a consultar en la UI.
 
-`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create` y `auto_rentals_delete` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año. `autos_update` y `auto_rentals_update` sí son idempotentes.
+`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create`, `auto_rentals_delete` y `auto_fuel_logs_create` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año; repetir `auto_fuel_logs_delete` devuelve `not_found`. `autos_update`, `auto_rentals_update` y `auto_fuel_logs_update` sí son idempotentes.

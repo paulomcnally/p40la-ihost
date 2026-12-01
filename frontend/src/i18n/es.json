@@ -1092,7 +1092,8 @@
       "maintenances": "Mantenimientos",
       "inspections": "Inspecciones",
       "rentals": "Alquileres",
-      "finances": "Finanzas"
+      "finances": "Finanzas",
+      "fuel": "Combustible"
     },
     "form_tabs": {
       "information": "Información",
@@ -1293,7 +1294,63 @@
       "delete_error": "Error al eliminar el archivo"
     },
     "insurance": {
-      "add": "Agregar seguro"
+      "add": "Agregar seguro",
+      "tabs": {
+        "active": "Vigentes",
+        "expired": "Vencidos"
+      },
+      "no_active_title": "No hay pólizas vigentes",
+      "no_active_hint": "Las pólizas de este auto están vencidas. Podés revisar el historial en Vencidos.",
+      "view_expired": "Ver vencidos ({count})",
+      "call_insurer": "Llamar a {name}",
+      "expires_on": "Vence el {date}"
+    },
+    "fuel_type": "Combustible",
+    "fuel_type_placeholder": "Seleccioná el tipo de combustible",
+    "fuel_type_required": "Seleccioná el tipo de combustible",
+    "fuel_types": {
+      "gasoline": "Gasolina",
+      "diesel": "Diésel",
+      "electric": "Eléctrico"
+    },
+    "fuel": {
+      "add": "Registrar carga",
+      "edit": "Editar carga",
+      "empty": "No hay cargas de combustible",
+      "empty_hint": "Registrá la primera carga para llevar el control de consumo.",
+      "electric_title": "Vehículo eléctrico",
+      "electric_hint": "Este auto no registra cargas de combustible.",
+      "date": "Fecha",
+      "date_required": "Seleccioná la fecha",
+      "fuel_type": "Tipo de combustible",
+      "fuel_type_placeholder": "Seleccioná el combustible",
+      "fuel_type_required": "Seleccioná el tipo de combustible",
+      "fuel_type_from_auto": "Se usa el tipo configurado en el auto.",
+      "quantity": "Cantidad",
+      "quantity_placeholder": "Ej: 40",
+      "quantity_required": "Ingresá una cantidad mayor que cero",
+      "unit": "Unidad",
+      "unit_liters": "Litros",
+      "unit_gallons": "Galones",
+      "amount": "Monto",
+      "amount_placeholder": "Ej: 45.50",
+      "amount_required": "Ingresá un monto mayor que cero",
+      "currency": "Moneda",
+      "currency_required": "Seleccioná una moneda",
+      "gas_station": "Gasolinera",
+      "gas_station_placeholder": "Seleccioná una gasolinera",
+      "gas_station_required": "Seleccioná una gasolinera",
+      "gas_station_category_missing": "No existe la categoría Gasolineras. Recargá la página o revisá las categorías.",
+      "add_gas_station": "Agregar gasolinera",
+      "save_error": "Error al guardar la carga",
+      "saved": "Carga guardada",
+      "deleted": "Carga eliminada",
+      "delete_title": "Eliminar carga",
+      "delete_subtitle": "¿Eliminar la carga del {date} en {station}?",
+      "year": "Año",
+      "all_years": "Todos",
+      "summary_title": "Este mes",
+      "empty_year": "No hay cargas en {year}"
     }
   },
   "settings": {

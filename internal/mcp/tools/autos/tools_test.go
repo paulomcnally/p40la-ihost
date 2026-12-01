@@ -53,6 +53,16 @@ type fakeAPI struct {
 	insureResult  *api.Insurance
 	insureErr     error
 
+	fuelLogs      []api.AutoFuelLog
+	fuelLogsErr   error
+	fuelCreateReq *api.AutoFuelLogRequest
+	fuelCreated   *api.AutoFuelLog
+	fuelCreateErr error
+	fuelUpdateReq *api.AutoFuelLogRequest
+	fuelUpdated   *api.AutoFuelLog
+	fuelUpdateErr error
+	fuelDeletedID *int64
+
 	rentals       []api.AutoRental
 	rentalsErr    error
 	rentalReq     *api.AutoRentalRequest
@@ -125,7 +135,7 @@ func (f *fakeAPI) CreateAuto(_ context.Context, req api.AutoRequest) (*api.Auto,
 	if f.createResult != nil {
 		return f.createResult, nil
 	}
-	return &api.Auto{ID: 5, Year: req.Year, Brand: req.Brand, Model: req.Model, Color: req.Color, Icon: req.Icon, Placa: req.Placa}, nil
+	return &api.Auto{ID: 5, Year: req.Year, Brand: req.Brand, Model: req.Model, Color: req.Color, Icon: req.Icon, Placa: req.Placa, FuelType: req.FuelType}, nil
 }
 
 func (f *fakeAPI) UpdateAuto(_ context.Context, _ int64, req api.AutoRequest) (*api.Auto, error) {
@@ -213,6 +223,37 @@ func (f *fakeAPI) CreateInsurance(_ context.Context, _ int64, req api.InsuranceR
 	return &api.Insurance{ID: 21, AutoID: 1, ServiceID: req.ServiceID, CoverageType: req.CoverageType, PolicyNumber: req.PolicyNumber}, nil
 }
 
+func (f *fakeAPI) ListFuelLogs(context.Context, int64) ([]api.AutoFuelLog, error) {
+	return f.fuelLogs, f.fuelLogsErr
+}
+
+func (f *fakeAPI) CreateFuelLog(_ context.Context, autoID int64, req api.AutoFuelLogRequest) (*api.AutoFuelLog, error) {
+	f.fuelCreateReq = &req
+	if f.fuelCreateErr != nil {
+		return nil, f.fuelCreateErr
+	}
+	if f.fuelCreated != nil {
+		return f.fuelCreated, nil
+	}
+	return &api.AutoFuelLog{ID: 31, AutoID: autoID, FilledOn: req.FilledOn, FuelType: req.FuelType, Quantity: req.Quantity, Unit: req.Unit, Amount: req.Amount, CurrencyID: req.CurrencyID, InstitutionID: req.InstitutionID, InstitutionName: "Estación Demo"}, nil
+}
+
+func (f *fakeAPI) UpdateFuelLog(_ context.Context, autoID, logID int64, req api.AutoFuelLogRequest) (*api.AutoFuelLog, error) {
+	f.fuelUpdateReq = &req
+	if f.fuelUpdateErr != nil {
+		return nil, f.fuelUpdateErr
+	}
+	if f.fuelUpdated != nil {
+		return f.fuelUpdated, nil
+	}
+	return &api.AutoFuelLog{ID: logID, AutoID: autoID, FilledOn: req.FilledOn, FuelType: req.FuelType, Quantity: req.Quantity, Unit: req.Unit, Amount: req.Amount, CurrencyID: req.CurrencyID, InstitutionID: req.InstitutionID, InstitutionName: "Estación Demo"}, nil
+}
+
+func (f *fakeAPI) DeleteFuelLog(_ context.Context, _, logID int64) error {
+	f.fuelDeletedID = &logID
+	return nil
+}
+
 func fixedNow() time.Time {
 	return time.Date(2026, time.November, 24, 15, 0, 0, 0, time.UTC)
 }
@@ -225,6 +266,22 @@ func newToolset(fake *fakeAPI, allowWrites bool) *Toolset {
 
 func boolPtr(value bool) *bool    { return &value }
 func strPtr(value string) *string { return &value }
+
+func TestCreateAutoWithFuelType(t *testing.T) {
+	fake := &fakeAPI{}
+	tool := newToolset(fake, true)
+	fuelType := "diesel"
+
+	_, _, err := tool.create(context.Background(), nil, CreateInput{
+		Year: 2024, Brand: "Toyota Demo", Model: "Hilux Demo", Color: "white", FuelType: &fuelType, DryRun: boolPtr(false),
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if fake.createReq == nil || fake.createReq.FuelType != "diesel" {
+		t.Fatalf("fuel_type no enviado: %+v", fake.createReq)
+	}
+}
 
 func TestListFiltersByQueryAndID(t *testing.T) {
 	fake := &fakeAPI{autos: []api.Auto{

@@ -22,6 +22,10 @@ type AutosAPI interface {
 	ListInspections(ctx context.Context, autoID int64) (*InspectionList, error)
 	ListInsurances(ctx context.Context, autoID int64) ([]InsuranceDetail, error)
 	CreateInsurance(ctx context.Context, autoID int64, req InsuranceRequest) (*Insurance, error)
+	ListFuelLogs(ctx context.Context, autoID int64) ([]AutoFuelLog, error)
+	CreateFuelLog(ctx context.Context, autoID int64, req AutoFuelLogRequest) (*AutoFuelLog, error)
+	UpdateFuelLog(ctx context.Context, autoID, logID int64, req AutoFuelLogRequest) (*AutoFuelLog, error)
+	DeleteFuelLog(ctx context.Context, autoID, logID int64) error
 }
 
 // FullAPI es la unión de contratos que monta el servidor MCP.
@@ -37,29 +41,31 @@ type FullAPI interface {
 
 // Auto es el subconjunto de un vehículo que necesita el MCP.
 type Auto struct {
-	ID     int64  `json:"id"`
-	Year   int64  `json:"year"`
-	Model  string `json:"model"`
-	Brand  string `json:"brand"`
-	Color  string `json:"color"`
-	Icon   string `json:"icon"`
-	Motor  string `json:"motor"`
-	Chasis string `json:"chasis"`
-	VIN    string `json:"vin"`
-	Placa  string `json:"placa"`
+	ID       int64  `json:"id"`
+	Year     int64  `json:"year"`
+	Model    string `json:"model"`
+	Brand    string `json:"brand"`
+	Color    string `json:"color"`
+	Icon     string `json:"icon"`
+	Motor    string `json:"motor"`
+	Chasis   string `json:"chasis"`
+	VIN      string `json:"vin"`
+	Placa    string `json:"placa"`
+	FuelType string `json:"fuel_type"`
 }
 
 // AutoRequest es el contrato de POST /api/autos y PUT /api/autos/{id}.
 type AutoRequest struct {
-	Year   int64  `json:"year"`
-	Model  string `json:"model"`
-	Brand  string `json:"brand"`
-	Color  string `json:"color"`
-	Icon   string `json:"icon"`
-	Motor  string `json:"motor"`
-	Chasis string `json:"chasis"`
-	VIN    string `json:"vin"`
-	Placa  string `json:"placa"`
+	Year     int64  `json:"year"`
+	Model    string `json:"model"`
+	Brand    string `json:"brand"`
+	Color    string `json:"color"`
+	Icon     string `json:"icon"`
+	Motor    string `json:"motor"`
+	Chasis   string `json:"chasis"`
+	VIN      string `json:"vin"`
+	Placa    string `json:"placa"`
+	FuelType string `json:"fuel_type"`
 }
 
 // MaintenanceRequest es el contrato de POST /api/autos/{id}/maintenances.
@@ -401,6 +407,69 @@ func (c *Client) CreateInsurance(ctx context.Context, autoID int64, req Insuranc
 		return nil, err
 	}
 	return &insurance, nil
+}
+
+// AutoFuelLogRequest es el contrato de POST/PUT /api/autos/{id}/fuel-logs.
+type AutoFuelLogRequest struct {
+	FilledOn      string  `json:"filled_on,omitempty"`
+	FuelType      string  `json:"fuel_type,omitempty"`
+	Quantity      float64 `json:"quantity,omitempty"`
+	Unit          string  `json:"unit,omitempty"`
+	Amount        float64 `json:"amount,omitempty"`
+	CurrencyID    int64   `json:"currency_id,omitempty"`
+	InstitutionID int64   `json:"institution_id,omitempty"`
+}
+
+// AutoFuelLog es una carga de combustible (SPEC-175).
+type AutoFuelLog struct {
+	ID              int64   `json:"id"`
+	AutoID          int64   `json:"auto_id"`
+	FilledOn        string  `json:"filled_on"`
+	FuelType        string  `json:"fuel_type"`
+	Quantity        float64 `json:"quantity"`
+	Unit            string  `json:"unit"`
+	Amount          float64 `json:"amount"`
+	CurrencyID      int64   `json:"currency_id"`
+	InstitutionID   int64   `json:"institution_id"`
+	InstitutionName string  `json:"institution_name"`
+	CreatedAt       string  `json:"created_at"`
+	UpdatedAt       string  `json:"updated_at"`
+}
+
+// ListFuelLogs devuelve las cargas de combustible de un auto.
+func (c *Client) ListFuelLogs(ctx context.Context, autoID int64) ([]AutoFuelLog, error) {
+	var items []AutoFuelLog
+	path := fmt.Sprintf("/api/autos/%d/fuel-logs", autoID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &items, nil); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// CreateFuelLog registra una carga de combustible.
+func (c *Client) CreateFuelLog(ctx context.Context, autoID int64, req AutoFuelLogRequest) (*AutoFuelLog, error) {
+	var item AutoFuelLog
+	path := fmt.Sprintf("/api/autos/%d/fuel-logs", autoID)
+	if err := c.doJSON(ctx, http.MethodPost, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// UpdateFuelLog actualiza una carga de combustible.
+func (c *Client) UpdateFuelLog(ctx context.Context, autoID, logID int64, req AutoFuelLogRequest) (*AutoFuelLog, error) {
+	var item AutoFuelLog
+	path := fmt.Sprintf("/api/autos/%d/fuel-logs/%d", autoID, logID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// DeleteFuelLog elimina una carga de combustible.
+func (c *Client) DeleteFuelLog(ctx context.Context, autoID, logID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/fuel-logs/%d", autoID, logID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }
 
 // ListAutoRentals devuelve los alquileres de un auto.

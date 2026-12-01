@@ -16,6 +16,221 @@
       }
     },
     {
+      "name": "auto_fuel_logs_create",
+      "description": "Registra una carga de combustible. Requiere auto_id, filled_on, quantity, unit (liters|gallons), amount, currency_id e institution_id de una gasolinera (categoría gas_station). fuel_type es opcional y por defecto toma el del auto. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Monto pagado, mayor que cero (obligatorio)",
+            "type": "number"
+          },
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "currency_id": {
+            "description": "ID de la moneda (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "filled_on": {
+            "description": "Fecha de la carga en formato YYYY-MM-DD (obligatorio)",
+            "type": "string"
+          },
+          "fuel_type": {
+            "description": "gasoline o diesel; si se omite usa el tipo del auto",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "institution_id": {
+            "description": "ID de la institución gasolinera (obligatorio)",
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "Cantidad cargada, mayor que cero (obligatorio)",
+            "type": "number"
+          },
+          "unit": {
+            "description": "Unidad: liters o gallons (obligatorio)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auto_id",
+          "filled_on",
+          "quantity",
+          "unit",
+          "amount",
+          "currency_id",
+          "institution_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_fuel_logs_delete",
+      "description": "Elimina una carga de combustible. Requiere auto_id y log_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "log_id": {
+            "description": "ID de la carga (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "log_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_fuel_logs_list",
+      "description": "Lista las cargas de combustible de un auto con fecha, litros o galones, monto, moneda, gasolinera (institution_id e institution_name) y tipo de combustible. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "log_id": {
+            "description": "Si se indica, devuelve solo esa carga",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "auto_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_fuel_logs_update",
+      "description": "Edita una carga de combustible existente con merge parcial. Requiere auto_id y log_id; los campos omitidos conservan su valor. institution_id debe ser una gasolinera si se cambia. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Monto pagado",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "currency_id": {
+            "description": "ID de la moneda",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "filled_on": {
+            "description": "Fecha YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fuel_type": {
+            "description": "gasoline o diesel",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "institution_id": {
+            "description": "ID de la gasolinera",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "log_id": {
+            "description": "ID de la carga (obligatorio)",
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "Cantidad cargada",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "unit": {
+            "description": "liters o gallons",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "log_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "auto_inspections_delete",
       "description": "Elimina una inspección y sus adjuntos. Requiere auto_id e inspection_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
       "input_schema": {
@@ -445,7 +660,7 @@
     },
     {
       "name": "autos_create",
-      "description": "Crea un auto con año, marca, modelo, color, ícono y datos opcionales de motor, chasis, VIN y placa. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
+      "description": "Crea un auto con año, marca, modelo, color, ícono, tipo de combustible opcional (gasoline, diesel o electric) y datos opcionales de motor, chasis, VIN y placa. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -469,6 +684,13 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "fuel_type": {
+            "description": "Tipo de combustible: gasoline, diesel o electric (opcional)",
+            "type": [
+              "null",
+              "string"
             ]
           },
           "icon": {
@@ -811,7 +1033,7 @@
     },
     {
       "name": "autos_update",
-      "description": "Actualiza los datos de un auto existente. PUT reemplaza el registro, por eso se envían todos los campos; motor, chasis, VIN, placa e ícono pueden ir vacíos. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "description": "Actualiza los datos de un auto existente, incluido fuel_type (gasoline, diesel o electric). PUT reemplaza el registro, por eso se envían todos los campos; motor, chasis, VIN, placa e ícono pueden ir vacíos. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -839,6 +1061,13 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "fuel_type": {
+            "description": "Tipo de combustible: gasoline, diesel o electric; vacío para limpiarlo",
+            "type": [
+              "null",
+              "string"
             ]
           },
           "icon": {
@@ -3491,7 +3720,7 @@
     },
     {
       "name": "institutions_create",
-      "description": "Crea una institución/proveedor. Requiere name; category_id o category son opcionales. category acepta la clave o el nombre de la categoría. Si ya existe una institución con el mismo nombre devuelve already_exists.",
+      "description": "Crea una institución/proveedor. Requiere name; category_id o category son opcionales. category acepta la clave o el nombre de la categoría. Para gasolineras usá category=gas_station y scope=auto (si se omite, se asume auto); home/both se rechazan. Si ya existe una institución con el mismo nombre devuelve already_exists.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -3559,7 +3788,7 @@
     },
     {
       "name": "institutions_update",
-      "description": "Edita una institución existente. Requiere institution_id; name, category/category_id y scope son opcionales y lo omitido conserva su valor actual. scope: home, auto o both. Devuelve la institución actualizada.",
+      "description": "Edita una institución existente. Requiere institution_id; name, category/category_id y scope son opcionales y lo omitido conserva su valor actual. scope: home, auto o both; una institución gas_station exige auto. Devuelve la institución actualizada.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {

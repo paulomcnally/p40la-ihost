@@ -22,7 +22,7 @@ func NewAutoStorage(db *sql.DB) *AutoStorage {
 // List devuelve todos los autos.
 func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, created_at, updated_at, photo_updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, created_at, updated_at, photo_updated_at
 		FROM autos
 		ORDER BY brand, model
 	`)
@@ -37,7 +37,7 @@ func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 // GetByID busca un auto por su ID.
 func (s *AutoStorage) GetByID(ctx context.Context, id int64) (*models.Auto, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, created_at, updated_at, photo_updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, created_at, updated_at, photo_updated_at
 		FROM autos
 		WHERE id = ?
 	`, id)
@@ -45,10 +45,10 @@ func (s *AutoStorage) GetByID(ctx context.Context, id int64) (*models.Auto, erro
 }
 
 // Create inserta un nuevo auto.
-func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa string) (*models.Auto, error) {
+func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType string) (*models.Auto, error) {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO autos (year, model, brand, color, icon, motor, chasis, vin, placa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, year, model, brand, color, icon, motor, chasis, vin, placa)
+		INSERT INTO autos (year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType)
 	if err != nil {
 		return nil, fmt.Errorf("insertar auto: %w", err)
 	}
@@ -60,12 +60,12 @@ func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, colo
 }
 
 // Update actualiza un auto existente.
-func (s *AutoStorage) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa string) (*models.Auto, error) {
+func (s *AutoStorage) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType string) (*models.Auto, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE autos
-		SET year = ?, model = ?, brand = ?, color = ?, icon = ?, motor = ?, chasis = ?, vin = ?, placa = ?, updated_at = CURRENT_TIMESTAMP
+		SET year = ?, model = ?, brand = ?, color = ?, icon = ?, motor = ?, chasis = ?, vin = ?, placa = ?, fuel_type = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?
-	`, year, model, brand, color, icon, motor, chasis, vin, placa, id)
+	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, id)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar auto: %w", err)
 	}
@@ -168,7 +168,7 @@ func scanAutoRecord(scan func(...any) error, a *models.Auto) error {
 	var photoUpdatedAt sql.NullTime
 	if err := scan(
 		&a.ID, &a.Year, &a.Model, &a.Brand, &a.Color, &a.Icon, &a.Motor, &a.Chasis,
-		&a.VIN, &a.Placa, &a.CreatedAt, &a.UpdatedAt, &photoUpdatedAt,
+		&a.VIN, &a.Placa, &a.FuelType, &a.CreatedAt, &a.UpdatedAt, &photoUpdatedAt,
 	); err != nil {
 		return err
 	}

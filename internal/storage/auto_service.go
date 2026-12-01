@@ -33,7 +33,12 @@ func (s *AutoServiceStorage) ListByAuto(ctx context.Context, autoID int64) ([]mo
 		JOIN services svc ON svc.id = asv.service_id
 		LEFT JOIN institutions inst ON inst.id = svc.institution_id
 		WHERE asv.auto_id = ?
-		ORDER BY inst.name, svc.name
+		ORDER BY
+			CASE WHEN svc.end_date IS NULL OR svc.end_date = '' OR svc.end_date >= date('now') THEN 0 ELSE 1 END,
+			CASE WHEN svc.end_date IS NULL OR svc.end_date = '' OR svc.end_date >= date('now')
+				THEN COALESCE(NULLIF(svc.end_date, ''), '9999-12-31') END ASC,
+			CASE WHEN svc.end_date IS NOT NULL AND svc.end_date <> '' AND svc.end_date < date('now') THEN svc.end_date END DESC,
+			inst.name, svc.name
 	`, autoID)
 	if err != nil {
 		return nil, fmt.Errorf("listar seguros del auto: %w", err)

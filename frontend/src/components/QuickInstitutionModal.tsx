@@ -3,12 +3,14 @@ import { api } from '../api'
 import { useI18nStore } from '../stores/i18nStore'
 import { useToast } from './Toast'
 import { Icon } from './Icons'
+import Select from './Select'
 import type { Institution } from '../types'
 
 interface QuickInstitutionModalProps {
   title: string
   categoryID: number
   categoryName: string
+  scope?: 'home' | 'auto' | 'both'
   onCreated: (institution: Institution) => void
   onClose: () => void
 }
@@ -17,6 +19,7 @@ export default function QuickInstitutionModal({
   title,
   categoryID,
   categoryName,
+  scope = 'both',
   onCreated,
   onClose,
 }: QuickInstitutionModalProps) {
@@ -42,7 +45,7 @@ export default function QuickInstitutionModal({
       const created = await api.institutions.create({
         name: trimmed,
         category_id: categoryID,
-        scope: 'both',
+        scope,
       })
       if (created) {
         showToast(t('institutions.created'), 'success')
@@ -92,6 +95,17 @@ export default function QuickInstitutionModal({
             />
             {error && <p className="text-sm text-danger mt-1">{error}</p>}
           </div>
+          {scope !== 'both' && (
+            <div>
+              <label className="block text-sm font-medium mb-1">{t('institutions.scope')}</label>
+              <Select
+                options={[{ value: scope, label: t(`institutions.scope_${scope}`) }]}
+                value={scope}
+                onChange={() => {}}
+                disabled
+              />
+            </div>
+          )}
           <p className="text-sm text-text-secondary">
             {t('autos.maintenances.workshop_category_hint').replace('{category}', categoryName)}
           </p>

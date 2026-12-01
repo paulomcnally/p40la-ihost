@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -11,6 +12,9 @@ import (
 )
 
 var keyRegex = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+// ErrSystemCategory indica que la categoría es requerida por el sistema.
+var ErrSystemCategory = errors.New("la categoría es requerida por el sistema y no se puede eliminar")
 
 type InstitutionCategoryService struct {
 	catStorage *storage.InstitutionCategoryStorage
@@ -70,5 +74,15 @@ func (s *InstitutionCategoryService) Update(ctx context.Context, cat *models.Ins
 }
 
 func (s *InstitutionCategoryService) Delete(ctx context.Context, id int64) error {
+	category, err := s.catStorage.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if category == nil {
+		return fmt.Errorf("categoría no encontrada")
+	}
+	if category.Key == institutionCategoryGasStation {
+		return ErrSystemCategory
+	}
 	return s.catStorage.Delete(ctx, id)
 }

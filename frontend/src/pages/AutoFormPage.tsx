@@ -8,7 +8,7 @@ import { useToast } from '../components/Toast'
 import Select from '../components/Select'
 import PhotoField from '../components/PhotoField'
 import { AUTO_COLORS, isAutoColor } from '../constants/autoColors'
-import type { Auto } from '../types'
+import type { Auto, AutoFuelType } from '../types'
 
 const vehicleIcons = ['van', 'truck', 'vehicle', 'moto']
 
@@ -30,6 +30,7 @@ export default function AutoFormPage() {
   const [chasis, setChasis] = useState('')
   const [vin, setVin] = useState('')
   const [placa, setPlaca] = useState('')
+  const [fuelType, setFuelType] = useState<AutoFuelType | ''>('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoRemoved, setPhotoRemoved] = useState(false)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
@@ -51,6 +52,7 @@ export default function AutoFormPage() {
           setChasis(auto.chasis)
           setVin(auto.vin)
           setPlaca(auto.placa)
+          setFuelType(auto.fuel_type ?? '')
           if (auto.photo_updated_at) {
             setPhotoPreview(api.autos.photoUrl(auto.id, auto.photo_updated_at))
           }
@@ -97,9 +99,13 @@ export default function AutoFormPage() {
       showToast(t('autos.color_required'), 'error')
       return
     }
+    if (!fuelType) {
+      showToast(t('autos.fuel_type_required'), 'error')
+      return
+    }
     setLoading(true)
     try {
-      const data: Partial<Auto> = { year, model, brand, color, icon, motor, chasis, vin, placa }
+      const data: Partial<Auto> = { year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type: fuelType }
       let saved: Auto | null = null
       if (isEdit) {
         saved = await api.autos.update(Number(id), data)
@@ -247,6 +253,19 @@ export default function AutoFormPage() {
             onChange={(e) => setPlaca(e.target.value.toUpperCase())}
             placeholder={t('autos.placa_placeholder')}
             className={fieldClass}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">{t('autos.fuel_type')}</label>
+          <Select
+            options={[
+              { value: 'gasoline', label: t('autos.fuel_types.gasoline') },
+              { value: 'diesel', label: t('autos.fuel_types.diesel') },
+              { value: 'electric', label: t('autos.fuel_types.electric') },
+            ]}
+            value={fuelType}
+            onChange={(value) => setFuelType(String(value) as AutoFuelType)}
+            placeholder={t('autos.fuel_type_placeholder')}
           />
         </div>
         <div>

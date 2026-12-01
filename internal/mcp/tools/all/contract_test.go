@@ -84,6 +84,20 @@ func (contractAPI) CreateBank(context.Context, api.BankCreateRequest) (*api.Bank
 	return &api.Bank{}, nil
 }
 
+func (contractAPI) ListFuelLogs(context.Context, int64) ([]api.AutoFuelLog, error) {
+	return nil, nil
+}
+
+func (contractAPI) CreateFuelLog(context.Context, int64, api.AutoFuelLogRequest) (*api.AutoFuelLog, error) {
+	return &api.AutoFuelLog{}, nil
+}
+
+func (contractAPI) UpdateFuelLog(context.Context, int64, int64, api.AutoFuelLogRequest) (*api.AutoFuelLog, error) {
+	return &api.AutoFuelLog{}, nil
+}
+
+func (contractAPI) DeleteFuelLog(context.Context, int64, int64) error { return nil }
+
 func (contractAPI) ListCurrencies(context.Context) ([]api.Currency, error) { return nil, nil }
 
 func (contractAPI) ListInstitutionCategories(context.Context) ([]api.InstitutionCategory, error) {

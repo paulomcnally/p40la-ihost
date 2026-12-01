@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -105,6 +106,10 @@ func (h *InstitutionHandlers) DeleteInstitution(w http.ResponseWriter, r *http.R
 		return
 	}
 	if err := h.inst.Delete(r.Context(), id); err != nil {
+		if errors.Is(err, services.ErrInstitutionInUse) {
+			respondError(w, http.StatusConflict, "institution_in_use", err.Error())
+			return
+		}
 		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}

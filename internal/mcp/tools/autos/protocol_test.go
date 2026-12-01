@@ -59,6 +59,10 @@ func TestProtocolToolsListAndCall(t *testing.T) {
 		"auto_rentals_update",
 		"auto_rentals_delete",
 		"autos_finance_summary",
+		"auto_fuel_logs_list",
+		"auto_fuel_logs_create",
+		"auto_fuel_logs_update",
+		"auto_fuel_logs_delete",
 	} {
 		if !names[want] {
 			t.Fatalf("falta la tool %q en %v", want, names)

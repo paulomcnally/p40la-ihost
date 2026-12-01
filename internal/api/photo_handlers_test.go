@@ -69,7 +69,7 @@ func photoUploadRequest(t *testing.T, method, target, id string, data []byte) *h
 func TestAutoPhotoHandlerRoundTrip(t *testing.T) {
 	handlers, autos, _ := newPhotoTestHandlers(t)
 	ctx := context.Background()
-	auto, err := autos.Create(ctx, 2024, "Corolla", "Toyota", "blue", "vehicle", "", "", "", "P123")
+	auto, err := autos.Create(ctx, 2024, "Corolla", "Toyota", "blue", "vehicle", "", "", "", "P123", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestHomePhotoHandlerRoundTrip(t *testing.T) {
 
 func TestPhotoHandlerRejectsInvalidImage(t *testing.T) {
 	handlers, autos, _ := newPhotoTestHandlers(t)
-	auto, err := autos.Create(context.Background(), 2024, "Corolla", "Toyota", "blue", "vehicle", "", "", "", "")
+	auto, err := autos.Create(context.Background(), 2024, "Corolla", "Toyota", "blue", "vehicle", "", "", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
