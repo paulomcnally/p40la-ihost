@@ -1,11 +1,12 @@
-// Package debts implementa las tools MCP de solo lectura de cuotas de deuda
-// (SPEC-154, Ola 1).
+// Package debts implementa las tools MCP de cuotas de deuda: listado
+// (SPEC-154) y registro de pago (SPEC-177).
 package debts
 
 import (
 	"context"
 	"fmt"
 	"net/url"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/api"
@@ -15,29 +16,44 @@ import (
 
 // Toolset agrupa las dependencias de las tools de deudas.
 type Toolset struct {
-	client api.ReadAPI
+	client api.DebtBillsAPI
 	cfg    config.Config
+	now    func() time.Time
 }
 
-// New crea un Toolset.
-func New(client api.ReadAPI, cfg config.Config) *Toolset {
-	return &Toolset{client: client, cfg: cfg}
+// New crea un Toolset con el reloj real.
+func New(client api.DebtBillsAPI, cfg config.Config) *Toolset {
+	if cfg.Location == nil {
+		cfg.Location = time.Local
+	}
+	return &Toolset{client: client, cfg: cfg, now: time.Now}
 }
 
 // Register monta las tools de deudas en el servidor MCP.
-func Register(server *mcp.Server, client api.ReadAPI, cfg config.Config) {
+func Register(server *mcp.Server, client api.DebtBillsAPI, cfg config.Config) {
 	New(client, cfg).Register(server)
 }
 
 // Register monta las tools del Toolset.
 func (t *Toolset) Register(server *mcp.Server) {
 	openWorld := false
+	destructive := true
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "debt_bills_list",
 		Description: "Lista cuotas de deuda por deuda (debt_id) o por mes (period YYYY-MM). " +
 			"Exactamente uno de los dos modos es obligatorio. No reconcilia deudas ni crea cuotas. Solo lectura.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, t.billsList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "debt_bills_pay",
+		Description: "Registra el pago de UNA cuota de deuda (debt_bills) identificada por debt_id + bill_id, " +
+			"por el monto completo de la cuota. NO paga facturas de servicios: para facturas usá bills_pay. " +
+			"Verifica que la cuota pertenezca a la deuda y que paid_at (YYYY-MM-DD, default hoy) no sea futuro. " +
+			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
+			"Mostrá la vista previa al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &openWorld},
+	}, t.pay)
 }
 
 type billsListInput struct {
@@ -90,4 +106,9 @@ func (t *Toolset) billsList(ctx context.Context, _ *mcp.CallToolRequest, input b
 	output.Count = len(items)
 	output.Bills = toolkit.OmitAll(items, "invoice_file", "receipt_file")
 	return toolkit.JSONResult(output)
+}
+
+// today devuelve la fecha actual en la zona configurada.
+func (t *Toolset) today() string {
+	return t.now().In(t.cfg.Location).Format("2006-01-02")
 }

@@ -55,7 +55,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Description: "Paga facturas de un servicio con exactamente un selector: bill_ids, month (YYYY-MM), from+to (YYYY-MM) o all_pending_up_to (YYYY-MM). " +
 			"Omite las facturas ya pagadas y los períodos futuros. paid_at por defecto es hoy. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
-			"Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
+			"Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false. " +
+			"Para cuotas de deuda usá debt_bills_pay.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &openWorld},
 	}, t.pay)
 }

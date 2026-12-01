@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,7 @@ import (
 	"github.com/paulomcnally/p40la-ihost/internal/db"
 	mcpapi "github.com/paulomcnally/p40la-ihost/internal/mcp/api"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/config"
+	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/modules"
 	homemaintenance "github.com/paulomcnally/p40la-ihost/internal/modules/home/maintenance"
 	homeworkrequest "github.com/paulomcnally/p40la-ihost/internal/modules/home/workrequest"
@@ -127,6 +129,15 @@ func TestMCPBackendContract(t *testing.T) {
 	)
 	autoInspectionHandlers := NewAutoInspectionHandlers(autoInspectionService)
 
+	debtService := services.NewDebtService(
+		storage.NewDebtStorage(database),
+		storage.NewDebtBillStorage(database),
+		storage.NewInstitutionStorage(database),
+		currencyStorage,
+		t.TempDir(),
+	)
+	debtHandlers := NewDebtHandlers(debtService)
+
 	handler := &Handler{
 		service:        serviceHandlers,
 		bill:           billHandlers,
@@ -136,15 +147,20 @@ func TestMCPBackendContract(t *testing.T) {
 		autoInspection: autoInspectionHandlers,
 		autoRental:     autoRentalHandlers,
 		budget:         budgetHandlers,
+		debt:           debtHandlers,
 		webhooks:       &WebhookHandlers{},
 		apiKeys:        apiKeyService,
 		moduleRegistry: moduleRegistry,
 	}
 	var sourceSeen atomic.Bool
+	var debtPaySource atomic.Value
 	router := BuildRouter(handler, nil, t.TempDir())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-P40LA-Source") == "mcp" {
 			sourceSeen.Store(true)
+		}
+		if r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/api/debt-bills/") {
+			debtPaySource.Store(r.Header.Get("X-P40LA-Source"))
 		}
 		router.ServeHTTP(w, r)
 	}))
@@ -911,6 +927,74 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 	if source != "mcp" {
 		t.Fatalf("source = %q, quiero mcp", source)
+	}
+
+	// Cuotas de deuda (SPEC-177): listado y pago por la cadena real API key →
+	// router → handler → servicio → storage → JSON, con datos sintéticos.
+	mustExec("INSERT INTO institutions (name) VALUES ('Banco Demo')")
+	var debtBankID int64
+	if err := database.QueryRowContext(ctx, "SELECT id FROM institutions WHERE name = 'Banco Demo'").Scan(&debtBankID); err != nil {
+		t.Fatalf("leer institución de deuda: %v", err)
+	}
+	debt, err := debtService.Create(requestCtx, &models.Debt{
+		InstitutionID:     debtBankID,
+		Identifier:        "D-DEMO-177",
+		Description:       "Deuda Demo",
+		Total:             200,
+		Principal:         200,
+		CurrencyID:        1,
+		InstallmentsTotal: 2,
+		InstallmentAmount: 100,
+		PaymentDay:        5,
+		StartDate:         "2025-01-01",
+		Status:            services.DebtStatusActive,
+	})
+	if err != nil {
+		t.Fatalf("crear deuda sintética: %v", err)
+	}
+
+	var debtBills []mcpapi.DebtBillPayResult
+	if err := client.ReadJSON(requestCtx, fmt.Sprintf("/api/debts/%d/bills", debt.ID), &debtBills); err != nil {
+		t.Fatalf("listar cuotas de deuda: %v", err)
+	}
+	if len(debtBills) != 2 {
+		t.Fatalf("cuotas de deuda = %d, quiero 2", len(debtBills))
+	}
+	firstBill := debtBills[0]
+	if firstBill.DebtID != debt.ID || firstBill.DebtDescription != "Deuda Demo" ||
+		firstBill.InstitutionName != "Banco Demo" || firstBill.CurrencyCode != "NIO" ||
+		firstBill.Status != "pending" || firstBill.DueDate == "" {
+		t.Fatalf("cuota de deuda inesperada: %+v", firstBill)
+	}
+
+	paidDebtBill, err := client.PayDebtBill(requestCtx, firstBill.ID, mcpapi.DebtBillPayRequest{
+		PaidAt:           "2025-01-05",
+		PaymentReference: "demo-reference-001",
+	})
+	if err != nil {
+		t.Fatalf("PayDebtBill: %v", err)
+	}
+	if paidDebtBill.ID != firstBill.ID || paidDebtBill.DebtID != debt.ID || paidDebtBill.Status != "paid" ||
+		paidDebtBill.PaidAt == nil || paidDebtBill.PaymentReference != "demo-reference-001" ||
+		paidDebtBill.DebtDescription != "Deuda Demo" || paidDebtBill.CurrencyCode != "NIO" ||
+		paidDebtBill.InstitutionName != "Banco Demo" || paidDebtBill.InstallmentNumber != firstBill.InstallmentNumber {
+		t.Fatalf("pago de cuota inesperado: %+v", paidDebtBill)
+	}
+	if paidSource, _ := debtPaySource.Load().(string); paidSource != "mcp" {
+		t.Fatalf("PUT de deuda sin X-P40LA-Source=mcp: %q", paidSource)
+	}
+
+	var debtErr *mcpapi.APIError
+	if _, err := client.PayDebtBill(requestCtx, firstBill.ID, mcpapi.DebtBillPayRequest{PaidAt: "2025-01-06"}); !errors.As(err, &debtErr) || debtErr.Code != "already_paid" {
+		t.Fatalf("segundo pago de cuota = %v, quiero already_paid", err)
+	}
+
+	var storedStatus string
+	if err := database.QueryRowContext(ctx, "SELECT status FROM debt_bills WHERE id = ?", firstBill.ID).Scan(&storedStatus); err != nil {
+		t.Fatalf("leer estado de la cuota: %v", err)
+	}
+	if storedStatus != "paid" {
+		t.Fatalf("estado persistido = %q, quiero paid", storedStatus)
 	}
 
 	// Presupuesto (SPEC-163): categorías, cuentas, transacciones y vista mensual.
