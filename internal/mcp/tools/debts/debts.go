@@ -1,5 +1,6 @@
 // Package debts implementa las tools MCP de cuotas de deuda: listado
-// (SPEC-154) y registro de pago (SPEC-177).
+// (SPEC-154), registro de pago (SPEC-177) y edición de la referencia de una
+// cuota pagada (SPEC-178).
 package debts
 
 import (
@@ -50,10 +51,23 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Description: "Registra el pago de UNA cuota de deuda (debt_bills) identificada por debt_id + bill_id, " +
 			"por el monto completo de la cuota. NO paga facturas de servicios: para facturas usá bills_pay. " +
 			"Verifica que la cuota pertenezca a la deuda y que paid_at (YYYY-MM-DD, default hoy) no sea futuro. " +
+			"Si la cuota ya está pagada y solo querés corregir su referencia usá debt_bills_payment_reference_update. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
 			"Mostrá la vista previa al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &openWorld},
 	}, t.pay)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "debt_bills_payment_reference_update",
+		Description: "Edita SOLO la referencia de pago (payment_reference) de UNA cuota de deuda ya pagada, " +
+			"identificada por debt_id + bill_id. NO registra un pago: la cuota debe estar pagada y para registrar " +
+			"un pago se usa debt_bills_pay. Tampoco paga facturas de servicios: para facturas usá bills_pay. " +
+			"No cambia estado, fecha de pago, monto ni comprobantes. Valida la pertenencia de la cuota, que la " +
+			"referencia no esté en uso por otra cuota y, si enviás expected_reference, que siga siendo la actual. " +
+			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
+			"Mostrá la vista previa con la referencia anterior y la nueva, y pedí confirmación antes de ejecutar con dry_run=false.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &openWorld},
+	}, t.paymentReferenceUpdate)
 }
 
 type billsListInput struct {

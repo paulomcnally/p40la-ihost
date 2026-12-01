@@ -240,6 +240,7 @@ func BuildRouter(handler *Handler, auth *services.AuthService, staticDir string)
 
 	mux.Handle("GET /api/debt-bills", authMiddleware(http.HandlerFunc(handler.debt.ListDebtBillsByMonth)))
 	mux.Handle("PUT /api/debt-bills/{id}/pay", authMiddleware(http.HandlerFunc(handler.debt.PayDebtBill)))
+	mux.Handle("PUT /api/debt-bills/{id}/payment-reference", authMiddleware(http.HandlerFunc(handler.debt.UpdateDebtBillPaymentReference)))
 	mux.Handle("GET /api/debt-bills/{id}/invoice", authMiddleware(http.HandlerFunc(handler.debt.DownloadDebtInvoice)))
 	mux.Handle("POST /api/debt-bills/{id}/invoice", authMiddleware(http.HandlerFunc(handler.debt.UploadDebtInvoice)))
 	mux.Handle("DELETE /api/debt-bills/{id}/invoice", authMiddleware(http.HandlerFunc(handler.debt.DeleteDebtInvoice)))

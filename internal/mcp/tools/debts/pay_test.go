@@ -3,6 +3,7 @@ package debts
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -248,6 +249,10 @@ func (f *raceFake) ReadJSON(_ context.Context, _ string, out any) error {
 
 func (f *raceFake) PayDebtBill(context.Context, int64, api.DebtBillPayRequest) (*api.DebtBillPayResult, error) {
 	return nil, f.payErr
+}
+
+func (f *raceFake) UpdateDebtBillPaymentReference(context.Context, int64, api.DebtBillPaymentReferenceRequest) (*api.DebtBillPayResult, error) {
+	return nil, fmt.Errorf("no usado en las pruebas de pago")
 }
 
 func TestDebtBillsPayRaceAlreadyPaidIsNotAnError(t *testing.T) {

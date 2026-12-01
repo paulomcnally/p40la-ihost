@@ -25,6 +25,10 @@ type Fake struct {
 	PayResponses map[int64]Response
 	PayCalls     []int64
 	PayRequests  []api.DebtBillPayRequest
+
+	ReferenceResponses map[int64]Response
+	ReferenceCalls     []int64
+	ReferenceRequests  []api.DebtBillPaymentReferenceRequest
 }
 
 // ReadJSON devuelve la respuesta registrada para la ruta.
@@ -49,6 +53,28 @@ func (f *Fake) PayDebtBill(_ context.Context, billID int64, request api.DebtBill
 	f.PayCalls = append(f.PayCalls, billID)
 	f.PayRequests = append(f.PayRequests, request)
 	response, ok := f.PayResponses[billID]
+	if !ok {
+		return nil, fmt.Errorf("cuota no esperada: %d", billID)
+	}
+	if response.Err != nil {
+		return nil, response.Err
+	}
+	var result api.DebtBillPayResult
+	encoded, err := json.Marshal(response.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(encoded, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateDebtBillPaymentReference devuelve la respuesta registrada para la cuota.
+func (f *Fake) UpdateDebtBillPaymentReference(_ context.Context, billID int64, request api.DebtBillPaymentReferenceRequest) (*api.DebtBillPayResult, error) {
+	f.ReferenceCalls = append(f.ReferenceCalls, billID)
+	f.ReferenceRequests = append(f.ReferenceRequests, request)
+	response, ok := f.ReferenceResponses[billID]
 	if !ok {
 		return nil, fmt.Errorf("cuota no esperada: %d", billID)
 	}

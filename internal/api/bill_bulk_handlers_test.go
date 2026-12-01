@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -66,6 +67,10 @@ func TestGenerateBillsHandler(t *testing.T) {
 func TestGenerateBillsHandlerErrors(t *testing.T) {
 	handler, _ := newBillBulkHandlerTestEnv(t)
 
+	// El período final futuro se calcula en tiempo de ejecución: un valor fijo
+	// deja de ser futuro y rompe la prueba según la fecha del sistema.
+	futurePeriod := time.Now().AddDate(0, 1, 0).Format("2006-01")
+
 	cases := []struct {
 		name       string
 		serviceID  string
@@ -76,7 +81,7 @@ func TestGenerateBillsHandlerErrors(t *testing.T) {
 		{
 			name:       "rango futuro",
 			serviceID:  "1",
-			body:       `{"from":"2026-01","to":"2026-12"}`,
+			body:       fmt.Sprintf(`{"from":"2026-01","to":%q}`, futurePeriod),
 			wantStatus: http.StatusBadRequest,
 			wantCode:   services.BulkErrorInvalidRange,
 		},

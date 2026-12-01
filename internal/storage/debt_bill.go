@@ -212,6 +212,34 @@ func (s *DebtBillStorage) Pay(ctx context.Context, id int64, paidAt time.Time, p
 	return s.GetByID(ctx, id)
 }
 
+// UpdatePaymentReference actualiza solo la referencia de pago de una cuota
+// pagada (SPEC-178). Cuando expected no es nil el UPDATE es condicional (CAS):
+// solo aplica si la referencia actual coincide. Si no afecta filas devuelve
+// ErrDebtBillNotPayable para que el servicio reclasifique el motivo.
+func (s *DebtBillStorage) UpdatePaymentReference(ctx context.Context, id int64, reference string, expected *string) (*models.DebtBill, error) {
+	var expectedValue any
+	if expected != nil {
+		expectedValue = *expected
+	}
+	result, err := s.db.ExecContext(ctx, `
+		UPDATE debt_bills
+		SET payment_reference = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ? AND status = 'paid' AND deleted_at IS NULL
+		  AND (? IS NULL OR COALESCE(payment_reference, '') = ?)
+	`, reference, id, expectedValue, expectedValue)
+	if err != nil {
+		return nil, fmt.Errorf("actualizar referencia de la cuota: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return nil, fmt.Errorf("verificar actualización de la referencia: %w", err)
+	}
+	if affected == 0 {
+		return nil, ErrDebtBillNotPayable
+	}
+	return s.GetByID(ctx, id)
+}
+
 // SoftDeleteByDebt marca como eliminadas todas las cuotas de una deuda.
 func (s *DebtBillStorage) SoftDeleteByDebt(ctx context.Context, debtID int64) error {
 	_, err := s.db.ExecContext(ctx, `

@@ -15,7 +15,7 @@ description: "Convenciones y listado de tools MCP disponibles"
 
 ## Tools actuales
 
-El catálogo tiene **77 tools**: 35 de lectura y 42 de escritura.
+El catálogo tiene **78 tools**: 35 de lectura y 43 de escritura.
 
 | Tool | Dominio | Tipo | Documentación |
 |---|---|---|---|
@@ -57,6 +57,7 @@ El catálogo tiene **77 tools**: 35 de lectura y 42 de escritura.
 | `bills_generate` | Facturas | Escritura | [bills.md](bills.md) |
 | `bills_pay` | Facturas | Escritura | [bills.md](bills.md) |
 | `debt_bills_pay` | Deudas | Escritura | [debts.md](debts.md) |
+| `debt_bills_payment_reference_update` | Deudas | Escritura | [debts.md](debts.md) |
 | `autos_create` | Autos | Escritura | [autos.md](autos.md) |
 | `autos_update` | Autos | Escritura | [autos.md](autos.md) |
 | `autos_maintenance_register` | Autos | Escritura | [autos.md](autos.md) |
@@ -99,7 +100,7 @@ El catálogo tiene **77 tools**: 35 de lectura y 42 de escritura.
 
 Las **9 tools de SPEC-167** completan el CRUD MCP de servicios e instituciones y agregan alquileres diarios y finanzas por vehículo. `services_update`/`services_delete` e `institutions_update`/`institutions_delete` cierran el CRUD; `auto_rentals_list`/`create`/`update`/`delete` cubren los alquileres diarios y `autos_finance_summary` el resumen mensual. SPEC-169 suma `auto_inspections_ignore`: marca un año como atendido/ignorado sin fecha, centro, costo ni moneda, lo refleja en `auto_inspections_list` y en el cronograma, y se revierte con `auto_inspections_delete`. La regla **DELIV-MCP-CRUD** exige que toda entidad CRUD creada o modificada por una spec tenga tools de crear, leer/listar, editar y eliminar, y se declare en [`crud-coverage.json`](crud-coverage.json); `./scripts/check-mcp-crud-coverage.sh --staged` lo valida en el hook.
 
-`debt_bills_pay` (SPEC-177) es la única escritura del toolset de deudas y la primera: registra el pago de **una** cuota por el monto completo, exige `debt_id` + `bill_id`, valida que la cuota pertenezca a la deuda, no acepta fechas futuras ni pagos parciales y previsualiza con `dry_run=true` por defecto. No paga facturas de servicios: para eso está `bills_pay`, y ambas descripciones se remiten entre sí. El detalle está en [debts.md](debts.md).
+`debt_bills_pay` (SPEC-177) fue la primera escritura del toolset de deudas: registra el pago de **una** cuota por el monto completo, exige `debt_id` + `bill_id`, valida que la cuota pertenezca a la deuda, no acepta fechas futuras ni pagos parciales y previsualiza con `dry_run=true` por defecto. `debt_bills_payment_reference_update` (SPEC-178) es la segunda: edita **solo** `payment_reference` de una cuota **ya pagada**, sin tocar `status`, `paid_at`, monto ni fecha, con `dry_run=true` por defecto, `expected_reference` opcional para detectar carreras y errores accionables (`bill_not_paid`, `reference_in_use`, `reference_conflict`). Ninguna de las dos paga facturas de servicios: para esas está `bills_pay`, y las descripciones se remiten entre sí. El detalle está en [debts.md](debts.md).
 
 Las **19 tools de la Ola 1 de SPEC-154** son de solo lectura, reutilizan endpoints existentes y no agregan la compuerta de escritura. Las que pueden devolver datos personales o secretos aplican una lista de omisión o una allowlist: `alerts_list` omite `speech`, `settings_status` expone solo una allowlist (sin secretos, emails ni chat IDs), `automation_accounts_list` y `automation_runs_list` omiten `identifier`, `webhook_url` y payloads, y las `rental_*` omiten emails y teléfonos de primer nivel.
 
@@ -176,7 +177,7 @@ Las tools devuelven contenido de texto JSON y `structuredContent` con el mismo o
 
 - Lectura: las **35 tools de solo lectura** (`bills_list`, `entities_search`, `services_get`, `autos_list`, `autos_inspection_alerts`, `auto_inspections_list`, `auto_rentals_list`, `autos_finance_summary`, `bank_accounts_search`, `credit_cards_search`, las vistas de facturas y las de pensión, alquileres, deudas (`debt_bills_list`), estados de cuenta, reparaciones y reportes de vivienda —incluidos `home_maintenance_get`, `home_work_request_list`, `home_work_request_get` y `home_work_request_attachment_list`—, automatizaciones, alertas, configuración y presupuesto) usan `readOnlyHint=true` y `openWorldHint=false`. Ninguna declara `destructiveHint` ni modifica datos.
 - Escritura idempotente de facturas y autos: `bills_generate`, `bills_pay`, `autos_update` y `auto_rentals_update` usan `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false`.
-- Deudas: `debt_bills_pay` declara `readOnlyHint=false`, `destructiveHint=true` (el pago no se revierte desde la API ni por MCP), `idempotentHint=true` (repetir no duplica y devuelve `status=already_paid`, que no es error) y `openWorldHint=false`. Sus anotaciones quedan congeladas en `contracts.json`.
+- Deudas: `debt_bills_pay` declara `readOnlyHint=false`, `destructiveHint=true` (el pago no se revierte desde la API ni por MCP), `idempotentHint=true` (repetir no duplica y devuelve `status=already_paid`, que no es error) y `openWorldHint=false`. `debt_bills_payment_reference_update` declara `readOnlyHint=false`, `destructiveHint=true` (sobrescribe la referencia anterior, que no se conserva), `idempotentHint=true` (repetir la misma referencia devuelve `unchanged`) y `openWorldHint=false`. Sus anotaciones quedan congeladas en `contracts.json`.
 - Altas de autos: `autos_create`, `autos_maintenance_register`, `autos_inspection_register` y `autos_insurance_register` usan `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false`.
 - Inspecciones ignoradas: `auto_inspections_ignore` declara `destructiveHint=false`, `idempotentHint=false` y `openWorldHint=false`; agrega un registro sin fecha, centro, costo ni moneda y repetir devuelve `inspection_year_conflict`. `auto_inspections_update` declara `idempotentHint=true`; `auto_inspections_delete` declara `idempotentHint=false` y ambos mantienen `destructiveHint=false` y `openWorldHint=false`.
 - Alquileres de autos: `auto_rentals_create` y `auto_rentals_delete` declaran `destructiveHint=false`, `idempotentHint=false`, `openWorldHint=false`; `auto_rentals_update` declara `destructiveHint=false`, `idempotentHint=true`, `openWorldHint=false`. Sus anotaciones quedan congeladas en `contracts.json`.

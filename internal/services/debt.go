@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/storage"
@@ -35,7 +37,23 @@ var (
 	ErrDocumentAfterPayment = errors.New("la cuota quedó pagada pero no se pudo guardar un documento")
 	// ErrDocumentNotFound indica que la cuota no tiene el documento solicitado.
 	ErrDocumentNotFound = errors.New("la cuota no tiene el documento solicitado")
+	// ErrDebtBillNotFound indica que la cuota no existe o está eliminada (SPEC-178).
+	ErrDebtBillNotFound = errors.New("la cuota no existe")
+	// ErrDebtBillNotPaid indica que solo se edita la referencia de una cuota pagada (SPEC-178).
+	ErrDebtBillNotPaid = errors.New("la cuota no está pagada")
+	// ErrPaymentReferenceInvalid indica una referencia vacía, demasiado larga,
+	// con UTF-8 inválido, controles o caracteres bidireccionales (SPEC-178).
+	ErrPaymentReferenceInvalid = errors.New("la referencia de pago es inválida")
+	// ErrPaymentReferenceInUse indica que otra cuota ya usa esa referencia (SPEC-178).
+	ErrPaymentReferenceInUse = errors.New("la referencia de pago ya pertenece a otra cuota")
+	// ErrPaymentReferenceConflict indica que la referencia cambió desde la
+	// vista previa (CAS con expected_reference, SPEC-178).
+	ErrPaymentReferenceConflict = errors.New("la referencia de pago cambió desde la vista previa")
 )
+
+// maxPaymentReferenceLength es el máximo de caracteres de una referencia de
+// pago (SPEC-178).
+const maxPaymentReferenceLength = 255
 
 // DebtDocumentKind identifica el tipo de PDF de un pago (SPEC-122).
 type DebtDocumentKind string
@@ -370,6 +388,101 @@ func (s *DebtService) SaveDocument(ctx context.Context, id int64, kind DebtDocum
 		s.attachDocumentFlags(updated)
 	}
 	return updated, nil
+}
+
+// UpdateBillPaymentReference actualiza solo la referencia de pago de una cuota
+// ya pagada (SPEC-178). No cambia status, paid_at, monto ni fecha. Con expected
+// no nil el UPDATE es condicional y, si la referencia cambió desde la lectura,
+// devuelve ErrPaymentReferenceConflict.
+func (s *DebtService) UpdateBillPaymentReference(ctx context.Context, id int64, reference string, expected *string) (*models.DebtBill, error) {
+	bill, err := s.debtBills.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if bill == nil {
+		return nil, ErrDebtBillNotFound
+	}
+	if bill.Status != "paid" {
+		return nil, ErrDebtBillNotPaid
+	}
+
+	normalized, err := normalizePaymentReference(reference)
+	if err != nil {
+		return nil, err
+	}
+
+	current := strings.TrimSpace(bill.PaymentReference)
+	if current == normalized {
+		s.attachDocumentFlags(bill)
+		return bill, nil
+	}
+
+	other, err := s.debtBills.FindByPaymentReference(ctx, normalized)
+	if err != nil {
+		return nil, err
+	}
+	if other != nil && other.ID != bill.ID {
+		return nil, ErrPaymentReferenceInUse
+	}
+
+	var expectedValue *string
+	if expected != nil {
+		trimmed := strings.TrimSpace(*expected)
+		expectedValue = &trimmed
+	}
+
+	updated, err := s.debtBills.UpdatePaymentReference(ctx, id, normalized, expectedValue)
+	if err != nil {
+		if errors.Is(err, storage.ErrDebtBillNotPayable) {
+			return nil, s.classifyReferenceUpdateFailure(ctx, id)
+		}
+		return nil, err
+	}
+	if updated != nil {
+		s.attachDocumentFlags(updated)
+	}
+	return updated, nil
+}
+
+// classifyReferenceUpdateFailure explica por qué el UPDATE condicional no
+// afectó filas: la cuota desapareció, dejó de estar pagada o su referencia
+// cambió desde la vista previa (SPEC-178).
+func (s *DebtService) classifyReferenceUpdateFailure(ctx context.Context, id int64) error {
+	current, err := s.debtBills.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	switch {
+	case current == nil:
+		return ErrDebtBillNotFound
+	case current.Status != "paid":
+		return ErrDebtBillNotPaid
+	default:
+		return ErrPaymentReferenceConflict
+	}
+}
+
+// normalizePaymentReference recorta y valida una referencia de pago (SPEC-178).
+func normalizePaymentReference(raw string) (string, error) {
+	reference := strings.TrimSpace(raw)
+	if reference == "" || !utf8.ValidString(reference) {
+		return "", ErrPaymentReferenceInvalid
+	}
+	if utf8.RuneCountInString(reference) > maxPaymentReferenceLength {
+		return "", ErrPaymentReferenceInvalid
+	}
+	for _, r := range reference {
+		if unicode.IsControl(r) || isBidiControl(r) {
+			return "", ErrPaymentReferenceInvalid
+		}
+	}
+	return reference, nil
+}
+
+// isBidiControl detecta los controles bidireccionales que pueden alterar la
+// presentación de la referencia (SPEC-178).
+func isBidiControl(r rune) bool {
+	return (r >= 0x202A && r <= 0x202E) || (r >= 0x2066 && r <= 0x2069)
 }
 
 // DeleteDocument remueve la factura o el comprobante de una cuota pagada
