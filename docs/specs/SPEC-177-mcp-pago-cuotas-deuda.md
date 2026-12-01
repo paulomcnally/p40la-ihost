@@ -435,26 +435,26 @@ Validación subagente: explore — sesión `ses_dd04620d2ffen1Fb5cvRe5bszz` — 
 
 ### 7.1 Funcionales
 
-- [ ] **CA-001**: `debt_bills_pay` aparece en `tools/list` con las anotaciones `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=true`, `openWorldHint=false`.
-- [ ] **CA-002**: Sin `dry_run`, la tool se comporta como `dry_run=true` y no escribe (`paid=false`, `status=pending`).
-- [ ] **CA-003**: Con `dry_run=false` y `P40LA_MCP_ALLOW_WRITES=true` (stdio) la tool llama `PUT /api/debt-bills/{bill_id}/pay` con `paid_at` y `payment_reference`, y devuelve `paid=true`, `status=paid`.
-- [ ] **CA-004**: Con `dry_run=false` y la compuerta apagada devuelve `writes_disabled` y **no** llama al endpoint de pago.
-- [ ] **CA-005**: Si `bill_id` no pertenece a `debt_id`, devuelve `invalid_bill` y no escribe.
-- [ ] **CA-006**: Si la cuota ya está pagada, devuelve `status=already_paid`, `paid=false` y la fecha existente, sin escribir.
-- [ ] **CA-007**: Si `paid_at` es futuro o tiene formato inválido, devuelve `invalid_paid_at` con la fecha de hoy en el `hint`, sin escribir.
-- [ ] **CA-008**: `debt_id` o `bill_id` ausentes, `0` o negativos devuelven `invalid_request`.
-- [ ] **CA-009**: `payment_reference` se recorta y se rechaza si supera 255 caracteres.
-- [ ] **CA-010**: La vista previa y el resultado incluyen `debt_description`, `institution_name`, `currency_code`, `installment_number`, `due_date`, `amount` y `status`.
-- [ ] **CA-011**: La descripción de `debt_bills_pay` menciona «cuota de deuda» y remite a `bills_pay` para facturas de servicios; la descripción de `bills_pay` remite a `debt_bills_pay` para cuotas de deuda.
-- [ ] **CA-012**: El cliente envía `X-P40LA-Source: mcp` en el `PUT` y el test del cliente lo verifica.
-- [ ] **CA-013**: Los errores del backend se mapean a `not_found`, `auth_failed` y `upstream_error` con `hint` accionable; `already_paid` se devuelve como resultado no-error (`status=already_paid`, `paid=false`).
+- [x] **CA-001**: `debt_bills_pay` aparece en `tools/list` con las anotaciones `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=true`, `openWorldHint=false`.
+- [x] **CA-002**: Sin `dry_run`, la tool se comporta como `dry_run=true` y no escribe (`paid=false`, `status=pending`).
+- [x] **CA-003**: Con `dry_run=false` y `P40LA_MCP_ALLOW_WRITES=true` (stdio) la tool llama `PUT /api/debt-bills/{bill_id}/pay` con `paid_at` y `payment_reference`, y devuelve `paid=true`, `status=paid`.
+- [x] **CA-004**: Con `dry_run=false` y la compuerta apagada devuelve `writes_disabled` y **no** llama al endpoint de pago.
+- [x] **CA-005**: Si `bill_id` no pertenece a `debt_id`, devuelve `invalid_bill` y no escribe.
+- [x] **CA-006**: Si la cuota ya está pagada, devuelve `status=already_paid`, `paid=false` y la fecha existente, sin escribir.
+- [x] **CA-007**: Si `paid_at` es futuro o tiene formato inválido, devuelve `invalid_paid_at` con la fecha de hoy en el `hint`, sin escribir.
+- [x] **CA-008**: `debt_id` o `bill_id` ausentes, `0` o negativos devuelven `invalid_request`.
+- [x] **CA-009**: `payment_reference` se recorta y se rechaza si supera 255 caracteres.
+- [x] **CA-010**: La vista previa y el resultado incluyen `debt_description`, `institution_name`, `currency_code`, `installment_number`, `due_date`, `amount` y `status`.
+- [x] **CA-011**: La descripción de `debt_bills_pay` menciona «cuota de deuda» y remite a `bills_pay` para facturas de servicios; la descripción de `bills_pay` remite a `debt_bills_pay` para cuotas de deuda.
+- [x] **CA-012**: El cliente envía `X-P40LA-Source: mcp` en el `PUT` y el test del cliente lo verifica.
+- [x] **CA-013**: Los errores del backend se mapean a `not_found`, `auth_failed` y `upstream_error` con `hint` accionable; `already_paid` se devuelve como resultado no-error (`status=already_paid`, `paid=false`).
 
 ### 7.2 No funcionales
 
-- [ ] **CA-NF-001**: La ejecución hace como máximo 2 requests HTTP y la respuesta no supera 1 MiB.
-- [ ] **CA-NF-002**: No se agregan dependencias a `go.mod` ni se escribe en disco desde el MCP.
-- [ ] **CA-NF-003**: La tool no devuelve PDFs, rutas de archivo ni `invoice_file`/`receipt_file`.
-- [ ] **CA-NF-004**: `go build ./...`, `go test ./...`, `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan.
+- [x] **CA-NF-001**: La ejecución hace como máximo 2 requests HTTP y la respuesta no supera 1 MiB. (El camino normal usa GET + PUT; la recuperación de una carrera `already_paid` añade un GET de relectura, según ADR-003.)
+- [x] **CA-NF-002**: No se agregan dependencias a `go.mod` ni se escribe en disco desde el MCP.
+- [x] **CA-NF-003**: La tool no devuelve PDFs, rutas de archivo ni `invoice_file`/`receipt_file`.
+- [x] **CA-NF-004**: `go build ./...`, `go test ./...`, `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan.
 
 ### 7.3 Testing
 
@@ -518,3 +518,4 @@ Validación subagente: explore — sesión `ses_dd04620d2ffen1Fb5cvRe5bszz` — 
 |---|---|---|
 | 2026-11-30 | opencode | Creación inicial de la especificación |
 | 2026-11-30 | opencode | Spec lista para implementar: estado `pending_execution`, issue GitHub #180. Validación de impacto MCP con subagente y gate `check-mcp-impact.sh --gate` verde |
+| 2026-11-30 | QA (fábrica) | QA PASS sobre `b10589ba`: CA-001 a CA-013 y CA-NF-001 a CA-NF-004 verificados con server local aislado (puerto 8165, DB temporal) y MCP por stdio; `go build ./...`, `go test ./...`, `go test ./internal/mcp/...`, `TestMCPBackendContract`, `TestToolContracts` y gates MCP verdes. Documento `qa-report` en AGE-76. |
