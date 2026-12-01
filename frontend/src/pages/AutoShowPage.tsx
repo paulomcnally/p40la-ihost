@@ -11,6 +11,7 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import AddInsuranceModal from '../components/AddInsuranceModal'
 import AutoRentalModal from '../components/AutoRentalModal'
 import CardMenu from '../components/CardMenu'
+import Select from '../components/Select'
 import Tabs from '../components/Tabs'
 import MaintenanceModal from '../components/MaintenanceModal'
 import InspectionModal from '../components/InspectionModal'
@@ -88,6 +89,7 @@ export default function AutoShowPage() {
   const [showFuelModal, setShowFuelModal] = useState(false)
   const [editFuelLog, setEditFuelLog] = useState<AutoFuelLog | null>(null)
   const [deleteFuelLogTarget, setDeleteFuelLogTarget] = useState<AutoFuelLog | null>(null)
+  const [fuelYear, setFuelYear] = useState<number | 'all'>(() => new Date().getFullYear())
 
 
   const loadAuto = useCallback(async () => {
@@ -270,6 +272,30 @@ export default function AutoShowPage() {
       ]}
     />
   )
+  const today = new Date()
+  const currentYear = today.getFullYear()
+  const monthPrefix = `${currentYear}-${String(today.getMonth() + 1).padStart(2, '0')}`
+  const fuelYears = Array.from(
+    new Set(fuelLogs.map((log) => Number(log.filled_on.slice(0, 4))).filter((year) => Number.isFinite(year))),
+  ).sort((a, b) => b - a)
+  const fuelYearOptions = [
+    ...fuelYears.map((year) => ({ value: year, label: String(year) })),
+    { value: 'all', label: t('autos.fuel.all_years') },
+  ]
+  const visibleFuelLogs = fuelYear === 'all' ? fuelLogs : fuelLogs.filter((log) => log.filled_on.startsWith(String(fuelYear)))
+  const monthSummary = (['liters', 'gallons'] as const)
+    .map((unit) => {
+      const rows = fuelLogs.filter((log) => log.unit === unit && log.filled_on.startsWith(monthPrefix))
+      if (rows.length === 0) return null
+      return {
+        unit,
+        quantity: rows.reduce((sum, log) => sum + log.quantity, 0),
+        amount: rows.reduce((sum, log) => sum + log.amount, 0),
+        currencyId: rows[0].currency_id,
+      }
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null)
+  const showMonthSummary = monthSummary.length > 0 && (fuelYear === 'all' || fuelYear === currentYear)
 
   return (
     <div>
@@ -447,18 +473,50 @@ export default function AutoShowPage() {
           </div>
         ) : (
           <>
-            <div className="flex justify-end mb-4">{fuelMenu}</div>
-            {fuelLogs.length === 0 ? (
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              {fuelLogs.length > 0 ? (
+                <div className="w-full sm:w-44">
+                  <label className="mb-1 block text-sm text-text-secondary">{t('autos.fuel.year')}</label>
+                  <Select
+                    options={fuelYearOptions}
+                    value={fuelYear}
+                    onChange={(value) => setFuelYear(value === 'all' ? 'all' : Number(value))}
+                  />
+                </div>
+              ) : (
+                <span />
+              )}
+              {fuelMenu}
+            </div>
+            {showMonthSummary && (
+              <div className="mb-4 rounded-ios-sm border border-border bg-bg p-3">
+                <p className="text-sm font-semibold">{t('autos.fuel.summary_title')}</p>
+                <div className="mt-1 space-y-0.5">
+                  {monthSummary.map((row) => (
+                    <p key={row.unit} className="text-sm text-text-secondary">
+                      {row.quantity} {t(row.unit === 'liters' ? 'autos.fuel.unit_liters' : 'autos.fuel.unit_gallons')}
+                      {' · '}
+                      {formatMoney(row.amount, currencyLabel(row.currencyId))}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+            {visibleFuelLogs.length === 0 ? (
               <div className="text-center py-8">
                 <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
                   <Icon name="fuel" className="w-full h-full" />
                 </div>
-                <p className="text-text-secondary">{t('autos.fuel.empty')}</p>
+                <p className="text-text-secondary">
+                  {fuelLogs.length === 0
+                    ? t('autos.fuel.empty')
+                    : t('autos.fuel.empty_year').replace('{year}', String(fuelYear))}
+                </p>
                 <p className="text-sm text-text-secondary mt-1">{t('autos.fuel.empty_hint')}</p>
               </div>
             ) : (
               <div className="space-y-2">
-                {fuelLogs.map((item) => (
+                {visibleFuelLogs.map((item) => (
                   <AutoFuelLogCard
                     key={item.id}
                     item={item}

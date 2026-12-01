@@ -1346,7 +1346,11 @@
       "saved": "Fill-up saved",
       "deleted": "Fill-up deleted",
       "delete_title": "Delete fill-up",
-      "delete_subtitle": "Delete the fill-up from {date} at {station}?"
+      "delete_subtitle": "Delete the fill-up from {date} at {station}?",
+      "year": "Year",
+      "all_years": "All",
+      "summary_title": "This month",
+      "empty_year": "No fuel logs in {year}"
     }
   },
   "settings": {

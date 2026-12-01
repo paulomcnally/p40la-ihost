@@ -478,7 +478,7 @@ Edita una carga de combustible existente con **merge parcial**: lo omitido conse
 - El backend completa los campos omitidos con la carga actual y revalida el conjunto: fecha, tipo, unidad, cantidad, monto, moneda e institución.
 - `institution_id` solo se revalida como gasolinera cuando cambia; una carga histórica sigue siendo editable si la institución dejó de tener la categoría.
 - `fuel_type` solo acepta `gasoline` o `diesel`; un auto `electric` no admite cargas.
-- `dry_run=true` (default) devuelve `status: "planned"` con **solo los campos enviados**, sin consultar la carga actual; el backend hace el merge al escribir.
+- `dry_run=true` (default) devuelve `status: "planned"` con **solo los campos del cuerpo que se enviarían**, sin consultar la carga actual; el backend hace el merge al escribir.
 - Con `dry_run=false`, un `log_id` que no pertenece al auto devuelve `not_found` sin escribir.
 - Es idempotente: repetir la misma edición deja la carga en el mismo estado.
 

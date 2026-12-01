@@ -1346,7 +1346,11 @@
       "saved": "Carga guardada",
       "deleted": "Carga eliminada",
       "delete_title": "Eliminar carga",
-      "delete_subtitle": "¿Eliminar la carga del {date} en {station}?"
+      "delete_subtitle": "¿Eliminar la carga del {date} en {station}?",
+      "year": "Año",
+      "all_years": "Todos",
+      "summary_title": "Este mes",
+      "empty_year": "No hay cargas en {year}"
     }
   },
   "settings": {
