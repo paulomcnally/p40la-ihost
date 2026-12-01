@@ -1,18 +1,20 @@
 ---
 title: "MCP: editar la referencia de pago de una cuota de deuda pagada"
 id: "SPEC-178"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-01"
 updated: "2026-12-01"
 github_issue: 181
+release: "2026-12-01: app v0.5.33 (workflow 46664252579); MCP mcp-v0.6.9 (workflow 46664256536); merge d7dd4f1c; bump 6f78fb19; issue #181 cerrado"
 ---
 
 # MCP: editar la referencia de pago de una cuota de deuda pagada
 
 **ID**: SPEC-178<br>
-**Estado**: pending_release<br>
+**Estado**: released<br>
 **Autor**: opencode<br>
+**Release**: 2026-12-01 — app `v0.5.33` (workflow [46664252579](https://github.com/paulomcnally/p40la-ihost/actions/runs/46664252579)); MCP `mcp-v0.6.9` (workflow [46664256536](https://github.com/paulomcnally/p40la-ihost/actions/runs/46664256536)); merge `d7dd4f1c`; bump `6f78fb19`; issue #181 cerrado<br>
 **Creado**: 2026-12-01<br>
 **Actualizado**: 2026-12-01
 
@@ -667,3 +669,4 @@ El manifiesto declara `internal/api/routes.go`, `internal/mcp/api/`, `internal/m
 | 2026-12-01 | opencode | Spec lista para implementar: estado `pending_execution`, issue GitHub #181. Validación de impacto MCP con subagente `explore` (78 tools declaradas), 77→78 tools en docs y golden, `crud-coverage.json` sin cambios con justificación |
 | 2026-12-01 | opencode (Developer) | Implementación completa: storage + servicio + handler + ruta, cliente MCP, tool `debt_bills_payment_reference_update`, manifiesto `impact.json`, golden `contracts.json` (78 tools) y `docs/mcp/` (redactado por subagente). Estado `in_progress`; tests unitarios y de contrato verdes. Se corrigió además una prueba ajena dependiente de la fecha (`TestGenerateBillsHandlerErrors`), que fallaba con cualquier cambio a partir de 2026-12; se documenta en el handoff |
 | 2026-12-01 | DevOps | QA aprobado (22/22 criterios, AGE-82) y Security aprobado sin hallazgos bloqueantes (AGE-84). Estado `pending_release`, listo para merge y release |
+| 2026-12-01 | DevOps (fábrica) | Release: merge `d7dd4f1c`; app `v0.5.33` (workflow `46664252579`) y MCP `mcp-v0.6.9` (workflow `46664256536`) multi-arch; bump `6f78fb19`; Tailscale sin cambios; issue #181 cerrado; worktree y rama liberados. |
