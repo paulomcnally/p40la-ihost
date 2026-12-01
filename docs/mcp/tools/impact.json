@@ -883,6 +883,38 @@
       ]
     },
     {
+      "name": "debt_bills_pay",
+      "docs": [
+        "docs/mcp/tools/debts.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/debts/pay.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/debts/debts.go",
+        "internal/mcp/api/debts.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/api/debt_handlers.go",
+        "internal/services/debt.go",
+        "internal/storage/debt_bill.go",
+        "internal/models/debt_bill.go"
+      ],
+      "endpoints": [
+        "PUT /api/debt-bills/{id}/pay",
+        "GET /api/debts/{id}/bills"
+      ],
+      "tests": [
+        "internal/mcp/tools/debts/pay_test.go",
+        "internal/mcp/tools/debts/debts_test.go",
+        "internal/mcp/api/debts_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
       "name": "credit_card_statements_list",
       "docs": [
         "docs/mcp/tools/cards.md"

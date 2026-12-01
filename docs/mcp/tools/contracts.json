@@ -1298,7 +1298,7 @@
     },
     {
       "name": "bills_pay",
-      "description": "Paga facturas de un servicio con exactamente un selector: bill_ids, month (YYYY-MM), from+to (YYYY-MM) o all_pending_up_to (YYYY-MM). Omite las facturas ya pagadas y los períodos futuros. paid_at por defecto es hoy. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
+      "description": "Paga facturas de un servicio con exactamente un selector: bill_ids, month (YYYY-MM), from+to (YYYY-MM) o all_pending_up_to (YYYY-MM). Omite las facturas ya pagadas y los períodos futuros. paid_at por defecto es hoy. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false. Para cuotas de deuda usá debt_bills_pay.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -2146,6 +2146,57 @@
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": true
+      }
+    },
+    {
+      "name": "debt_bills_pay",
+      "description": "Registra el pago de UNA cuota de deuda (debt_bills) identificada por debt_id + bill_id, por el monto completo de la cuota. NO paga facturas de servicios: para facturas usá bills_pay. Verifica que la cuota pertenezca a la deuda y que paid_at (YYYY-MM-DD, default hoy) no sea futuro. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. Mostrá la vista previa al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "bill_id": {
+            "description": "ID de la cuota dentro de la deuda (obligatorio)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "debt_id": {
+            "description": "ID de la deuda (obligatorio)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "paid_at": {
+            "description": "Fecha de pago YYYY-MM-DD (default hoy; no puede ser futura)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payment_reference": {
+            "description": "Referencia del pago (máximo 255 caracteres)",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {

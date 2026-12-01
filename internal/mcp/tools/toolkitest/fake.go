@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/paulomcnally/p40la-ihost/internal/mcp/api"
 )
 
 // Response es una respuesta simulada de la API.
@@ -17,10 +18,13 @@ type Response struct {
 	Err  error
 }
 
-// Fake implementa api.ReadAPI devolviendo respuestas por ruta.
+// Fake implementa api.DebtBillsAPI devolviendo respuestas por ruta y por cuota.
 type Fake struct {
-	Responses map[string]Response
-	Calls     []string
+	Responses    map[string]Response
+	Calls        []string
+	PayResponses map[int64]Response
+	PayCalls     []int64
+	PayRequests  []api.DebtBillPayRequest
 }
 
 // ReadJSON devuelve la respuesta registrada para la ruta.
@@ -38,6 +42,28 @@ func (f *Fake) ReadJSON(_ context.Context, path string, out any) error {
 		return err
 	}
 	return json.Unmarshal(encoded, out)
+}
+
+// PayDebtBill devuelve la respuesta registrada para la cuota.
+func (f *Fake) PayDebtBill(_ context.Context, billID int64, request api.DebtBillPayRequest) (*api.DebtBillPayResult, error) {
+	f.PayCalls = append(f.PayCalls, billID)
+	f.PayRequests = append(f.PayRequests, request)
+	response, ok := f.PayResponses[billID]
+	if !ok {
+		return nil, fmt.Errorf("cuota no esperada: %d", billID)
+	}
+	if response.Err != nil {
+		return nil, response.Err
+	}
+	var result api.DebtBillPayResult
+	encoded, err := json.Marshal(response.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(encoded, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
 }
 
 // NewServer monta las tools de un paquete y conecta un cliente en memoria.

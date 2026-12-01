@@ -1,7 +1,7 @@
 ---
 title: "MCP: registrar el pago de cuotas de deuda"
 id: "SPEC-177"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-11-30"
 updated: "2026-11-30"
@@ -11,7 +11,7 @@ github_issue: 180
 # MCP: registrar el pago de cuotas de deuda
 
 **ID**: SPEC-177<br>
-**Estado**: pending_execution<br>
+**Estado**: in_progress<br>
 **Autor**: opencode<br>
 **Creado**: 2026-11-30<br>
 **Actualizado**: 2026-11-30

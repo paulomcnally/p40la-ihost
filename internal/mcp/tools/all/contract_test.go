@@ -54,6 +54,10 @@ func (contractAPI) PayBills(context.Context, int64, api.PayRequest) (*api.PayRes
 	return &api.PayResult{}, nil
 }
 
+func (contractAPI) PayDebtBill(context.Context, int64, api.DebtBillPayRequest) (*api.DebtBillPayResult, error) {
+	return &api.DebtBillPayResult{}, nil
+}
+
 func (contractAPI) ListHomes(context.Context) ([]api.Home, error) { return nil, nil }
 
 func (contractAPI) CreateHome(context.Context, api.HomeCreateRequest) (*api.Home, error) {
