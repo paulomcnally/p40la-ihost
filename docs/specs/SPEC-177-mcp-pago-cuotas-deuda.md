@@ -1,18 +1,20 @@
 ---
 title: "MCP: registrar el pago de cuotas de deuda"
 id: "SPEC-177"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-11-30"
 updated: "2026-11-30"
 github_issue: 180
+release: "2026-11-30: app v0.5.32 (workflow 46575985268); MCP mcp-v0.6.8 (workflow 46575988999); merge 0ea2321e; bump a0bd08a5; hotfix release.sh 2d883b94; issue #180 cerrado"
 ---
 
 # MCP: registrar el pago de cuotas de deuda
 
 **ID**: SPEC-177<br>
-**Estado**: pending_release<br>
+**Estado**: released<br>
 **Autor**: opencode<br>
+**Release**: 2026-11-30 — app `v0.5.32` (workflow [46575985268](https://github.com/paulomcnally/p40la-ihost/actions/runs/46575985268)); MCP `mcp-v0.6.8` (workflow [46575988999](https://github.com/paulomcnally/p40la-ihost/actions/runs/46575988999)); merge `0ea2321e`; bump `a0bd08a5`; hotfix `release.sh` `2d883b94`; issue #180 cerrado<br>
 **Creado**: 2026-11-30<br>
 **Actualizado**: 2026-11-30
 
@@ -521,3 +523,4 @@ Validación subagente: explore — sesión `ses_dd04620d2ffen1Fb5cvRe5bszz` — 
 | 2026-11-30 | QA (fábrica) | QA PASS sobre `b10589ba`: CA-001 a CA-013 y CA-NF-001 a CA-NF-004 verificados con server local aislado (puerto 8165, DB temporal) y MCP por stdio; `go build ./...`, `go test ./...`, `go test ./internal/mcp/...`, `TestMCPBackendContract`, `TestToolContracts` y gates MCP verdes. Documento `qa-report` en AGE-76. |
 | 2026-11-30 | Security (fábrica) | Security **APROBADO** sobre `e27a5091`: sin hallazgos críticos, altos ni medios; diff de 19 archivos sin secretos, PII ni cambios de dependencias o backend. Documento `security-review` en AGE-77. |
 | 2026-11-30 | DevOps (fábrica) | Spec preparada para release: estado `pending_release`, build y tests revalidados en el worktree. |
+| 2026-11-30 | DevOps (fábrica) | Release: merge `0ea2321e`; app `v0.5.32` (workflow `46575985268`) y MCP `mcp-v0.6.8` (workflow `46575988999`) multi-arch; bump `a0bd08a5`; hotfix de robustez en `release.sh` (`2d883b94`) para tolerar SIGPIPE al clasificar specs ajenas largas; issue #180 cerrado; worktree y rama liberados. |
