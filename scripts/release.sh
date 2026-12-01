@@ -622,8 +622,12 @@ validate_unmerged_branches() {
     fi
     spec_status=""
     if [[ -n "${spec_file}" ]]; then
+      # `awk` corta en la primera línea `status:`, así que `git show` puede
+      # recibir SIGPIPE cuando la spec supera el buffer del pipe y, con
+      # `pipefail`, abortar el release. La clasificación es informativa: se
+      # tolera el fallo del pipeline y se conserva lo que awk alcanzó a imprimir.
       spec_status=$(git show "${branch}:${spec_file}" 2>/dev/null \
-        | awk -F': *' '/^status:/{gsub(/"/, "", $2); print $2; exit}')
+        | awk -F': *' '/^status:/{gsub(/"/, "", $2); print $2; exit}') || true
     fi
 
     if [[ -z "${code_files}" ]]; then
