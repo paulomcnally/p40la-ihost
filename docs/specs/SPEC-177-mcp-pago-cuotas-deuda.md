@@ -1,7 +1,7 @@
 ---
 title: "MCP: registrar el pago de cuotas de deuda"
 id: "SPEC-177"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-11-30"
 updated: "2026-11-30"
@@ -11,7 +11,7 @@ github_issue: 180
 # MCP: registrar el pago de cuotas de deuda
 
 **ID**: SPEC-177<br>
-**Estado**: in_progress<br>
+**Estado**: pending_release<br>
 **Autor**: opencode<br>
 **Creado**: 2026-11-30<br>
 **Actualizado**: 2026-11-30
@@ -519,3 +519,5 @@ Validación subagente: explore — sesión `ses_dd04620d2ffen1Fb5cvRe5bszz` — 
 | 2026-11-30 | opencode | Creación inicial de la especificación |
 | 2026-11-30 | opencode | Spec lista para implementar: estado `pending_execution`, issue GitHub #180. Validación de impacto MCP con subagente y gate `check-mcp-impact.sh --gate` verde |
 | 2026-11-30 | QA (fábrica) | QA PASS sobre `b10589ba`: CA-001 a CA-013 y CA-NF-001 a CA-NF-004 verificados con server local aislado (puerto 8165, DB temporal) y MCP por stdio; `go build ./...`, `go test ./...`, `go test ./internal/mcp/...`, `TestMCPBackendContract`, `TestToolContracts` y gates MCP verdes. Documento `qa-report` en AGE-76. |
+| 2026-11-30 | Security (fábrica) | Security **APROBADO** sobre `e27a5091`: sin hallazgos críticos, altos ni medios; diff de 19 archivos sin secretos, PII ni cambios de dependencias o backend. Documento `security-review` en AGE-77. |
+| 2026-11-30 | DevOps (fábrica) | Spec preparada para release: estado `pending_release`, build y tests revalidados en el worktree. |
