@@ -1,7 +1,7 @@
 ---
 title: "MCP: editar la referencia de pago de una cuota de deuda pagada"
 id: "SPEC-178"
-status: "draft"
+status: "pending_execution"
 author: "opencode"
 created: "2026-12-01"
 updated: "2026-12-01"
