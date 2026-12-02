@@ -3,6 +3,7 @@ package budget
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -28,10 +29,30 @@ type fakeAPI struct {
 	createResult *api.Transaction
 	createErr    error
 
+	docRefTransactions []api.Transaction
+	docRefErr          error
+
+	getResult *api.Transaction
+	getErr    error
+
+	updateResult *api.Transaction
+	updateErr    error
+
+	deleteErr error
+
 	createCalls         int
 	lastCreate          api.TransactionRequest
 	listCalls           int
 	lastYear, lastMonth int
+	docRefCalls         int
+	lastDocumentRef     string
+	getCalls            int
+	lastGetID           int64
+	updateCalls         int
+	lastUpdateID        int64
+	lastUpdate          api.TransactionRequest
+	deleteCalls         int
+	lastDeleteID        int64
 	viewCalls           int
 	lastViewYear        int
 	lastViewMonth       int
@@ -50,6 +71,49 @@ func (f *fakeAPI) ListTransactions(_ context.Context, year, month int) ([]api.Tr
 	f.lastYear = year
 	f.lastMonth = month
 	return f.transactions, f.transactionsErr
+}
+
+func (f *fakeAPI) ListTransactionsByDocumentRef(_ context.Context, documentRef string) ([]api.Transaction, error) {
+	f.docRefCalls++
+	f.lastDocumentRef = documentRef
+	return f.docRefTransactions, f.docRefErr
+}
+
+func (f *fakeAPI) GetTransaction(_ context.Context, id int64) (*api.Transaction, error) {
+	f.getCalls++
+	f.lastGetID = id
+	return f.getResult, f.getErr
+}
+
+func (f *fakeAPI) UpdateTransaction(_ context.Context, id int64, req api.TransactionRequest) (*api.Transaction, error) {
+	f.updateCalls++
+	f.lastUpdateID = id
+	f.lastUpdate = req
+	if f.updateResult != nil || f.updateErr != nil {
+		return f.updateResult, f.updateErr
+	}
+	return &api.Transaction{
+		ID:           id,
+		AccountID:    req.AccountID,
+		CategoryID:   req.CategoryID,
+		CurrencyID:   req.CurrencyID,
+		Date:         req.Date,
+		Payee:        req.Payee,
+		Memo:         req.Memo,
+		DocumentRef:  stringValue(req.DocumentRef),
+		Outflow:      req.Outflow,
+		Inflow:       req.Inflow,
+		Cleared:      req.Cleared,
+		AccountName:  "Cuenta Demo",
+		CategoryName: "Comida",
+		CurrencyCode: "NIO",
+	}, nil
+}
+
+func (f *fakeAPI) DeleteTransaction(_ context.Context, id int64) error {
+	f.deleteCalls++
+	f.lastDeleteID = id
+	return f.deleteErr
 }
 
 func (f *fakeAPI) MonthView(_ context.Context, year, month int) (*api.MonthView, error) {
@@ -76,6 +140,7 @@ func (f *fakeAPI) CreateTransaction(_ context.Context, req api.TransactionReques
 		Date:         req.Date,
 		Payee:        req.Payee,
 		Memo:         req.Memo,
+		DocumentRef:  stringValue(req.DocumentRef),
 		Outflow:      req.Outflow,
 		Inflow:       req.Inflow,
 		Cleared:      req.Cleared,
@@ -147,13 +212,16 @@ func callTool(t *testing.T, session *mcp.ClientSession, name string, args map[st
 	return readPayload(t, result), result.IsError
 }
 
-func TestToolsetRegistersFiveTools(t *testing.T) {
+func TestToolsetRegistersEightTools(t *testing.T) {
 	session := newTestSession(t, &fakeAPI{}, config.Config{})
 	names := toolkitest.ToolNames(t, session)
 	for _, name := range []string{
 		"budget_categories_list",
 		"budget_accounts_list",
 		"budget_transactions_create",
+		"budget_transactions_get",
+		"budget_transactions_update",
+		"budget_transactions_delete",
 		"budget_transactions_list",
 		"budget_month_view",
 	} {
@@ -161,8 +229,8 @@ func TestToolsetRegistersFiveTools(t *testing.T) {
 			t.Fatalf("falta la tool %s en %v", name, names)
 		}
 	}
-	if len(names) != 5 {
-		t.Fatalf("tools = %d, quiero 5: %v", len(names), names)
+	if len(names) != 8 {
+		t.Fatalf("tools = %d, quiero 8: %v", len(names), names)
 	}
 }
 
@@ -633,5 +701,387 @@ func TestCreateEmptyPayeeMatchesEmptyPayee(t *testing.T) {
 	})
 	if isError || payload["status"] != "duplicate" {
 		t.Fatalf("esperaba duplicate sin payee: %v", payload)
+	}
+}
+
+func demoCurrentTransaction() *api.Transaction {
+	categoryID := int64(5)
+	return &api.Transaction{
+		ID: 10, AccountID: 3, AccountName: "Cuenta Demo", CategoryID: &categoryID,
+		CategoryName: "Comida", CurrencyID: 1, CurrencyCode: "NIO",
+		Date: "2026-03-10", Payee: "Proveedor Demo", Memo: "Compra demo",
+		DocumentRef: "F000000000000001", Outflow: 1200, Inflow: 0, Cleared: false,
+	}
+}
+
+func TestCreateDocumentRefDuplicate(t *testing.T) {
+	fake := &fakeAPI{
+		groups:   demoGroups(),
+		accounts: demoAccounts(),
+		docRefTransactions: []api.Transaction{{
+			ID: 9, AccountID: 3, AccountName: "Cuenta Demo", CurrencyID: 1,
+			Date: "2025-12-10", Payee: "Otro Proveedor", Outflow: 999,
+			DocumentRef: "F000000000000001",
+		}},
+	}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_create", map[string]any{
+		"date": "2026-03-10", "amount": 1200, "category_id": 5,
+		"document_ref": "  f000000000000001  ", "dry_run": false,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "duplicate" || payload["matched_by"] != "document_ref" {
+		t.Fatalf("payload inesperado: %v", payload)
+	}
+	if fake.lastDocumentRef != "F000000000000001" {
+		t.Fatalf("referencia consultada = %q", fake.lastDocumentRef)
+	}
+	if fake.createCalls != 0 {
+		t.Fatalf("createCalls = %d, quiero 0", fake.createCalls)
+	}
+	if fake.listCalls != 0 {
+		t.Fatalf("listCalls = %d, quiero 0 (no debe aplicar la heurística)", fake.listCalls)
+	}
+	existing := payload["existing"].(map[string]any)
+	if existing["id"] != float64(9) || existing["document_ref"] != "F000000000000001" {
+		t.Fatalf("existing inesperado: %v", existing)
+	}
+}
+
+func TestCreateDocumentRefAllowDuplicate(t *testing.T) {
+	fake := &fakeAPI{
+		groups:   demoGroups(),
+		accounts: demoAccounts(),
+		docRefTransactions: []api.Transaction{{
+			ID: 9, CurrencyID: 1, Date: "2025-12-10", Outflow: 999,
+			DocumentRef: "F000000000000001",
+		}},
+	}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_create", map[string]any{
+		"date": "2026-03-10", "amount": 1200, "category_id": 5,
+		"document_ref": "F000000000000001", "dry_run": false, "allow_duplicate": true,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "created" {
+		t.Fatalf("status = %v, quiero created", payload["status"])
+	}
+	warnings, ok := payload["warnings"].([]any)
+	if !ok || len(warnings) != 1 || warnings[0] != "document_ref_duplicate_overridden" {
+		t.Fatalf("warnings inesperados: %v", payload["warnings"])
+	}
+	if fake.createCalls != 1 || fake.lastCreate.DocumentRef == nil ||
+		*fake.lastCreate.DocumentRef != "F000000000000001" {
+		t.Fatalf("create inesperado: %+v", fake.lastCreate)
+	}
+}
+
+func TestCreateDocumentRefNormalizesOnWrite(t *testing.T) {
+	fake := &fakeAPI{groups: demoGroups(), accounts: demoAccounts()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_create", map[string]any{
+		"date": "2026-03-10", "amount": 1200, "category_id": 5,
+		"document_ref": " f0000001   x ", "dry_run": false,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if fake.lastCreate.DocumentRef == nil || *fake.lastCreate.DocumentRef != "F0000001 X" {
+		t.Fatalf("document_ref enviado = %v", fake.lastCreate.DocumentRef)
+	}
+}
+
+func TestCreateDocumentRefTooLong(t *testing.T) {
+	fake := &fakeAPI{groups: demoGroups(), accounts: demoAccounts()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_create", map[string]any{
+		"date": "2026-03-10", "amount": 1200, "category_id": 5,
+		"document_ref": strings.Repeat("A", 65), "dry_run": false,
+	})
+	if !isError || payload["error"] != "invalid_document_ref" {
+		t.Fatalf("esperaba invalid_document_ref: %v", payload)
+	}
+	if fake.createCalls != 0 {
+		t.Fatalf("createCalls = %d, quiero 0", fake.createCalls)
+	}
+}
+
+func TestCreateCategoryNotFoundSuggestions(t *testing.T) {
+	fake := &fakeAPI{groups: demoGroups(), accounts: demoAccounts()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_create", map[string]any{
+		"date": "2026-03-10", "amount": 1200, "category": "Com",
+	})
+	if !isError || payload["error"] != "category_not_found" {
+		t.Fatalf("esperaba category_not_found: %v", payload)
+	}
+	suggestions, ok := payload["suggestions"].([]any)
+	if !ok || len(suggestions) == 0 {
+		t.Fatalf("sugerencias inesperadas: %v", payload["suggestions"])
+	}
+	first := suggestions[0].(map[string]any)
+	if first["name"] != "Comida" || first["group_name"] != "Necesidades" {
+		t.Fatalf("sugerencia inesperada: %v", first)
+	}
+}
+
+func TestGetTransaction(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{})
+
+	payload, isError := callTool(t, session, "budget_transactions_get", map[string]any{"id": 10})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if fake.lastGetID != 10 || payload["id"] != float64(10) ||
+		payload["document_ref"] != "F000000000000001" {
+		t.Fatalf("payload inesperado: %v", payload)
+	}
+}
+
+func TestGetTransactionNotFound(t *testing.T) {
+	fake := &fakeAPI{getErr: &api.APIError{Status: 404, Code: "not_found", Message: "Transacción no encontrada"}}
+	session := newTestSession(t, fake, config.Config{})
+
+	payload, isError := callTool(t, session, "budget_transactions_get", map[string]any{"id": 99})
+	if !isError || payload["error"] != "transaction_not_found" {
+		t.Fatalf("esperaba transaction_not_found: %v", payload)
+	}
+}
+
+func TestUpdatePlannedByDefault(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_update", map[string]any{
+		"id": 10, "date": "2026-03-11", "amount": 1250,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "planned" || payload["dry_run"] != true {
+		t.Fatalf("payload inesperado: %v", payload)
+	}
+	after := payload["after"].(map[string]any)
+	if after["date"] != "2026-03-11" || after["amount"] != float64(1250) ||
+		after["document_ref"] != "F000000000000001" {
+		t.Fatalf("after inesperado: %v", after)
+	}
+	if fake.updateCalls != 0 {
+		t.Fatalf("updateCalls = %d, quiero 0", fake.updateCalls)
+	}
+}
+
+func TestUpdateExecutesMergePartial(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_update", map[string]any{
+		"id": 10, "amount": 1250, "dry_run": false,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "updated" || fake.updateCalls != 1 || fake.lastUpdateID != 10 {
+		t.Fatalf("update inesperado: %+v", payload)
+	}
+	if fake.lastUpdate.Date != "2026-03-10" || fake.lastUpdate.Payee != "Proveedor Demo" ||
+		fake.lastUpdate.Memo != "Compra demo" || fake.lastUpdate.Outflow != 1250 {
+		t.Fatalf("request inesperado: %+v", fake.lastUpdate)
+	}
+	if fake.lastUpdate.DocumentRef != nil {
+		t.Fatalf("document_ref ausente debería conservarse, se envió %v", *fake.lastUpdate.DocumentRef)
+	}
+}
+
+func TestUpdateClearsDocumentRef(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_update", map[string]any{
+		"id": 10, "document_ref": "", "dry_run": false,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "updated" || fake.lastUpdate.DocumentRef == nil || *fake.lastUpdate.DocumentRef != "" {
+		t.Fatalf("document_ref no se limpió: %v", fake.lastUpdate.DocumentRef)
+	}
+}
+
+func TestUpdateDocumentRefDuplicate(t *testing.T) {
+	current := demoCurrentTransaction()
+	current.DocumentRef = "OLD"
+	fake := &fakeAPI{
+		getResult: current,
+		docRefTransactions: []api.Transaction{{
+			ID: 11, CurrencyID: 1, Date: "2026-03-10", Outflow: 1200,
+			DocumentRef: "F000000000000002",
+		}},
+	}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_update", map[string]any{
+		"id": 10, "document_ref": "F000000000000002", "dry_run": false,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "duplicate" || payload["matched_by"] != "document_ref" {
+		t.Fatalf("payload inesperado: %v", payload)
+	}
+	if fake.updateCalls != 0 {
+		t.Fatalf("updateCalls = %d, quiero 0", fake.updateCalls)
+	}
+}
+
+func TestUpdateDocumentRefAllowDuplicate(t *testing.T) {
+	current := demoCurrentTransaction()
+	current.DocumentRef = "OLD"
+	fake := &fakeAPI{
+		getResult: current,
+		docRefTransactions: []api.Transaction{{
+			ID: 11, CurrencyID: 1, Date: "2026-03-10", Outflow: 1200,
+			DocumentRef: "F000000000000002",
+		}},
+	}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_update", map[string]any{
+		"id": 10, "document_ref": "F000000000000002", "allow_duplicate": true, "dry_run": false,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "updated" || fake.updateCalls != 1 {
+		t.Fatalf("payload inesperado: %v", payload)
+	}
+	warnings, ok := payload["warnings"].([]any)
+	if !ok || len(warnings) != 1 || warnings[0] != "document_ref_duplicate_overridden" {
+		t.Fatalf("warnings inesperados: %v", payload["warnings"])
+	}
+}
+
+func TestUpdateTransactionNotFound(t *testing.T) {
+	fake := &fakeAPI{getErr: &api.APIError{Status: 404, Code: "not_found", Message: "Transacción no encontrada"}}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_update", map[string]any{
+		"id": 99, "amount": 10,
+	})
+	if !isError || payload["error"] != "transaction_not_found" {
+		t.Fatalf("esperaba transaction_not_found: %v", payload)
+	}
+}
+
+func TestUpdateWritesDisabled(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{})
+
+	payload, isError := callTool(t, session, "budget_transactions_update", map[string]any{
+		"id": 10, "amount": 10, "dry_run": false,
+	})
+	if !isError || payload["error"] != "writes_disabled" {
+		t.Fatalf("esperaba writes_disabled: %v", payload)
+	}
+	if fake.updateCalls != 0 {
+		t.Fatalf("updateCalls = %d, quiero 0", fake.updateCalls)
+	}
+}
+
+func TestDeleteRequiresConfirm(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_delete", map[string]any{
+		"id": 10, "dry_run": false,
+	})
+	if !isError || payload["error"] != "confirm_required" {
+		t.Fatalf("esperaba confirm_required: %v", payload)
+	}
+	if fake.deleteCalls != 0 || fake.getCalls != 0 {
+		t.Fatalf("deleteCalls=%d getCalls=%d, quiero 0", fake.deleteCalls, fake.getCalls)
+	}
+}
+
+func TestDeletePlanned(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_delete", map[string]any{
+		"id": 10, "confirm": true,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "planned" || fake.deleteCalls != 0 {
+		t.Fatalf("payload inesperado: %v", payload)
+	}
+	transaction := payload["transaction"].(map[string]any)
+	if transaction["id"] != float64(10) {
+		t.Fatalf("transacción inesperada: %v", transaction)
+	}
+}
+
+func TestDeleteExecutes(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{AllowWrites: true})
+
+	payload, isError := callTool(t, session, "budget_transactions_delete", map[string]any{
+		"id": 10, "confirm": true, "dry_run": false,
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if payload["status"] != "deleted" || payload["transaction_id"] != float64(10) {
+		t.Fatalf("payload inesperado: %v", payload)
+	}
+	if fake.deleteCalls != 1 || fake.lastDeleteID != 10 {
+		t.Fatalf("delete inesperado: calls=%d id=%d", fake.deleteCalls, fake.lastDeleteID)
+	}
+}
+
+func TestDeleteWritesDisabled(t *testing.T) {
+	fake := &fakeAPI{getResult: demoCurrentTransaction()}
+	session := newTestSession(t, fake, config.Config{})
+
+	payload, isError := callTool(t, session, "budget_transactions_delete", map[string]any{
+		"id": 10, "confirm": true, "dry_run": false,
+	})
+	if !isError || payload["error"] != "writes_disabled" {
+		t.Fatalf("esperaba writes_disabled: %v", payload)
+	}
+	if fake.deleteCalls != 0 {
+		t.Fatalf("deleteCalls = %d, quiero 0", fake.deleteCalls)
+	}
+}
+
+func TestTransactionsListByDocumentRef(t *testing.T) {
+	fake := &fakeAPI{docRefTransactions: []api.Transaction{{
+		ID: 10, CurrencyID: 1, Date: "2026-03-10", Outflow: 1200,
+		DocumentRef: "F000000000000001",
+	}}}
+	session := newTestSession(t, fake, config.Config{})
+
+	payload, isError := callTool(t, session, "budget_transactions_list", map[string]any{
+		"document_ref": " f000000000000001 ",
+	})
+	if isError {
+		t.Fatalf("error inesperado: %v", payload)
+	}
+	if fake.docRefCalls != 1 || fake.lastDocumentRef != "F000000000000001" || fake.listCalls != 0 {
+		t.Fatalf("llamadas inesperadas: docRef=%d last=%q list=%d", fake.docRefCalls, fake.lastDocumentRef, fake.listCalls)
+	}
+	if payload["document_ref"] != "F000000000000001" || payload["count"] != float64(1) {
+		t.Fatalf("payload inesperado: %v", payload)
 	}
 }

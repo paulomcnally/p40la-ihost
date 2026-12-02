@@ -1739,7 +1739,7 @@
     },
     {
       "name": "budget_transactions_create",
-      "description": "Registra un gasto (outflow) en el presupuesto del mes al que pertenece la fecha. Resuelve la categoría por category_id o por nombre exacto y la cuenta por account_id, por la cuenta vinculada a la categoría o por la primera cuenta activa; la moneda sale de la cuenta. Antes de escribir busca un gasto equivalente (misma fecha, categoría, monto y payee) y devuelve status=duplicate sin crear otra fila; usá allow_duplicate=true solo para un registro distinto. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "description": "Registra un gasto (outflow) en el presupuesto del mes al que pertenece la fecha. Resuelve la categoría por category_id o por nombre exacto y la cuenta por account_id, por la cuenta vinculada a la categoría o por la primera cuenta activa; la moneda sale de la cuenta. Si se envía document_ref (referencia de la factura), la normaliza y busca en todos los meses: una coincidencia devuelve status=duplicate con matched_by=document_ref sin crear otra fila. Sin referencia, o si no coincide, busca un gasto equivalente (misma fecha, categoría, monto y payee) y devuelve status=duplicate con matched_by=heuristic; usá allow_duplicate=true solo para un registro distinto. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1751,7 +1751,7 @@
             ]
           },
           "allow_duplicate": {
-            "description": "Si es true permite un gasto equivalente el mismo día; por defecto false",
+            "description": "Si es true permite un gasto equivalente o con la misma referencia de documento; por defecto false",
             "type": [
               "null",
               "boolean"
@@ -1778,6 +1778,13 @@
           "date": {
             "description": "Fecha del gasto YYYY-MM-DD (obligatorio); determina el mes y no puede ser futura",
             "type": "string"
+          },
+          "document_ref": {
+            "description": "Referencia de la factura o documento; se normaliza y se usa para deduplicar entre meses",
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "dry_run": {
             "description": "Si es true solo previsualiza; por defecto true",
@@ -1815,23 +1822,61 @@
       }
     },
     {
-      "name": "budget_transactions_list",
-      "description": "Lista las transacciones de un mes del presupuesto (year y month obligatorios). Útil para verificar lo ya registrado antes de crear un gasto. Solo lectura.",
+      "name": "budget_transactions_delete",
+      "description": "Elimina lógicamente una transacción del presupuesto. Exige confirm=true, previsualiza con dry_run=true (por defecto) y, con dry_run=false y la compuerta activa, hace el borrado lógico: la fila deja de aparecer en los listados y en los cálculos, pero se conserva en la base de datos. Es destructiva; usala solo para deshacer un registro erróneo.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
-          "month": {
-            "description": "Mes del presupuesto, 1 a 12 (obligatorio)",
-            "type": "integer"
+          "confirm": {
+            "description": "Debe ser true para confirmar el borrado lógico",
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
-          "year": {
-            "description": "Año del presupuesto (obligatorio)",
-            "type": "integer"
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "id": {
+            "description": "ID de la transacción a eliminar (obligatorio)",
+            "type": [
+              "null",
+              "integer"
+            ]
           }
         },
         "required": [
-          "year",
-          "month"
+          "id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "budget_transactions_get",
+      "description": "Devuelve una transacción activa del presupuesto por su id, con cuenta, categoría, moneda, fecha, payee, memo, document_ref, montos y estado de conciliación. Sirve para leer un gasto puntual sin conocer su mes. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "ID de la transacción del presupuesto (obligatorio)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "id"
         ],
         "type": "object"
       },
@@ -1839,6 +1884,139 @@
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": true
+      }
+    },
+    {
+      "name": "budget_transactions_list",
+      "description": "Lista las transacciones del presupuesto. Con year y month devuelve las del mes; con document_ref devuelve las transacciones activas de esa referencia de documento en cualquier mes y no exige year/month. Útil para verificar lo ya registrado antes de crear o editar un gasto. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_ref": {
+            "description": "Referencia de documento/factura; si viene no vacía, lista sus transacciones en cualquier mes e ignora year/month",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "month": {
+            "description": "Mes del presupuesto, 1 a 12 (obligatorio salvo que se envíe document_ref)",
+            "type": "integer"
+          },
+          "year": {
+            "description": "Año del presupuesto (obligatorio salvo que se envíe document_ref)",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "budget_transactions_update",
+      "description": "Edita una transacción del presupuesto con merge parcial: solo cambia los campos enviados y conserva el resto. Lee la transacción actual, valida fecha, monto, categoría, cuenta y moneda y devuelve before/after; con dry_run=true (por defecto) no escribe. Si la nueva document_ref pertenece a otra transacción devuelve status=duplicate salvo allow_duplicate=true. Para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "description": "Nueva cuenta del presupuesto; la moneda se deriva de ella",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "allow_duplicate": {
+            "description": "Si es true permite que otra transacción comparta la misma referencia de documento; por defecto false",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "amount": {
+            "description": "Nuevo monto del gasto (outflow), mayor que cero",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "category": {
+            "description": "Nueva categoría por nombre exacto normalizado",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category_id": {
+            "description": "Nueva categoría por ID",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "cleared": {
+            "description": "Estado de conciliación",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "date": {
+            "description": "Nueva fecha YYYY-MM-DD, no futura",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "document_ref": {
+            "description": "Nueva referencia de documento; una cadena vacía la limpia, ausente la conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "id": {
+            "description": "ID de la transacción a editar (obligatorio)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "memo": {
+            "description": "Nueva nota libre",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payee": {
+            "description": "Nuevo beneficiario o comercio",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {

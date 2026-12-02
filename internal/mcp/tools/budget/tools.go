@@ -4,9 +4,12 @@
 package budget
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/api"
@@ -15,6 +18,9 @@ import (
 )
 
 const dateLayout = "2006-01-02"
+
+// maxDocumentRef es el máximo de caracteres de una referencia de documento.
+const maxDocumentRef = 64
 
 // Toolset agrupa las dependencias de las tools de presupuesto.
 type Toolset struct {
@@ -39,7 +45,10 @@ func Register(server *mcp.Server, client api.BudgetAPI, cfg config.Config) {
 // Register monta las tools del Toolset.
 func (t *Toolset) Register(server *mcp.Server) {
 	t.registerLists(server)
+	t.registerGet(server)
 	t.registerCreate(server)
+	t.registerUpdate(server)
+	t.registerDelete(server)
 }
 
 func (t *Toolset) today() string {
@@ -69,6 +78,24 @@ func (t *Toolset) writeMode(requested *bool) (bool, *mcp.CallToolResult, any) {
 func normalizeName(value string) string {
 	folded := strings.ToLower(strings.Join(strings.Fields(value), " "))
 	return accentReplacer.Replace(folded)
+}
+
+// normalizeToolDocumentRef normaliza la referencia de factura (SPEC-176):
+// recorta, colapsa espacios, pasa a mayúsculas y limita a 64 caracteres.
+func normalizeToolDocumentRef(value string) (string, error) {
+	ref := strings.ToUpper(strings.Join(strings.Fields(value), " "))
+	if ref == "" {
+		return "", nil
+	}
+	if !utf8.ValidString(ref) || utf8.RuneCountInString(ref) > maxDocumentRef {
+		return "", fmt.Errorf("document_ref debe tener hasta %d caracteres válidos", maxDocumentRef)
+	}
+	for _, r := range ref {
+		if unicode.IsControl(r) {
+			return "", fmt.Errorf("document_ref no admite caracteres de control")
+		}
+	}
+	return ref, nil
 }
 
 var accentReplacer = strings.NewReplacer(

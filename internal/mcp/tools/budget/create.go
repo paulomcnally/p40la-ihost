@@ -23,8 +23,9 @@ type createInput struct {
 	AccountID      *int64  `json:"account_id,omitempty" jsonschema:"ID de la cuenta del presupuesto; si falta, se usa la cuenta vinculada a la categoría o la primera cuenta activa"`
 	Payee          *string `json:"payee,omitempty" jsonschema:"Beneficiario o comercio; se compara para detectar duplicados"`
 	Memo           *string `json:"memo,omitempty" jsonschema:"Nota libre"`
+	DocumentRef    *string `json:"document_ref,omitempty" jsonschema:"Referencia de la factura o documento; se normaliza y se usa para deduplicar entre meses"`
 	DryRun         *bool   `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
-	AllowDuplicate *bool   `json:"allow_duplicate,omitempty" jsonschema:"Si es true permite un gasto equivalente el mismo día; por defecto false"`
+	AllowDuplicate *bool   `json:"allow_duplicate,omitempty" jsonschema:"Si es true permite un gasto equivalente o con la misma referencia de documento; por defecto false"`
 }
 
 func (t *Toolset) registerCreate(server *mcp.Server) {
@@ -36,8 +37,10 @@ func (t *Toolset) registerCreate(server *mcp.Server) {
 		Description: "Registra un gasto (outflow) en el presupuesto del mes al que pertenece la fecha. " +
 			"Resuelve la categoría por category_id o por nombre exacto y la cuenta por account_id, " +
 			"por la cuenta vinculada a la categoría o por la primera cuenta activa; la moneda sale de la cuenta. " +
-			"Antes de escribir busca un gasto equivalente (misma fecha, categoría, monto y payee) y devuelve " +
-			"status=duplicate sin crear otra fila; usá allow_duplicate=true solo para un registro distinto. " +
+			"Si se envía document_ref (referencia de la factura), la normaliza y busca en todos los meses: " +
+			"una coincidencia devuelve status=duplicate con matched_by=document_ref sin crear otra fila. " +
+			"Sin referencia, o si no coincide, busca un gasto equivalente (misma fecha, categoría, monto y payee) " +
+			"y devuelve status=duplicate con matched_by=heuristic; usá allow_duplicate=true solo para un registro distinto. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
 	}, t.transactionsCreate)
@@ -60,6 +63,11 @@ func (t *Toolset) transactionsCreate(ctx context.Context, _ *mcp.CallToolRequest
 
 	payee := stringValue(input.Payee)
 	memo := stringValue(input.Memo)
+	documentRef, err := normalizeToolDocumentRef(stringValue(input.DocumentRef))
+	if err != nil {
+		return toolkit.ToolError("invalid_document_ref", err.Error(),
+			"Usá una referencia de hasta 64 caracteres sin saltos de línea ni caracteres de control.")
+	}
 
 	categoryID := input.CategoryID
 	if categoryID != nil && *categoryID <= 0 {
@@ -87,9 +95,7 @@ func (t *Toolset) transactionsCreate(ctx context.Context, _ *mcp.CallToolRequest
 			"category y category_id apuntan a categorías distintas",
 			"Pasá solo uno de los dos, o repetí con el nombre exacto de la categoría elegida.")
 	default:
-		return toolkit.ToolError("category_not_found",
-			"no se encontró una categoría activa con el id o el nombre indicado",
-			"Consultá budget_categories_list para ver las categorías activas.")
+		return categoryNotFoundResult(groups, categoryName, dryRun)
 	}
 
 	accounts, err := t.client.ListAccounts(ctx)
@@ -109,20 +115,41 @@ func (t *Toolset) transactionsCreate(ctx context.Context, _ *mcp.CallToolRequest
 	}
 
 	year, month := periodOf(date)
-	monthTransactions, err := t.client.ListTransactions(ctx, year, month)
-	if err != nil {
-		return toolkit.APIError(err)
-	}
-	duplicate := findDuplicate(monthTransactions, date, category.ID, amount, payee)
 	allowDuplicate := input.AllowDuplicate != nil && *input.AllowDuplicate
+	warnings := make([]string, 0, 1)
+	var duplicate *api.Transaction
+	matchedBy := ""
 
-	if duplicate != nil && !allowDuplicate {
-		return toolkit.JSONResult(map[string]any{
-			"status":   "duplicate",
-			"dry_run":  dryRun,
-			"existing": duplicateMap(duplicate),
-			"hint":     "Ya existe un gasto equivalente el mismo día en esa categoría. Usá allow_duplicate=true solo si es un registro distinto.",
-		})
+	// SPEC-176: la referencia de documento tiene prioridad sobre la heurística.
+	// Busca en todo el presupuesto, sin importar el mes.
+	if documentRef != "" {
+		existing, err := t.client.ListTransactionsByDocumentRef(ctx, documentRef)
+		if err != nil {
+			return toolkit.APIError(err)
+		}
+		if len(existing) > 0 {
+			duplicate = &existing[0]
+			matchedBy = "document_ref"
+			if !allowDuplicate {
+				return toolkit.JSONResult(duplicateResult(*duplicate, matchedBy, dryRun))
+			}
+			warnings = append(warnings, "document_ref_duplicate_overridden")
+		}
+	}
+
+	if duplicate == nil {
+		monthTransactions, err := t.client.ListTransactions(ctx, year, month)
+		if err != nil {
+			return toolkit.APIError(err)
+		}
+		duplicate = findDuplicate(monthTransactions, date, category.ID, amount, payee)
+		if duplicate != nil {
+			matchedBy = "heuristic"
+			if !allowDuplicate {
+				return toolkit.JSONResult(duplicateResult(*duplicate, matchedBy, dryRun))
+			}
+			warnings = append(warnings, "possible_duplicate")
+		}
 	}
 
 	plan := map[string]any{
@@ -137,6 +164,9 @@ func (t *Toolset) transactionsCreate(ctx context.Context, _ *mcp.CallToolRequest
 		"payee":         payee,
 		"memo":          memo,
 	}
+	if documentRef != "" {
+		plan["document_ref"] = documentRef
+	}
 
 	if dryRun {
 		result := map[string]any{
@@ -146,21 +176,29 @@ func (t *Toolset) transactionsCreate(ctx context.Context, _ *mcp.CallToolRequest
 		}
 		if duplicate != nil {
 			result["duplicate"] = duplicateMap(duplicate)
-			result["warnings"] = []string{"possible_duplicate"}
+			result["matched_by"] = matchedBy
+		}
+		if len(warnings) > 0 {
+			result["warnings"] = warnings
 		}
 		return toolkit.JSONResult(result)
 	}
 
+	var requestDocumentRef *string
+	if documentRef != "" {
+		requestDocumentRef = &documentRef
+	}
 	created, err := t.client.CreateTransaction(ctx, api.TransactionRequest{
-		AccountID:  account.ID,
-		CategoryID: &category.ID,
-		CurrencyID: account.CurrencyID,
-		Date:       date,
-		Payee:      payee,
-		Memo:       memo,
-		Outflow:    amount,
-		Inflow:     0,
-		Cleared:    false,
+		AccountID:   account.ID,
+		CategoryID:  &category.ID,
+		CurrencyID:  account.CurrencyID,
+		Date:        date,
+		Payee:       payee,
+		Memo:        memo,
+		DocumentRef: requestDocumentRef,
+		Outflow:     amount,
+		Inflow:      0,
+		Cleared:     false,
 	})
 	if err != nil {
 		return toolkit.APIError(err)
@@ -171,8 +209,8 @@ func (t *Toolset) transactionsCreate(ctx context.Context, _ *mcp.CallToolRequest
 		"dry_run":     false,
 		"transaction": created,
 	}
-	if duplicate != nil {
-		result["warnings"] = []string{"possible_duplicate"}
+	if len(warnings) > 0 {
+		result["warnings"] = warnings
 	}
 	return toolkit.JSONResult(result)
 }
@@ -288,6 +326,72 @@ func duplicateMap(transaction *api.Transaction) map[string]any {
 	}
 	if transaction.AccountName != "" {
 		result["account_name"] = transaction.AccountName
+	}
+	if transaction.DocumentRef != "" {
+		result["document_ref"] = transaction.DocumentRef
+	}
+	return result
+}
+
+// duplicateResult arma la respuesta status=duplicate con el registro existente
+// y el criterio que la detectó (SPEC-176).
+func duplicateResult(existing api.Transaction, matchedBy string, dryRun bool) map[string]any {
+	hint := "Ya existe un gasto equivalente el mismo día en esa categoría. Usá allow_duplicate=true solo si es un registro distinto."
+	if matchedBy == "document_ref" {
+		hint = "Ya existe un gasto con esa referencia de documento. Usá allow_duplicate=true solo si es un registro distinto."
+	}
+	return map[string]any{
+		"status":     "duplicate",
+		"matched_by": matchedBy,
+		"dry_run":    dryRun,
+		"existing":   duplicateMap(&existing),
+		"hint":       hint,
+	}
+}
+
+// categoryNotFoundResult agrega hasta cinco sugerencias por parecido de nombre
+// para que el agente se autocorrija (SPEC-176, REQ-015).
+func categoryNotFoundResult(groups []api.CategoryGroup, term string, dryRun bool) (*mcp.CallToolResult, any, error) {
+	payload := map[string]any{
+		"error":   "category_not_found",
+		"message": "no se encontró una categoría activa con el id o el nombre indicado",
+		"hint":    "Consultá budget_categories_list para ver las categorías activas.",
+		"dry_run": dryRun,
+	}
+	if suggestions := categorySuggestions(groups, term); len(suggestions) > 0 {
+		payload["suggestions"] = suggestions
+	}
+	encoded, _ := json.Marshal(payload)
+	return &mcp.CallToolResult{
+		IsError:           true,
+		Content:           []mcp.Content{&mcp.TextContent{Text: string(encoded)}},
+		StructuredContent: payload,
+	}, payload, nil
+}
+
+func categorySuggestions(groups []api.CategoryGroup, term string) []map[string]any {
+	target := normalizeName(term)
+	if target == "" {
+		return nil
+	}
+	result := make([]map[string]any, 0, 5)
+	for _, category := range categoryIndex(groups) {
+		name := normalizeName(category.Name)
+		if !strings.HasPrefix(name, target) && !strings.Contains(name, target) {
+			continue
+		}
+		item := map[string]any{
+			"id":                category.ID,
+			"name":              category.Name,
+			"category_group_id": category.CategoryGroupID,
+		}
+		if group := groupName(groups, category.ID); group != "" {
+			item["group_name"] = group
+		}
+		result = append(result, item)
+		if len(result) == 5 {
+			break
+		}
 	}
 	return result
 }

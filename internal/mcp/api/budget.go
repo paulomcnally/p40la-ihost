@@ -13,8 +13,12 @@ type BudgetAPI interface {
 	ListCategoryGroups(ctx context.Context) ([]CategoryGroup, error)
 	ListAccounts(ctx context.Context) ([]Account, error)
 	ListTransactions(ctx context.Context, year, month int) ([]Transaction, error)
+	ListTransactionsByDocumentRef(ctx context.Context, documentRef string) ([]Transaction, error)
 	MonthView(ctx context.Context, year, month int) (*MonthView, error)
 	CreateTransaction(ctx context.Context, req TransactionRequest) (*Transaction, error)
+	GetTransaction(ctx context.Context, id int64) (*Transaction, error)
+	UpdateTransaction(ctx context.Context, id int64, req TransactionRequest) (*Transaction, error)
+	DeleteTransaction(ctx context.Context, id int64) error
 }
 
 // CategoryGroup es un grupo de categorías del presupuesto con sus categorías
@@ -68,23 +72,26 @@ type Transaction struct {
 	Date         string  `json:"date"`
 	Payee        string  `json:"payee"`
 	Memo         string  `json:"memo"`
+	DocumentRef  string  `json:"document_ref,omitempty"`
 	Outflow      float64 `json:"outflow"`
 	Inflow       float64 `json:"inflow"`
 	Cleared      bool    `json:"cleared"`
 	SourceBillID *int64  `json:"source_bill_id,omitempty"`
 }
 
-// TransactionRequest es el contrato de POST /api/budget/transactions.
+// TransactionRequest es el contrato de POST /api/budget/transactions y
+// PUT /api/budget/transactions/{id}.
 type TransactionRequest struct {
-	AccountID  int64   `json:"account_id"`
-	CategoryID *int64  `json:"category_id"`
-	CurrencyID int64   `json:"currency_id"`
-	Date       string  `json:"date"`
-	Payee      string  `json:"payee"`
-	Memo       string  `json:"memo"`
-	Outflow    float64 `json:"outflow"`
-	Inflow     float64 `json:"inflow"`
-	Cleared    bool    `json:"cleared"`
+	AccountID   int64   `json:"account_id"`
+	CategoryID  *int64  `json:"category_id"`
+	CurrencyID  int64   `json:"currency_id"`
+	Date        string  `json:"date"`
+	Payee       string  `json:"payee"`
+	Memo        string  `json:"memo"`
+	DocumentRef *string `json:"document_ref,omitempty"`
+	Outflow     float64 `json:"outflow"`
+	Inflow      float64 `json:"inflow"`
+	Cleared     bool    `json:"cleared"`
 }
 
 // MonthView es la vista mensual del presupuesto (GET
@@ -156,6 +163,19 @@ func (c *Client) ListTransactions(ctx context.Context, year, month int) ([]Trans
 	return transactions, nil
 }
 
+// ListTransactionsByDocumentRef devuelve las transacciones activas con la
+// referencia de documento indicada, sin filtrar por mes (SPEC-176).
+func (c *Client) ListTransactionsByDocumentRef(ctx context.Context, documentRef string) ([]Transaction, error) {
+	var transactions []Transaction
+	query := url.Values{}
+	query.Set("document_ref", documentRef)
+	path := "/api/budget/transactions?" + query.Encode()
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &transactions, nil); err != nil {
+		return nil, err
+	}
+	return transactions, nil
+}
+
 // MonthView devuelve la vista mensual completa del presupuesto.
 func (c *Client) MonthView(ctx context.Context, year, month int) (*MonthView, error) {
 	var view MonthView
@@ -174,4 +194,32 @@ func (c *Client) CreateTransaction(ctx context.Context, req TransactionRequest) 
 		return nil, err
 	}
 	return &transaction, nil
+}
+
+// GetTransaction devuelve una transacción activa por ID (SPEC-176).
+func (c *Client) GetTransaction(ctx context.Context, id int64) (*Transaction, error) {
+	var transaction Transaction
+	path := fmt.Sprintf("/api/budget/transactions/%d", id)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &transaction, nil); err != nil {
+		return nil, err
+	}
+	return &transaction, nil
+}
+
+// UpdateTransaction reemplaza una transacción existente. La escritura se marca
+// con origen mcp (SPEC-176).
+func (c *Client) UpdateTransaction(ctx context.Context, id int64, req TransactionRequest) (*Transaction, error) {
+	var transaction Transaction
+	path := fmt.Sprintf("/api/budget/transactions/%d", id)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &transaction, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &transaction, nil
+}
+
+// DeleteTransaction elimina lógicamente una transacción (SPEC-176). La
+// escritura se marca con origen mcp.
+func (c *Client) DeleteTransaction(ctx context.Context, id int64) error {
+	path := fmt.Sprintf("/api/budget/transactions/%d", id)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }
