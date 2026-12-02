@@ -1,7 +1,7 @@
 ---
 title: "MCP: registro de gastos desde facturas con referencia de documento y CRUD de transacciones"
 id: "SPEC-176"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-11-29"
 updated: "2026-12-02"
@@ -11,7 +11,7 @@ github_issue: 179
 # MCP: registro de gastos desde facturas con referencia de documento y CRUD de transacciones
 
 **ID**: SPEC-176  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: opencode  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-12-02
@@ -657,3 +657,4 @@ Hallazgos incorporados:
 | 2026-11-29 | opencode | Creación inicial de la especificación; delta sobre SPEC-163 para facturas, referencia de documento y CRUD de transacciones |
 | 2026-11-29 | opencode | Se incorpora la validación del subagente: migración 0070, preservación de `document_ref` en el `PUT` de la UI, endpoint/tool de lectura por id y descarte de la tool de estado por el efecto de `budget_month_view` |
 | 2026-12-02 | opencode | Implementación: la migración pasa a `0071` porque `0070` quedó ocupado por `0070_auto_fuel_logs` (SPEC-175); se actualizan los conteos del catálogo a 82 → 85 tools y el estado a `in_progress` |
+| 2026-12-02 | opencode | Preparación para release: estado `pending_release`; implementación y gates locales verificados (build, tests, contrato MCP, impacto, CRUD, migración sobre copia y smoke HTTP/MCP) |
