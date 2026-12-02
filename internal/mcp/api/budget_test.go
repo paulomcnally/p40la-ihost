@@ -177,3 +177,108 @@ func TestBudgetClientCreateTransactionSendsSource(t *testing.T) {
 		t.Fatalf("transacción creada inesperada: %+v", created)
 	}
 }
+
+func TestBudgetClientListTransactionsByDocumentRef(t *testing.T) {
+	var gotPath, gotQuery string
+	client := newBudgetTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode([]Transaction{{
+			ID: 10, Date: "2026-03-10", Outflow: 1200, DocumentRef: "F000000000000001",
+		}})
+	})
+
+	transactions, err := client.ListTransactionsByDocumentRef(context.Background(), "F000000000000001")
+	if err != nil {
+		t.Fatalf("listar por referencia: %v", err)
+	}
+	if gotPath != "/api/budget/transactions" || gotQuery != "document_ref=F000000000000001" {
+		t.Fatalf("path/query = %q?%q", gotPath, gotQuery)
+	}
+	if len(transactions) != 1 || transactions[0].DocumentRef != "F000000000000001" {
+		t.Fatalf("transacciones inesperadas: %+v", transactions)
+	}
+}
+
+func TestBudgetClientGetTransaction(t *testing.T) {
+	var gotPath string
+	client := newBudgetTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(Transaction{
+			ID: 10, AccountID: 3, CurrencyID: 1, Date: "2026-03-10",
+			Outflow: 1200, DocumentRef: "F000000000000001",
+		})
+	})
+
+	transaction, err := client.GetTransaction(context.Background(), 10)
+	if err != nil {
+		t.Fatalf("obtener transacción: %v", err)
+	}
+	if gotPath != "/api/budget/transactions/10" {
+		t.Fatalf("path = %q", gotPath)
+	}
+	if transaction.ID != 10 || transaction.DocumentRef != "F000000000000001" {
+		t.Fatalf("transacción inesperada: %+v", transaction)
+	}
+}
+
+func TestBudgetClientUpdateTransactionSendsSource(t *testing.T) {
+	var gotSource, gotPath string
+	var gotBody TransactionRequest
+	client := newBudgetTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotSource = r.Header.Get("X-P40LA-Source")
+		gotPath = r.URL.Path
+		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+			t.Errorf("decodificar body: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(Transaction{
+			ID: 10, AccountID: 3, CurrencyID: 1, Date: "2026-03-11", Outflow: 1250,
+			DocumentRef: "F000000000000001",
+		})
+	})
+
+	documentRef := "F000000000000001"
+	updated, err := client.UpdateTransaction(context.Background(), 10, TransactionRequest{
+		AccountID:   3,
+		CurrencyID:  1,
+		Date:        "2026-03-11",
+		Outflow:     1250,
+		DocumentRef: &documentRef,
+	})
+	if err != nil {
+		t.Fatalf("editar transacción: %v", err)
+	}
+	if gotSource != "mcp" {
+		t.Fatalf("source = %q, quiero mcp", gotSource)
+	}
+	if gotPath != "/api/budget/transactions/10" {
+		t.Fatalf("path = %q", gotPath)
+	}
+	if gotBody.DocumentRef == nil || *gotBody.DocumentRef != "F000000000000001" || gotBody.Outflow != 1250 {
+		t.Fatalf("body inesperado: %+v", gotBody)
+	}
+	if updated.ID != 10 || updated.Outflow != 1250 {
+		t.Fatalf("transacción actualizada inesperada: %+v", updated)
+	}
+}
+
+func TestBudgetClientDeleteTransactionSendsSource(t *testing.T) {
+	var gotSource, gotPath, gotMethod string
+	client := newBudgetTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotSource = r.Header.Get("X-P40LA-Source")
+		gotPath = r.URL.Path
+		gotMethod = r.Method
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"message":"Transacción eliminada"}`))
+	})
+
+	if err := client.DeleteTransaction(context.Background(), 10); err != nil {
+		t.Fatalf("eliminar transacción: %v", err)
+	}
+	if gotSource != "mcp" || gotPath != "/api/budget/transactions/10" || gotMethod != http.MethodDelete {
+		t.Fatalf("request inesperado: method=%s path=%q source=%q", gotMethod, gotPath, gotSource)
+	}
+}

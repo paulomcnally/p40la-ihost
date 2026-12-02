@@ -1756,7 +1756,8 @@
         "internal/services/account.go",
         "internal/services/currency.go",
         "internal/storage/account.go",
-        "internal/storage/currency.go"
+        "internal/storage/currency.go",
+        "migrations/0071_transactions_document_ref.up.sql"
       ],
       "endpoints": [
         "GET /api/budget/category-groups",
@@ -1792,7 +1793,8 @@
         "internal/storage/category.go",
         "internal/storage/category_group.go",
         "internal/storage/transaction.go",
-        "internal/mcp/api/budget.go"
+        "internal/mcp/api/budget.go",
+        "migrations/0071_transactions_document_ref.up.sql"
       ],
       "endpoints": [
         "GET /api/budget/transactions"
@@ -2612,6 +2614,101 @@
         "internal/mcp/tools/all/contract_test.go",
         "internal/api/mcp_backend_contract_test.go",
         "internal/api/auto_records_test.go"
+      ]
+    },
+    {
+      "name": "budget_transactions_get",
+      "docs": [
+        "docs/mcp/tools/budget.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/budget/get.go"
+      ],
+      "dependencies": [
+        "internal/api/budget_handlers.go",
+        "internal/api/routes.go",
+        "internal/models/transaction.go",
+        "internal/services/transaction.go",
+        "internal/storage/transaction.go",
+        "internal/mcp/api/budget.go",
+        "migrations/0071_transactions_document_ref.up.sql"
+      ],
+      "endpoints": [
+        "GET /api/budget/transactions/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/budget/budget_test.go",
+        "internal/mcp/api/budget_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "budget_transactions_update",
+      "docs": [
+        "docs/mcp/tools/budget.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/budget/update.go"
+      ],
+      "dependencies": [
+        "internal/api/budget_handlers.go",
+        "internal/api/routes.go",
+        "internal/models/transaction.go",
+        "internal/models/account.go",
+        "internal/models/category.go",
+        "internal/models/category_group.go",
+        "internal/services/transaction.go",
+        "internal/services/account.go",
+        "internal/services/category.go",
+        "internal/services/category_group.go",
+        "internal/storage/transaction.go",
+        "internal/storage/account.go",
+        "internal/storage/category.go",
+        "internal/storage/category_group.go",
+        "internal/mcp/api/budget.go",
+        "migrations/0071_transactions_document_ref.up.sql"
+      ],
+      "endpoints": [
+        "GET /api/budget/transactions/{id}",
+        "GET /api/budget/category-groups",
+        "GET /api/budget/accounts",
+        "GET /api/budget/transactions",
+        "PUT /api/budget/transactions/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/budget/budget_test.go",
+        "internal/mcp/api/budget_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "budget_transactions_delete",
+      "docs": [
+        "docs/mcp/tools/budget.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/budget/delete.go"
+      ],
+      "dependencies": [
+        "internal/api/budget_handlers.go",
+        "internal/api/routes.go",
+        "internal/models/transaction.go",
+        "internal/services/transaction.go",
+        "internal/storage/transaction.go",
+        "internal/mcp/api/budget.go",
+        "migrations/0071_transactions_document_ref.up.sql"
+      ],
+      "endpoints": [
+        "GET /api/budget/transactions/{id}",
+        "DELETE /api/budget/transactions/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/budget/budget_test.go",
+        "internal/mcp/api/budget_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
       ]
     }
   ],

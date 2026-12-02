@@ -20,7 +20,7 @@ func NewTransactionStorage(db *sql.DB) *TransactionStorage {
 
 const transactionColumns = `
 	t.id, t.account_id, COALESCE(a.name, ''), t.category_id, COALESCE(cat.name, ''),
-	t.currency_id, COALESCE(c.code, ''), t.date, t.payee, t.memo,
+	t.currency_id, COALESCE(c.code, ''), t.date, t.payee, t.memo, t.document_ref,
 	t.outflow, t.inflow, t.cleared, t.source_bill_id, t.deleted_at, t.created_at, t.updated_at
 `
 
@@ -65,6 +65,30 @@ func (s *TransactionStorage) ListByCategoryMonth(ctx context.Context, categoryID
 	return scanTransactions(rows)
 }
 
+// ListByDocumentRef devuelve las transacciones activas con la referencia de
+// documento indicada (SPEC-176). La consulta es global, sin filtrar por mes,
+// para deduplicar una factura registrada en cualquier período. El índice
+// parcial idx_transactions_document_ref cubre este filtro.
+func (s *TransactionStorage) ListByDocumentRef(ctx context.Context, documentRef string) ([]models.Transaction, error) {
+	if documentRef == "" {
+		return []models.Transaction{}, nil
+	}
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT `+transactionColumns+`
+		FROM transactions t
+		LEFT JOIN accounts a ON a.id = t.account_id
+		LEFT JOIN categories cat ON cat.id = t.category_id
+		LEFT JOIN currencies c ON c.id = t.currency_id
+		WHERE t.document_ref = ? AND t.document_ref <> '' AND t.deleted_at IS NULL
+		ORDER BY t.date DESC, t.id DESC
+	`, documentRef)
+	if err != nil {
+		return nil, fmt.Errorf("listar transacciones por referencia: %w", err)
+	}
+	defer rows.Close()
+	return scanTransactions(rows)
+}
+
 // GetByID busca una transacción por ID.
 func (s *TransactionStorage) GetByID(ctx context.Context, id int64) (*models.Transaction, error) {
 	row := s.db.QueryRowContext(ctx, `
@@ -96,10 +120,10 @@ func (s *TransactionStorage) GetBySourceBill(ctx context.Context, billID int64) 
 func (s *TransactionStorage) Create(ctx context.Context, tx *models.Transaction) (*models.Transaction, error) {
 	result, err := s.db.ExecContext(ctx, `
 		INSERT INTO transactions (account_id, category_id, currency_id, date, payee,
-		                          memo, outflow, inflow, cleared, source_bill_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		                          memo, document_ref, outflow, inflow, cleared, source_bill_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, tx.AccountID, tx.CategoryID, tx.CurrencyID, tx.Date, tx.Payee,
-		tx.Memo, tx.Outflow, tx.Inflow, boolToInt(tx.Cleared), tx.SourceBillID)
+		tx.Memo, tx.DocumentRef, tx.Outflow, tx.Inflow, boolToInt(tx.Cleared), tx.SourceBillID)
 	if err != nil {
 		return nil, fmt.Errorf("insertar transacción: %w", err)
 	}
@@ -110,16 +134,18 @@ func (s *TransactionStorage) Create(ctx context.Context, tx *models.Transaction)
 	return s.GetByID(ctx, id)
 }
 
-// Update actualiza una transacción existente.
-func (s *TransactionStorage) Update(ctx context.Context, tx *models.Transaction) (*models.Transaction, error) {
+// Update actualiza una transacción existente. documentRef nil conserva la
+// referencia actual (COALESCE); un puntero a "" la limpia (SPEC-176), de modo
+// que el PUT de la UI, que no envía el campo, no borra la factura vinculada.
+func (s *TransactionStorage) Update(ctx context.Context, tx *models.Transaction, documentRef *string) (*models.Transaction, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE transactions
 		SET account_id = ?, category_id = ?, currency_id = ?, date = ?, payee = ?,
-		    memo = ?, outflow = ?, inflow = ?, cleared = ?, source_bill_id = ?,
-		    updated_at = CURRENT_TIMESTAMP
+		    memo = ?, document_ref = COALESCE(?, document_ref), outflow = ?, inflow = ?,
+		    cleared = ?, source_bill_id = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND deleted_at IS NULL
 	`, tx.AccountID, tx.CategoryID, tx.CurrencyID, tx.Date, tx.Payee,
-		tx.Memo, tx.Outflow, tx.Inflow, boolToInt(tx.Cleared), tx.SourceBillID, tx.ID)
+		tx.Memo, documentRef, tx.Outflow, tx.Inflow, boolToInt(tx.Cleared), tx.SourceBillID, tx.ID)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar transacción: %w", err)
 	}
@@ -213,7 +239,7 @@ func scanTransaction(row *sql.Row) (*models.Transaction, error) {
 	var categoryID, sourceBillID sql.NullInt64
 	var cleared int
 	if err := row.Scan(&t.ID, &t.AccountID, &accountName, &categoryID, &categoryName,
-		&t.CurrencyID, &code, &t.Date, &t.Payee, &t.Memo,
+		&t.CurrencyID, &code, &t.Date, &t.Payee, &t.Memo, &t.DocumentRef,
 		&t.Outflow, &t.Inflow, &cleared, &sourceBillID, &deletedAt, &t.CreatedAt, &t.UpdatedAt); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
@@ -247,7 +273,7 @@ func scanTransactions(rows *sql.Rows) ([]models.Transaction, error) {
 		var categoryID, sourceBillID sql.NullInt64
 		var cleared int
 		if err := rows.Scan(&t.ID, &t.AccountID, &accountName, &categoryID, &categoryName,
-			&t.CurrencyID, &code, &t.Date, &t.Payee, &t.Memo,
+			&t.CurrencyID, &code, &t.Date, &t.Payee, &t.Memo, &t.DocumentRef,
 			&t.Outflow, &t.Inflow, &cleared, &sourceBillID, &deletedAt, &t.CreatedAt, &t.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("escanear transacción: %w", err)
 		}

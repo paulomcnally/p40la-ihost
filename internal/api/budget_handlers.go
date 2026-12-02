@@ -2,8 +2,10 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/services"
@@ -405,19 +407,39 @@ func (h *BudgetHandlers) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 // ---- Transacciones ----
 
 type transactionRequest struct {
-	AccountID  int64   `json:"account_id"`
-	CategoryID *int64  `json:"category_id"`
-	CurrencyID int64   `json:"currency_id"`
-	Date       string  `json:"date"`
-	Payee      string  `json:"payee"`
-	Memo       string  `json:"memo"`
-	Outflow    float64 `json:"outflow"`
-	Inflow     float64 `json:"inflow"`
-	Cleared    bool    `json:"cleared"`
+	AccountID   int64   `json:"account_id"`
+	CategoryID  *int64  `json:"category_id"`
+	CurrencyID  int64   `json:"currency_id"`
+	Date        string  `json:"date"`
+	Payee       string  `json:"payee"`
+	Memo        string  `json:"memo"`
+	DocumentRef *string `json:"document_ref"`
+	Outflow     float64 `json:"outflow"`
+	Inflow      float64 `json:"inflow"`
+	Cleared     bool    `json:"cleared"`
 }
 
-// ListTransactions responde las transacciones de un mes.
+// ListTransactions responde las transacciones de un mes. Si se envía
+// document_ref no vacío, la consulta es global por referencia e ignora
+// year/month (SPEC-176).
 func (h *BudgetHandlers) ListTransactions(w http.ResponseWriter, r *http.Request) {
+	if documentRef := strings.TrimSpace(r.URL.Query().Get("document_ref")); documentRef != "" {
+		transactions, err := h.transactions.ListByDocumentRef(r.Context(), documentRef)
+		if err != nil {
+			if errors.Is(err, services.ErrInvalidDocumentRef) {
+				respondError(w, http.StatusBadRequest, "invalid_document_ref", err.Error())
+				return
+			}
+			respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
+			return
+		}
+		if transactions == nil {
+			transactions = []models.Transaction{}
+		}
+		respondJSON(w, http.StatusOK, transactions)
+		return
+	}
+
 	year, err := strconv.Atoi(r.URL.Query().Get("year"))
 	if err != nil || year < 1900 || year > 3000 {
 		respondError(w, http.StatusBadRequest, "invalid_year", "Año inválido")
@@ -461,6 +483,25 @@ func (h *BudgetHandlers) ListCategoryTransactions(w http.ResponseWriter, r *http
 	respondJSON(w, http.StatusOK, transactions)
 }
 
+// GetTransaction responde una transacción activa por ID (SPEC-176).
+func (h *BudgetHandlers) GetTransaction(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	tx, err := h.transactions.GetByID(r.Context(), id)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
+		return
+	}
+	if tx == nil {
+		respondError(w, http.StatusNotFound, "not_found", "Transacción no encontrada")
+		return
+	}
+	respondJSON(w, http.StatusOK, tx)
+}
+
 // CreateTransaction crea una transacción.
 func (h *BudgetHandlers) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	var req transactionRequest
@@ -469,24 +510,30 @@ func (h *BudgetHandlers) CreateTransaction(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	tx, err := h.transactions.Create(r.Context(), &models.Transaction{
-		AccountID:  req.AccountID,
-		CategoryID: req.CategoryID,
-		CurrencyID: req.CurrencyID,
-		Date:       req.Date,
-		Payee:      req.Payee,
-		Memo:       req.Memo,
-		Outflow:    req.Outflow,
-		Inflow:     req.Inflow,
-		Cleared:    req.Cleared,
+		AccountID:   req.AccountID,
+		CategoryID:  req.CategoryID,
+		CurrencyID:  req.CurrencyID,
+		Date:        req.Date,
+		Payee:       req.Payee,
+		Memo:        req.Memo,
+		DocumentRef: documentRefValue(req.DocumentRef),
+		Outflow:     req.Outflow,
+		Inflow:      req.Inflow,
+		Cleared:     req.Cleared,
 	})
 	if err != nil {
+		if errors.Is(err, services.ErrInvalidDocumentRef) {
+			respondError(w, http.StatusBadRequest, "invalid_document_ref", err.Error())
+			return
+		}
 		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
 	respondJSON(w, http.StatusCreated, tx)
 }
 
-// UpdateTransaction actualiza una transacción.
+// UpdateTransaction actualiza una transacción. DocumentRef nil conserva la
+// referencia existente; "" la limpia (SPEC-176).
 func (h *BudgetHandlers) UpdateTransaction(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
@@ -499,18 +546,23 @@ func (h *BudgetHandlers) UpdateTransaction(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	tx, err := h.transactions.Update(r.Context(), &models.Transaction{
-		ID:         id,
-		AccountID:  req.AccountID,
-		CategoryID: req.CategoryID,
-		CurrencyID: req.CurrencyID,
-		Date:       req.Date,
-		Payee:      req.Payee,
-		Memo:       req.Memo,
-		Outflow:    req.Outflow,
-		Inflow:     req.Inflow,
-		Cleared:    req.Cleared,
-	})
+		ID:          id,
+		AccountID:   req.AccountID,
+		CategoryID:  req.CategoryID,
+		CurrencyID:  req.CurrencyID,
+		Date:        req.Date,
+		Payee:       req.Payee,
+		Memo:        req.Memo,
+		DocumentRef: documentRefValue(req.DocumentRef),
+		Outflow:     req.Outflow,
+		Inflow:      req.Inflow,
+		Cleared:     req.Cleared,
+	}, req.DocumentRef)
 	if err != nil {
+		if errors.Is(err, services.ErrInvalidDocumentRef) {
+			respondError(w, http.StatusBadRequest, "invalid_document_ref", err.Error())
+			return
+		}
 		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
@@ -519,6 +571,14 @@ func (h *BudgetHandlers) UpdateTransaction(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	respondJSON(w, http.StatusOK, tx)
+}
+
+// documentRefValue resuelve el valor textual opcional de document_ref.
+func documentRefValue(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }
 
 // DeleteTransaction elimina una transacción.

@@ -6,6 +6,8 @@ import "time"
 // opcionalmente a una categoría. SPEC-093. null category = "Sin categorizar".
 // SPEC-094: SourceBillID identifica la factura de servicio que generó la
 // transacción automáticamente (idempotencia).
+// SPEC-176: DocumentRef es la referencia normalizada del documento/factura;
+// vacía significa que la transacción no proviene de un documento identificado.
 type Transaction struct {
 	ID           int64      `json:"id"`
 	AccountID    int64      `json:"account_id"`
@@ -17,6 +19,7 @@ type Transaction struct {
 	Date         string     `json:"date"`
 	Payee        string     `json:"payee"`
 	Memo         string     `json:"memo"`
+	DocumentRef  string     `json:"document_ref,omitempty"`
 	Outflow      float64    `json:"outflow"`
 	Inflow       float64    `json:"inflow"`
 	Cleared      bool       `json:"cleared"`

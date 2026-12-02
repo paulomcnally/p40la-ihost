@@ -2,6 +2,7 @@ package budget
 
 import (
 	"context"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/api"
@@ -30,8 +31,9 @@ func (t *Toolset) registerLists(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "budget_transactions_list",
-		Description: "Lista las transacciones de un mes del presupuesto (year y month obligatorios). " +
-			"Útil para verificar lo ya registrado antes de crear un gasto. Solo lectura.",
+		Description: "Lista las transacciones del presupuesto. Con year y month devuelve las del mes; con " +
+			"document_ref devuelve las transacciones activas de esa referencia de documento en cualquier mes " +
+			"y no exige year/month. Útil para verificar lo ya registrado antes de crear o editar un gasto. Solo lectura.",
 		Annotations: readOnly,
 	}, t.transactionsList)
 
@@ -69,11 +71,29 @@ func (t *Toolset) accountsList(ctx context.Context, _ *mcp.CallToolRequest, _ st
 }
 
 type transactionsListInput struct {
-	Year  int `json:"year" jsonschema:"Año del presupuesto (obligatorio)"`
-	Month int `json:"month" jsonschema:"Mes del presupuesto, 1 a 12 (obligatorio)"`
+	Year        int     `json:"year,omitempty" jsonschema:"Año del presupuesto (obligatorio salvo que se envíe document_ref)"`
+	Month       int     `json:"month,omitempty" jsonschema:"Mes del presupuesto, 1 a 12 (obligatorio salvo que se envíe document_ref)"`
+	DocumentRef *string `json:"document_ref,omitempty" jsonschema:"Referencia de documento/factura; si viene no vacía, lista sus transacciones en cualquier mes e ignora year/month"`
 }
 
 func (t *Toolset) transactionsList(ctx context.Context, _ *mcp.CallToolRequest, input transactionsListInput) (*mcp.CallToolResult, any, error) {
+	if documentRef := strings.TrimSpace(stringValue(input.DocumentRef)); documentRef != "" {
+		normalized, err := normalizeToolDocumentRef(documentRef)
+		if err != nil {
+			return toolkit.ToolError("invalid_document_ref", err.Error(),
+				"Usá una referencia de hasta 64 caracteres sin saltos de línea ni caracteres de control.")
+		}
+		transactions, err := t.client.ListTransactionsByDocumentRef(ctx, normalized)
+		if err != nil {
+			return toolkit.APIError(err)
+		}
+		return toolkit.JSONResult(map[string]any{
+			"document_ref": normalized,
+			"count":        len(transactions),
+			"transactions": transactions,
+		})
+	}
+
 	if result, output, invalid := validatePeriod(input.Year, input.Month); invalid {
 		return result, output, nil
 	}

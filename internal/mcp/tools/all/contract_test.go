@@ -280,6 +280,20 @@ func (contractAPI) CreateTransaction(context.Context, api.TransactionRequest) (*
 	return &api.Transaction{}, nil
 }
 
+func (contractAPI) GetTransaction(context.Context, int64) (*api.Transaction, error) {
+	return &api.Transaction{}, nil
+}
+
+func (contractAPI) UpdateTransaction(context.Context, int64, api.TransactionRequest) (*api.Transaction, error) {
+	return &api.Transaction{}, nil
+}
+
+func (contractAPI) DeleteTransaction(context.Context, int64) error { return nil }
+
+func (contractAPI) ListTransactionsByDocumentRef(context.Context, string) ([]api.Transaction, error) {
+	return nil, nil
+}
+
 // TestToolContracts congela el contrato visible de tools/list para todo el
 // catálogo: nombres, descripciones, esquemas y anotaciones. Un cambio
 // intencional se acepta con:

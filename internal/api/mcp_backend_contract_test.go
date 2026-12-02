@@ -167,10 +167,15 @@ func TestMCPBackendContract(t *testing.T) {
 	var sourceSeen atomic.Bool
 	var debtPaySource atomic.Value
 	var debtReferenceSource atomic.Value
+	var transactionSource atomic.Value
 	router := BuildRouter(handler, nil, t.TempDir())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-P40LA-Source") == "mcp" {
 			sourceSeen.Store(true)
+		}
+		if (r.Method == http.MethodPut || r.Method == http.MethodDelete) &&
+			strings.HasPrefix(r.URL.Path, "/api/budget/transactions/") {
+			transactionSource.Store(r.Header.Get("X-P40LA-Source"))
 		}
 		if r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/api/debt-bills/") {
 			if strings.HasSuffix(r.URL.Path, "/payment-reference") {
@@ -1178,6 +1183,105 @@ func TestMCPBackendContract(t *testing.T) {
 	})
 	if !errors.As(err, &apiErr) || apiErr.Code != "invalid_request" {
 		t.Fatalf("esperaba invalid_request por cuenta inexistente: %v", err)
+	}
+
+	// Referencia de documento (SPEC-176): normalización, GET por id, filtro
+	// global, preservación en el PUT de la UI y borrado lógico.
+	documentRef := "f000000000000001"
+	withRef, err := client.CreateTransaction(requestCtx, mcpapi.TransactionRequest{
+		AccountID:   1,
+		CategoryID:  &categoryID,
+		CurrencyID:  1,
+		Date:        "2026-03-11",
+		Payee:       "Proveedor Demo",
+		Memo:        "Factura demo",
+		DocumentRef: &documentRef,
+		Outflow:     1200,
+	})
+	if err != nil {
+		t.Fatalf("CreateTransaction con document_ref: %v", err)
+	}
+	if withRef.DocumentRef != "F000000000000001" {
+		t.Fatalf("document_ref no normalizado: %q", withRef.DocumentRef)
+	}
+
+	fetched, err := client.GetTransaction(requestCtx, withRef.ID)
+	if err != nil {
+		t.Fatalf("GetTransaction: %v", err)
+	}
+	if fetched.ID != withRef.ID || fetched.DocumentRef != "F000000000000001" ||
+		fetched.AccountName != "Cuenta Demo" || fetched.CategoryName != "Comida" {
+		t.Fatalf("transacción por id inesperada: %+v", fetched)
+	}
+
+	byRef, err := client.ListTransactionsByDocumentRef(requestCtx, "F000000000000001")
+	if err != nil {
+		t.Fatalf("ListTransactionsByDocumentRef: %v", err)
+	}
+	if len(byRef) != 1 || byRef[0].ID != withRef.ID {
+		t.Fatalf("transacciones por referencia inesperadas: %+v", byRef)
+	}
+
+	if _, err := client.GetTransaction(requestCtx, 999999); !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
+		t.Fatalf("GET de transacción inexistente = %v, quiero not_found", err)
+	}
+
+	// PUT sin document_ref (payload de la UI): conserva la referencia.
+	preserved, err := client.UpdateTransaction(requestCtx, withRef.ID, mcpapi.TransactionRequest{
+		AccountID:  1,
+		CategoryID: &categoryID,
+		CurrencyID: 1,
+		Date:       "2026-03-11",
+		Payee:      "Proveedor Demo",
+		Memo:       "Factura demo editada",
+		Outflow:    1250,
+	})
+	if err != nil {
+		t.Fatalf("UpdateTransaction sin document_ref: %v", err)
+	}
+	if preserved.DocumentRef != "F000000000000001" {
+		t.Fatalf("el PUT sin document_ref borró la referencia: %q", preserved.DocumentRef)
+	}
+	if preserved.Outflow != 1250 || preserved.Memo != "Factura demo editada" {
+		t.Fatalf("el PUT no aplicó los demás campos: %+v", preserved)
+	}
+	if source, _ := transactionSource.Load().(string); source != "mcp" {
+		t.Fatalf("PUT de transacción sin X-P40LA-Source=mcp: %q", source)
+	}
+
+	// PUT con document_ref="" la limpia.
+	emptyRef := ""
+	cleared, err := client.UpdateTransaction(requestCtx, withRef.ID, mcpapi.TransactionRequest{
+		AccountID:   1,
+		CategoryID:  &categoryID,
+		CurrencyID:  1,
+		Date:        "2026-03-11",
+		Payee:       "Proveedor Demo",
+		DocumentRef: &emptyRef,
+		Outflow:     1250,
+	})
+	if err != nil {
+		t.Fatalf("UpdateTransaction con document_ref vacío: %v", err)
+	}
+	if cleared.DocumentRef != "" {
+		t.Fatalf("document_ref no se limpió: %q", cleared.DocumentRef)
+	}
+
+	if err := client.DeleteTransaction(requestCtx, withRef.ID); err != nil {
+		t.Fatalf("DeleteTransaction: %v", err)
+	}
+	if source, _ := transactionSource.Load().(string); source != "mcp" {
+		t.Fatalf("DELETE de transacción sin X-P40LA-Source=mcp: %q", source)
+	}
+	if _, err := client.GetTransaction(requestCtx, withRef.ID); !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
+		t.Fatalf("GET tras borrado = %v, quiero not_found", err)
+	}
+	afterDelete, err := client.ListTransactions(requestCtx, 2026, 3)
+	if err != nil {
+		t.Fatalf("ListTransactions tras borrado: %v", err)
+	}
+	if len(afterDelete) != 1 || afterDelete[0].ID == withRef.ID {
+		t.Fatalf("la transacción borrada sigue en el listado: %+v", afterDelete)
 	}
 
 	// Inspecciones mecánicas (SPEC-169): listado y alta de un año ignorado.
