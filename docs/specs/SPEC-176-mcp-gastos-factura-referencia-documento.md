@@ -1,17 +1,19 @@
 ---
 title: "MCP: registro de gastos desde facturas con referencia de documento y CRUD de transacciones"
 id: "SPEC-176"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-11-29"
 updated: "2026-12-02"
 github_issue: 179
+release: "2026-12-02 · app v0.5.35 · MCP 0.6.11 · bump ca3e377e"
 ---
 
 # MCP: registro de gastos desde facturas con referencia de documento y CRUD de transacciones
 
 **ID**: SPEC-176  
-**Estado**: pending_release  
+**Estado**: released
+**Release**: app v0.5.35 + MCP 0.6.11 — 2026-12-02, tags `v0.5.35` y `mcp-v0.6.11` sobre `ca3e377e`  
 **Autor**: opencode  
 **Creado**: 2026-11-29  
 **Actualizado**: 2026-12-02
@@ -658,3 +660,4 @@ Hallazgos incorporados:
 | 2026-11-29 | opencode | Se incorpora la validación del subagente: migración 0070, preservación de `document_ref` en el `PUT` de la UI, endpoint/tool de lectura por id y descarte de la tool de estado por el efecto de `budget_month_view` |
 | 2026-12-02 | opencode | Implementación: la migración pasa a `0071` porque `0070` quedó ocupado por `0070_auto_fuel_logs` (SPEC-175); se actualizan los conteos del catálogo a 82 → 85 tools y el estado a `in_progress` |
 | 2026-12-02 | opencode | Preparación para release: estado `pending_release`; implementación y gates locales verificados (build, tests, contrato MCP, impacto, CRUD, migración sobre copia y smoke HTTP/MCP) |
+| 2026-12-02 | opencode | Release v0.5.35 + MCP 0.6.11: merge `3019bb28`, bump `ca3e377e`, workflows 46935901699 (app) y 46935904701 (MCP) exitosos, imágenes multi-arch publicadas; issue #179 cerrado |
