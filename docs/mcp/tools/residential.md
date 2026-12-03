@@ -182,6 +182,7 @@ Crea un residencial. Requiere la compuerta de escritura y **no tiene `dry_run`**
 |---|---|
 | `invalid_request` | `name` queda vacío |
 | `already_exists` | Ya existe un residencial con el mismo nombre (comparación sin distinguir mayúsculas) |
+| `residential_exists` | La API rechazó el alta por nombre duplicado (`409`), por ejemplo en una carrera |
 | `writes_disabled` | La compuerta de escritura está apagada; se evalúa antes de validar |
 | `api_error` | La API rechazó el alta con un error de negocio propio |
 | `auth_failed` | API key inválida, revocada o rotada |
@@ -450,8 +451,7 @@ Devuelve un gasto común por ID. Solo lectura.
   "currency_code": "NIO",
   "expense_date": "2026-11-15",
   "paid": true,
-  "paid_at": "2026-11-16T10:00:00Z",
-  "notes": ""
+  "paid_at": "2026-11-16T10:00:00Z"
 }
 ```
 

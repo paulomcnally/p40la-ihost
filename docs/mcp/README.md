@@ -124,7 +124,7 @@ SPEC-180 agrega el CRUD de `residentials` y `residential_expenses` y cierra el C
 | `residentials_create` | escritura | Crea un residencial; sin `dry_run`, verifica duplicados por nombre y exige la compuerta |
 | `residentials_get` | lectura | Detalle con `home_count` y `expense_count` |
 | `residentials_list` | lectura | Lista activos (default) o todos, con búsqueda por nombre |
-| `residentials_update` | escritura | Merge parcial de nombre, dirección, notas y estado; sin `dry_run` |
+| `residentials_update` | escritura | Merge parcial de nombre, dirección, notas y estado; sin `dry_run` y con compuerta |
 | `residentials_delete` | escritura | Borrado lógico; `dry_run=true` por defecto y `residential_in_use` si tiene casas o gastos |
 | `residential_expenses_create` | escritura | Crea un gasto con concepto, tipo, monto, moneda y fecha; `home_id` opcional; `dry_run=true` por defecto |
 | `residential_expenses_get` | lectura | Detalle de un gasto |

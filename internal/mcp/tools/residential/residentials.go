@@ -47,7 +47,7 @@ func (t *Toolset) registerResidentials(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "residentials_create",
 		Description: "Crea un residencial. Requiere name; address y notes son opcionales. " +
-			"Si ya existe un residencial activo con el mismo nombre devuelve already_exists. " +
+			"Si ya existe un residencial con el mismo nombre devuelve already_exists. " +
 			"Requiere P40LA_MCP_ALLOW_WRITES=true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
 	}, t.residentialsCreate)

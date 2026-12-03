@@ -195,7 +195,7 @@ Reglas aplicables según `docs/rules/00-index.md`. La spec toca backend, DB, fro
       |
 [HomeShowPage] --tab Gastos comunes--> [HomeResidentialTab]
       |                                        |
-      |                                        +--GET /api/residentials/{id}/expenses--> [home.residential]
+      |                                        +--GET /api/residential-expenses--> [home.residential]
       |                                        +--GET /api/residentials/{id}/services--> [ServiceStorage]
       |
 [HomeFinancesTab] <--GET /api/rental/portfolio/homes/{id}/finances-- [portfolio.Service] --ResidentialExpenseSource--> [home.residential]
@@ -370,8 +370,8 @@ Entidad: services (columna nueva, P1)
 |---|---|---|---|
 | `homes_create` | **Sí — cambia** | Tool (`entities/homes.go`) → `POST /api/homes` → `HomeService.Create` → `HomeStorage.Create` → `homes.residential_id` | **Cambia**: input opcional `residential`/`residential_id`; salida agrega `residential_id`, `residential_name` |
 | `homes_update` | **Sí — cambia** | Tool → `PUT /api/homes/{id}` → `HomeService.Update` → `HomeStorage.Update` | **Cambia**: permite asignar/limpiar el residencial con merge parcial; salida agrega los campos |
-| `homes_get` | **Sí — nueva** | Tool → `GET /api/homes/{id}` → `HomeService.Get` → `HomeStorage.GetByID` | **Nueva**: lectura de una casa con `residential_id`/`residential_name` |
-| `homes_delete` | **Sí — nueva** | Tool → `GET /api/homes/{id}` (preview) + `DELETE /api/homes/{id}` → `HomeService.Delete` (soft delete + foto) | **Nueva**: `dry_run` default true |
+| `homes_get` | **Sí — nueva** | Tool → `GET /api/homes` (resuelve por ID o nombre) → `HomeService.GetByID` → `HomeStorage.GetByID` | **Nueva**: lectura de una casa con `residential_id`/`residential_name` |
+| `homes_delete` | **Sí — nueva** | Tool → `GET /api/homes` (preview) + `DELETE /api/homes/{id}` → `HomeService.Delete` (soft delete + foto) | **Nueva**: `dry_run` default true |
 | `entities_search` | **Sí — cambia** | Tool (`entities/search.go`) → `GET /api/homes` y `GET /api/services` | **Cambia**: casas devuelven `residential_id`/`residential_name`; servicios devuelven `residential_id` (P1); `entity` acepta `residential` |
 | `services_create` | **Sí — cambia (P1)** | Tool (`entities/services.go`) → `POST /api/services` → `ServiceService.CreateWithPolicy` → `ServiceStorage.Create` → `services.residential_id` | **Cambia**: input opcional `residential`/`residential_id` validado contra la casa |
 | `services_update` | **Sí — cambia (P1)** | Tool → `GET/PUT /api/services/{id}` → `ServiceService.UpdateWithPolicy` | **Cambia**: merge parcial del `residential_id` |
@@ -386,9 +386,9 @@ Entidad: services (columna nueva, P1)
 | `residentials_list` | **Sí — nueva** | Tool → `GET /api/residentials` | **Nueva** |
 | `residentials_update` | **Sí — nueva** | Tool → `PUT /api/residentials/{id}` | **Nueva** |
 | `residentials_delete` | **Sí — nueva** | Tool → `DELETE /api/residentials/{id}` con `dry_run` | **Nueva** |
-| `residential_expenses_create` | **Sí — nueva** | Tool → `POST /api/residentials/{id}/expenses` | **Nueva** |
+| `residential_expenses_create` | **Sí — nueva** | Tool → `POST /api/residential-expenses` | **Nueva** |
 | `residential_expenses_get` | **Sí — nueva** | Tool → `GET /api/residential-expenses/{id}` | **Nueva** |
-| `residential_expenses_list` | **Sí — nueva** | Tool → `GET /api/residentials/{id}/expenses` | **Nueva** |
+| `residential_expenses_list` | **Sí — nueva** | Tool → `GET /api/residential-expenses` | **Nueva** |
 | `residential_expenses_update` | **Sí — nueva** | Tool → `PUT /api/residential-expenses/{id}` | **Nueva** |
 | `residential_expenses_delete` | **Sí — nueva** | Tool → `DELETE /api/residential-expenses/{id}` con `dry_run` | **Nueva** |
 

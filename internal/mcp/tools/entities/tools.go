@@ -106,7 +106,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Name: "entities_search",
 		Description: "Busca servicios, hogares, bancos o instituciones por nombre y devuelve sus IDs. " +
 			"No distingue mayúsculas ni acentos; ordena exacto, prefijo y contenido. " +
-			"entity: service, home, bank o institution. query vacía lista las primeras entidades. " +
+			"entity: service, home, bank, institution o residential. query vacía lista las primeras entidades. " +
 			"Para service, home/home_id filtra por hogar. Solo lectura.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, t.entitiesSearch)
