@@ -39,7 +39,8 @@ func (t *Toolset) registerRecords(server *mcp.Server, openWorld bool) {
 		Name: "pension_records_list",
 		Description: "Lista los registros de pensión de un período con filtros opcionales por hijo y estado " +
 			"(pending, paid o rejected), con totales por moneda. Es el listado CRUD filtrable; para el resumen agregado " +
-			"del mes con salarios, cierre y totales usá pension_month_summary. Solo lectura.",
+			"del mes con salarios, cierre y totales usá pension_month_summary. Para un rango de meses o agregados por " +
+			"categoría/hijo usá pension_finance_summary. Solo lectura.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, t.recordList)
 

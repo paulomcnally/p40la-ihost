@@ -178,6 +178,7 @@ func TestMCPBackendContract(t *testing.T) {
 		budget:         budgetHandlers,
 		debt:           debtHandlers,
 		supportRecord:  supportRecordHandlers,
+		pensionFinance: NewPensionFinanceHandlers(services.NewPensionFinanceService(storage.NewPensionFinanceStorage(database))),
 		monthClosing:   monthClosingHandlers,
 		webhooks:       &WebhookHandlers{},
 		apiKeys:        apiKeyService,
@@ -1420,5 +1421,23 @@ func TestMCPBackendContract(t *testing.T) {
 	var deletedRecord mcpapi.SupportRecord
 	if err := client.ReadJSON(requestCtx, fmt.Sprintf("/api/pension/records/%d", secondRecord.ID), &deletedRecord); !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
 		t.Fatalf("GET tras borrado = %v, quiero not_found", err)
+	}
+
+	// Finanzas de pensión (SPEC-182): resumen agregado de solo lectura.
+	var financeSummary models.PensionFinanceSummary
+	if err := client.ReadJSON(requestCtx, "/api/pension/finance/summary?from=2026-01&to=2026-12", &financeSummary); err != nil {
+		t.Fatalf("resumen de finanzas de pensión: %v", err)
+	}
+	if financeSummary.Range.From != "2026-01" || financeSummary.Range.To != "2026-12" || financeSummary.Range.Months != 12 {
+		t.Fatalf("rango de finanzas inesperado: %+v", financeSummary.Range)
+	}
+	if financeSummary.RecordsCount != 1 || len(financeSummary.Totals) != 1 {
+		t.Fatalf("resumen de finanzas inesperado: %+v", financeSummary)
+	}
+	if financeSummary.Totals[0].Currency != "NIO" || financeSummary.Totals[0].Total != 175 || financeSummary.Totals[0].Paid != 175 {
+		t.Fatalf("totales de finanzas inesperados: %+v", financeSummary.Totals[0])
+	}
+	if len(financeSummary.ByCategory) != 1 || financeSummary.ByCategory[0].CategoryName != "Colegio Demo" {
+		t.Fatalf("categorías de finanzas inesperadas: %+v", financeSummary.ByCategory)
 	}
 }

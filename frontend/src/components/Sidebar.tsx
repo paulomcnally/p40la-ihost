@@ -31,6 +31,7 @@ export default function Sidebar({ activeBase, isOpen, onClose }: SidebarProps) {
     { path: '/pension/categorias', icon: 'tag', label: t('pension.categories') },
     { path: '/pension/salarios', icon: 'savings', label: t('pension.salaries') },
     { path: '/pension/registros', icon: 'calendar', label: t('pension.records') },
+    { path: '/pension/finanzas', icon: 'chart', label: t('pensionFinance.title') },
     { path: '/pension/notificaciones', icon: 'bell', label: t('pension.notifications') },
   ]
 

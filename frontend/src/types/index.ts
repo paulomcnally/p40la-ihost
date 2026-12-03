@@ -690,6 +690,77 @@ export interface ChildSupportConfig {
   updated_at: string
 }
 
+export interface PensionFinanceRange {
+  from: string
+  to: string
+  months: number
+}
+
+export interface PensionFinanceFilters {
+  child_id: number | null
+  category_id: number | null
+  status: SupportRecordStatus | null
+}
+
+export interface PensionFinanceTotal {
+  currency: string
+  total: number
+  paid: number
+  pending: number
+  rejected: number
+  count: number
+}
+
+export interface PensionFinanceCategory {
+  pension_category_id: number
+  category_name: string
+  currency: string
+  total: number
+  paid: number
+  pending: number
+  rejected: number
+  count: number
+}
+
+export interface PensionFinanceChild {
+  child_id: number
+  child_name: string
+  currency: string
+  total: number
+  paid: number
+  pending: number
+  rejected: number
+  count: number
+}
+
+export interface PensionFinanceStatusRow {
+  status: SupportRecordStatus
+  currency: string
+  total: number
+  count: number
+}
+
+export interface PensionFinanceMonth {
+  period: string
+  currency: string
+  total: number
+  paid: number
+  pending: number
+  rejected: number
+  count: number
+}
+
+export interface PensionFinanceSummary {
+  range: PensionFinanceRange
+  filters: PensionFinanceFilters
+  records_count: number
+  totals: PensionFinanceTotal[]
+  by_category: PensionFinanceCategory[]
+  by_child: PensionFinanceChild[]
+  by_status: PensionFinanceStatusRow[]
+  by_month?: PensionFinanceMonth[]
+}
+
 export type DebtStatus = 'activa' | 'inactiva' | 'finalizada'
 
 export interface Debt {

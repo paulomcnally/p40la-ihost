@@ -201,6 +201,39 @@
       ]
     },
     {
+      "name": "pension_finance_summary",
+      "docs": [
+        "docs/mcp/tools/pension.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/pension/finance.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/pension/pension.go",
+        "internal/mcp/api/pension.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/routes.go",
+        "internal/api/pension_finance_handlers.go",
+        "internal/services/pension_finance.go",
+        "internal/storage/pension_finance.go",
+        "internal/models/pension_finance.go"
+      ],
+      "endpoints": [
+        "GET /api/pension/finance/summary"
+      ],
+      "tests": [
+        "internal/mcp/tools/pension/finance_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/pension_finance_test.go",
+        "internal/storage/pension_finance_test.go"
+      ]
+    },
+    {
       "name": "services_create",
       "docs": [
         "docs/mcp/tools/entities.md"
