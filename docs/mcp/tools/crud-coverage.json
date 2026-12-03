@@ -192,6 +192,24 @@
         "update": "budget_transactions_update",
         "delete": "budget_transactions_delete"
       }
+    },
+    {
+      "entity": "support_records",
+      "kind": "crud",
+      "specs": [
+        "SPEC-179"
+      ],
+      "migrations": [
+        "0020_create_support_records.up.sql",
+        "0020_create_support_records.down.sql"
+      ],
+      "operations": {
+        "create": "pension_records_create",
+        "read": "pension_records_get",
+        "list": "pension_records_list",
+        "update": "pension_records_update",
+        "delete": "pension_records_delete"
+      }
     }
   ]
 }

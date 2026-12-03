@@ -37,6 +37,7 @@ type FullAPI interface {
 	HomeMaintenanceAPI
 	HomeWorkRequestAPI
 	BudgetAPI
+	PensionAPI
 }
 
 // Auto es el subconjunto de un vehículo que necesita el MCP.

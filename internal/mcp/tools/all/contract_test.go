@@ -62,6 +62,20 @@ func (contractAPI) UpdateDebtBillPaymentReference(context.Context, int64, api.De
 	return &api.DebtBillPayResult{}, nil
 }
 
+func (contractAPI) CreateSupportRecord(context.Context, api.SupportRecordCreateRequest) (*api.SupportRecord, error) {
+	return &api.SupportRecord{}, nil
+}
+
+func (contractAPI) UpdateSupportRecord(context.Context, int64, api.SupportRecordUpdateRequest) (*api.SupportRecord, error) {
+	return &api.SupportRecord{}, nil
+}
+
+func (contractAPI) DeleteSupportRecord(context.Context, int64) error { return nil }
+
+func (contractAPI) PaySupportRecord(context.Context, int64, api.SupportRecordPayRequest) (*api.SupportRecord, error) {
+	return &api.SupportRecord{}, nil
+}
+
 func (contractAPI) ListHomes(context.Context) ([]api.Home, error) { return nil, nil }
 
 func (contractAPI) CreateHome(context.Context, api.HomeCreateRequest) (*api.Home, error) {

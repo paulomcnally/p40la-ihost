@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +15,16 @@ import (
 
 // ErrMonthClosed se devuelve al intentar modificar un mes cerrado.
 var ErrMonthClosed = fmt.Errorf("el mes está cerrado y no puede modificarse")
+
+// Errores centinela de registros de pensión (SPEC-179). Permiten mapear
+// códigos accionables estables en el handler HTTP y en las tools MCP.
+var (
+	ErrSupportRecordNotFound   = errors.New("registro de pensión no encontrado")
+	ErrSupportRecordExists     = errors.New("ya existe un registro para este hijo, categoría y mes")
+	ErrSupportRecordNotPending = errors.New("solo se pueden borrar registros pendientes")
+	ErrChildNotFound           = errors.New("el hijo no existe")
+	ErrCategoryNotFound        = errors.New("la categoría no existe")
+)
 
 // SupportRecordService contiene la lógica de negocio de registros de manutención.
 type SupportRecordService struct {
@@ -76,7 +87,7 @@ func (s *SupportRecordService) Create(ctx context.Context, childID, categoryID i
 		return nil, err
 	}
 	if exists {
-		return nil, fmt.Errorf("ya existe un registro para este hijo, categoría y mes")
+		return nil, fmt.Errorf("%w", ErrSupportRecordExists)
 	}
 
 	return s.storage.Create(ctx, &models.SupportRecord{
@@ -93,11 +104,14 @@ func (s *SupportRecordService) Create(ctx context.Context, childID, categoryID i
 
 // Update actualiza monto, categoría y notas de un registro.
 func (s *SupportRecordService) Update(ctx context.Context, id int64, amount float64, categoryID int64, notes *string) (*models.SupportRecord, error) {
-	year, month, err := s.storage.GetYearMonth(ctx, id)
+	record, err := s.storage.GetByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("registro no encontrado")
+		return nil, err
 	}
-	if err := s.checkNotClosed(ctx, year, month); err != nil {
+	if record == nil {
+		return nil, ErrSupportRecordNotFound
+	}
+	if err := s.checkNotClosed(ctx, record.Year, record.Month); err != nil {
 		return nil, err
 	}
 	if err := s.validateCategory(ctx, categoryID); err != nil {
@@ -106,16 +120,57 @@ func (s *SupportRecordService) Update(ctx context.Context, id int64, amount floa
 	if amount <= 0 {
 		return nil, fmt.Errorf("el monto debe ser mayor a cero")
 	}
+	if categoryID != record.PensionCategoryID {
+		exists, err := s.storage.ExistsExcept(ctx, record.ChildID, categoryID, record.Year, record.Month, id)
+		if err != nil {
+			return nil, err
+		}
+		if exists {
+			return nil, fmt.Errorf("%w", ErrSupportRecordExists)
+		}
+	}
 	return s.storage.Update(ctx, id, amount, categoryID, notes)
+}
+
+// Delete elimina un registro pendiente de un mes abierto (SPEC-179).
+// Borra el comprobante en disco best-effort, si existiera.
+func (s *SupportRecordService) Delete(ctx context.Context, id int64) error {
+	record, err := s.storage.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if record == nil {
+		return ErrSupportRecordNotFound
+	}
+	if err := s.checkNotClosed(ctx, record.Year, record.Month); err != nil {
+		return err
+	}
+	if record.Status != "pending" {
+		return ErrSupportRecordNotPending
+	}
+	s.removeProofFiles(record.Year, record.Month, record.ID)
+	return s.storage.Delete(ctx, id)
+}
+
+// removeProofFiles intenta borrar los archivos de comprobante del registro,
+// sin fallar si no existen (best-effort).
+func (s *SupportRecordService) removeProofFiles(year, month int, id int64) {
+	dir := filepath.Join(s.proofDir, fmt.Sprintf("%d", year), fmt.Sprintf("%02d", month))
+	for _, ext := range []string{".pdf", ".png", ".jpg", ".jpeg", ".webp"} {
+		_ = os.Remove(filepath.Join(dir, fmt.Sprintf("%d%s", id, ext)))
+	}
 }
 
 // MarkPaid marca un registro como pagado.
 func (s *SupportRecordService) MarkPaid(ctx context.Context, id int64, paidAt *time.Time, paymentMethod, paymentReference, evidenceNotes string, originalAmount *float64, originalCurrency string, exchangeRate *float64) (*models.SupportRecord, error) {
-	year, month, err := s.storage.GetYearMonth(ctx, id)
+	record, err := s.storage.GetByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("registro no encontrado")
+		return nil, err
 	}
-	if err := s.checkNotClosed(ctx, year, month); err != nil {
+	if record == nil {
+		return nil, ErrSupportRecordNotFound
+	}
+	if err := s.checkNotClosed(ctx, record.Year, record.Month); err != nil {
 		return nil, err
 	}
 
@@ -139,11 +194,14 @@ func (s *SupportRecordService) MarkPaid(ctx context.Context, id int64, paidAt *t
 
 // MarkPending devuelve un registro a estado pendiente.
 func (s *SupportRecordService) MarkPending(ctx context.Context, id int64) (*models.SupportRecord, error) {
-	year, month, err := s.storage.GetYearMonth(ctx, id)
+	record, err := s.storage.GetByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("registro no encontrado")
+		return nil, err
 	}
-	if err := s.checkNotClosed(ctx, year, month); err != nil {
+	if record == nil {
+		return nil, ErrSupportRecordNotFound
+	}
+	if err := s.checkNotClosed(ctx, record.Year, record.Month); err != nil {
 		return nil, err
 	}
 	return s.storage.MarkPending(ctx, id)
@@ -151,11 +209,14 @@ func (s *SupportRecordService) MarkPending(ctx context.Context, id int64) (*mode
 
 // MarkRejected marca un registro como rechazado con el motivo.
 func (s *SupportRecordService) MarkRejected(ctx context.Context, id int64, reason string) (*models.SupportRecord, error) {
-	year, month, err := s.storage.GetYearMonth(ctx, id)
+	record, err := s.storage.GetByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("registro no encontrado")
+		return nil, err
 	}
-	if err := s.checkNotClosed(ctx, year, month); err != nil {
+	if record == nil {
+		return nil, ErrSupportRecordNotFound
+	}
+	if err := s.checkNotClosed(ctx, record.Year, record.Month); err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(reason) == "" {
@@ -236,7 +297,7 @@ func (s *SupportRecordService) validateChild(ctx context.Context, childID int64)
 		return fmt.Errorf("error al validar el hijo")
 	}
 	if child == nil {
-		return fmt.Errorf("el hijo no existe")
+		return ErrChildNotFound
 	}
 	return nil
 }
@@ -247,7 +308,7 @@ func (s *SupportRecordService) validateCategory(ctx context.Context, categoryID 
 		return fmt.Errorf("error al validar la categoría")
 	}
 	if cat == nil {
-		return fmt.Errorf("la categoría no existe")
+		return ErrCategoryNotFound
 	}
 	return nil
 }

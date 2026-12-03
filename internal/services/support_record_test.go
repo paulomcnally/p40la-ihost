@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,6 +15,7 @@ import (
 type supportRecordFixture struct {
 	svc     *SupportRecordService
 	closing *MonthClosingService
+	catSvc  *PensionCategoryService
 	childID int64
 	catID   int64
 }
@@ -50,7 +52,7 @@ func newSupportRecordFixture(t *testing.T) *supportRecordFixture {
 		t.Fatalf("crear categoría: %v", err)
 	}
 
-	return &supportRecordFixture{svc: svc, closing: closingSvc, childID: child.ID, catID: cat.ID}
+	return &supportRecordFixture{svc: svc, closing: closingSvc, catSvc: catSvc, childID: child.ID, catID: cat.ID}
 }
 
 func TestSupportRecordService_CreateValidation(t *testing.T) {
@@ -271,4 +273,138 @@ func parseTime(t *testing.T, s string) (out time.Time) {
 		t.Fatalf("parse fecha: %v", err)
 	}
 	return out
+}
+
+func TestSupportRecordService_MarkPaidClearsNIOConversion(t *testing.T) {
+	f := newSupportRecordFixture(t)
+	ctx := context.Background()
+
+	rec, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 9, 100, "NIO", "")
+	if err != nil {
+		t.Fatalf("crear registro: %v", err)
+	}
+	originalAmount := 100.0
+	exchangeRate := 36.5
+	rec, err = f.svc.MarkPaid(ctx, rec.ID, nil, "cash", "", "", &originalAmount, "NIO", &exchangeRate)
+	if err != nil {
+		t.Fatalf("marcar pagado: %v", err)
+	}
+	if rec.OriginalAmount != nil || rec.OriginalCurrency != nil || rec.ExchangeRate != nil {
+		t.Fatalf("la conversión NIO no debería persistirse: %+v", rec)
+	}
+}
+
+func TestSupportRecordService_SentinelErrors(t *testing.T) {
+	f := newSupportRecordFixture(t)
+	ctx := context.Background()
+
+	if _, err := f.svc.Create(ctx, 9999, f.catID, 2026, 9, 100, "NIO", ""); !errors.Is(err, ErrChildNotFound) {
+		t.Fatalf("esperaba ErrChildNotFound, got %v", err)
+	}
+	if _, err := f.svc.Create(ctx, f.childID, 9999, 2026, 9, 100, "NIO", ""); !errors.Is(err, ErrCategoryNotFound) {
+		t.Fatalf("esperaba ErrCategoryNotFound, got %v", err)
+	}
+	if _, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 9, 100, "NIO", ""); err != nil {
+		t.Fatalf("crear registro: %v", err)
+	}
+	if _, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 9, 100, "NIO", ""); !errors.Is(err, ErrSupportRecordExists) {
+		t.Fatalf("esperaba ErrSupportRecordExists, got %v", err)
+	}
+	if _, err := f.svc.Update(ctx, 9999, 100, f.catID, nil); !errors.Is(err, ErrSupportRecordNotFound) {
+		t.Fatalf("esperaba ErrSupportRecordNotFound, got %v", err)
+	}
+	if err := f.svc.Delete(ctx, 9999); !errors.Is(err, ErrSupportRecordNotFound) {
+		t.Fatalf("esperaba ErrSupportRecordNotFound en delete, got %v", err)
+	}
+}
+
+func TestSupportRecordService_UpdateDetectsDuplicateCategory(t *testing.T) {
+	f := newSupportRecordFixture(t)
+	ctx := context.Background()
+
+	other, err := f.catSvc.Create(ctx, "Transporte Demo", "", false)
+	if err != nil {
+		t.Fatalf("crear segunda categoría: %v", err)
+	}
+	first, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 9, 100, "NIO", "")
+	if err != nil {
+		t.Fatalf("crear primer registro: %v", err)
+	}
+	if _, err := f.svc.Create(ctx, f.childID, other.ID, 2026, 9, 50, "NIO", ""); err != nil {
+		t.Fatalf("crear segundo registro: %v", err)
+	}
+
+	if _, err := f.svc.Update(ctx, first.ID, 100, other.ID, nil); !errors.Is(err, ErrSupportRecordExists) {
+		t.Fatalf("esperaba ErrSupportRecordExists al cambiar a categoría duplicada, got %v", err)
+	}
+}
+
+func TestSupportRecordService_DeleteRules(t *testing.T) {
+	f := newSupportRecordFixture(t)
+	ctx := context.Background()
+
+	rec, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 9, 100, "NIO", "")
+	if err != nil {
+		t.Fatalf("crear registro: %v", err)
+	}
+	if err := f.svc.Delete(ctx, rec.ID); err != nil {
+		t.Fatalf("borrar registro pendiente: %v", err)
+	}
+	records, err := f.svc.List(ctx, 2026, 9, 0)
+	if err != nil || len(records) != 0 {
+		t.Fatalf("el registro no se borró: %v %+v", err, records)
+	}
+
+	paid, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 10, 100, "NIO", "")
+	if err != nil {
+		t.Fatalf("crear registro: %v", err)
+	}
+	paidAt := parseTime(t, "2026-10-15T10:00:00")
+	if _, err := f.svc.MarkPaid(ctx, paid.ID, &paidAt, "cash", "", "", nil, "", nil); err != nil {
+		t.Fatalf("marcar pagado: %v", err)
+	}
+	if err := f.svc.Delete(ctx, paid.ID); !errors.Is(err, ErrSupportRecordNotPending) {
+		t.Fatalf("esperaba ErrSupportRecordNotPending, got %v", err)
+	}
+
+	closed, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 11, 100, "NIO", "")
+	if err != nil {
+		t.Fatalf("crear registro: %v", err)
+	}
+	if _, err := f.closing.Close(ctx, 2026, 11); err != nil {
+		t.Fatalf("cerrar mes: %v", err)
+	}
+	if err := f.svc.Delete(ctx, closed.ID); !errors.Is(err, ErrMonthClosed) {
+		t.Fatalf("esperaba ErrMonthClosed, got %v", err)
+	}
+}
+
+func TestSupportRecordService_DeleteRemovesProofBestEffort(t *testing.T) {
+	f := newSupportRecordFixture(t)
+	ctx := context.Background()
+
+	rec, err := f.svc.Create(ctx, f.childID, f.catID, 2026, 12, 100, "NIO", "")
+	if err != nil {
+		t.Fatalf("crear registro: %v", err)
+	}
+	if _, err := f.svc.SaveProof(ctx, rec.ID, "comprobante.pdf", []byte("%PDF-1.4 demo")); err != nil {
+		t.Fatalf("guardar comprobante: %v", err)
+	}
+	filePath, _, err := f.svc.ProofPath(ctx, rec.ID)
+	if err != nil {
+		t.Fatalf("ruta del comprobante: %v", err)
+	}
+	// mark-pending limpia proof_file_name pero deja el archivo en disco.
+	if _, err := f.svc.MarkPaid(ctx, rec.ID, nil, "cash", "", "", nil, "", nil); err != nil {
+		t.Fatalf("marcar pagado: %v", err)
+	}
+	if _, err := f.svc.MarkPending(ctx, rec.ID); err != nil {
+		t.Fatalf("marcar pendiente: %v", err)
+	}
+	if err := f.svc.Delete(ctx, rec.ID); err != nil {
+		t.Fatalf("borrar registro: %v", err)
+	}
+	if _, err := os.Stat(filePath); !os.IsNotExist(err) {
+		t.Fatalf("el comprobante debería haberse borrado: %v", err)
+	}
 }

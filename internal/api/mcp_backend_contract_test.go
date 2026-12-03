@@ -148,6 +148,23 @@ func TestMCPBackendContract(t *testing.T) {
 	)
 	debtHandlers := NewDebtHandlers(debtService)
 
+	// Pensión (SPEC-179): cadena real de registros y cierre de mes.
+	mustExec("INSERT INTO children (first_name, last_name, birth_date) VALUES ('Hijo', 'Demo', '2015-05-01')")
+	mustExec("INSERT INTO pension_categories (name, description, auto_generate) VALUES ('Colegio Demo', 'Educación', 0)")
+	mustExec("INSERT INTO pension_categories (name, description, auto_generate) VALUES ('Transporte Demo', 'Transporte', 0)")
+	closingStorage := storage.NewMonthClosingStorage(database)
+	supportRecordHandlers := NewSupportRecordHandlers(
+		services.NewSupportRecordService(
+			storage.NewSupportRecordStorage(database),
+			closingStorage,
+			storage.NewChildStorage(database),
+			storage.NewPensionCategoryStorage(database),
+			t.TempDir(),
+		),
+		nil,
+	)
+	monthClosingHandlers := NewMonthClosingHandlers(services.NewMonthClosingService(closingStorage), nil)
+
 	handler := &Handler{
 		auto:           NewAutoHandlers(services.NewAutoService(storage.NewAutoStorage(database))),
 		service:        serviceHandlers,
@@ -160,6 +177,8 @@ func TestMCPBackendContract(t *testing.T) {
 		autoRental:     autoRentalHandlers,
 		budget:         budgetHandlers,
 		debt:           debtHandlers,
+		supportRecord:  supportRecordHandlers,
+		monthClosing:   monthClosingHandlers,
 		webhooks:       &WebhookHandlers{},
 		apiKeys:        apiKeyService,
 		moduleRegistry: moduleRegistry,
@@ -168,10 +187,14 @@ func TestMCPBackendContract(t *testing.T) {
 	var debtPaySource atomic.Value
 	var debtReferenceSource atomic.Value
 	var transactionSource atomic.Value
+	var pensionSource atomic.Value
 	router := BuildRouter(handler, nil, t.TempDir())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-P40LA-Source") == "mcp" {
 			sourceSeen.Store(true)
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/pension/records") && r.Header.Get("X-P40LA-Source") == "mcp" {
+			pensionSource.Store("mcp")
 		}
 		if (r.Method == http.MethodPut || r.Method == http.MethodDelete) &&
 			strings.HasPrefix(r.URL.Path, "/api/budget/transactions/") {
@@ -1312,5 +1335,90 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 	if len(inspections.Schedule.IgnoredYears) != 1 || inspections.Schedule.IgnoredYears[0] != 2026 {
 		t.Fatalf("ignored_years inesperados: %+v", inspections.Schedule)
+	}
+
+	// Pensión (SPEC-179): create → list → get → update → pay → delete.
+	createdRecord, err := client.CreateSupportRecord(requestCtx, mcpapi.SupportRecordCreateRequest{
+		ChildID: 1, PensionCategoryID: 1, Year: 2026, Month: 12,
+		Amount: 150, Currency: "NIO", Notes: "Cuota demo de diciembre",
+	})
+	if err != nil {
+		t.Fatalf("CreateSupportRecord: %v", err)
+	}
+	if createdRecord.Status != "pending" || createdRecord.ChildName == "" || createdRecord.CategoryName != "Colegio Demo" {
+		t.Fatalf("registro creado inesperado: %+v", createdRecord)
+	}
+	if source, _ := pensionSource.Load().(string); source != "mcp" {
+		t.Fatalf("POST de pensión sin X-P40LA-Source=mcp: %q", source)
+	}
+
+	var recordList []mcpapi.SupportRecord
+	if err := client.ReadJSON(requestCtx, "/api/pension/records?year=2026&month=12&child_id=1", &recordList); err != nil {
+		t.Fatalf("listar registros de pensión: %v", err)
+	}
+	if len(recordList) != 1 || recordList[0].ID != createdRecord.ID {
+		t.Fatalf("listado de pensión inesperado: %+v", recordList)
+	}
+
+	var fetchedRecord mcpapi.SupportRecord
+	if err := client.ReadJSON(requestCtx, fmt.Sprintf("/api/pension/records/%d", createdRecord.ID), &fetchedRecord); err != nil {
+		t.Fatalf("leer registro de pensión: %v", err)
+	}
+	if fetchedRecord.Notes == nil || *fetchedRecord.Notes != "Cuota demo de diciembre" {
+		t.Fatalf("notas del registro inesperadas: %+v", fetchedRecord)
+	}
+
+	updatedNotes := "Ajuste demo de diciembre"
+	updatedRecord, err := client.UpdateSupportRecord(requestCtx, createdRecord.ID, mcpapi.SupportRecordUpdateRequest{
+		Amount: 175, PensionCategoryID: 1, Notes: &updatedNotes,
+	})
+	if err != nil {
+		t.Fatalf("UpdateSupportRecord: %v", err)
+	}
+	if updatedRecord.Amount != 175 || updatedRecord.Notes == nil || *updatedRecord.Notes != "Ajuste demo de diciembre" {
+		t.Fatalf("registro actualizado inesperado: %+v", updatedRecord)
+	}
+
+	paidRecord, err := client.PaySupportRecord(requestCtx, createdRecord.ID, mcpapi.SupportRecordPayRequest{
+		PaidAt: "2026-12-01", PaymentMethod: "bank_transfer",
+		PaymentReference: "demo-reference-001", EvidenceNotes: "Transferencia demo",
+	})
+	if err != nil {
+		t.Fatalf("PaySupportRecord: %v", err)
+	}
+	if paidRecord.Status != "paid" || paidRecord.PaidAt == nil ||
+		paidRecord.PaymentReference == nil || *paidRecord.PaymentReference != "demo-reference-001" ||
+		paidRecord.PaymentMethod == nil || *paidRecord.PaymentMethod != "bank_transfer" {
+		t.Fatalf("registro pagado inesperado: %+v", paidRecord)
+	}
+	if err := client.ReadJSON(requestCtx, fmt.Sprintf("/api/pension/records/%d", createdRecord.ID), &fetchedRecord); err != nil {
+		t.Fatalf("releer registro pagado: %v", err)
+	}
+	if fetchedRecord.Status != "paid" {
+		t.Fatalf("el registro no quedó pagado en la DB: %+v", fetchedRecord)
+	}
+	if source, _ := pensionSource.Load().(string); source != "mcp" {
+		t.Fatalf("pago de pensión sin X-P40LA-Source=mcp: %q", source)
+	}
+
+	secondRecord, err := client.CreateSupportRecord(requestCtx, mcpapi.SupportRecordCreateRequest{
+		ChildID: 1, PensionCategoryID: 2, Year: 2026, Month: 12,
+		Amount: 50, Currency: "NIO",
+	})
+	if err != nil {
+		t.Fatalf("CreateSupportRecord segundo: %v", err)
+	}
+	if secondRecord.Status != "pending" {
+		t.Fatalf("segundo registro inesperado: %+v", secondRecord)
+	}
+	if err := client.DeleteSupportRecord(requestCtx, secondRecord.ID); err != nil {
+		t.Fatalf("DeleteSupportRecord: %v", err)
+	}
+	if source, _ := pensionSource.Load().(string); source != "mcp" {
+		t.Fatalf("DELETE de pensión sin X-P40LA-Source=mcp: %q", source)
+	}
+	var deletedRecord mcpapi.SupportRecord
+	if err := client.ReadJSON(requestCtx, fmt.Sprintf("/api/pension/records/%d", secondRecord.ID), &deletedRecord); !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
+		t.Fatalf("GET tras borrado = %v, quiero not_found", err)
 	}
 }

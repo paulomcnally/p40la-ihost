@@ -1,5 +1,5 @@
-// Package pension implementa las tools MCP de solo lectura de pensión,
-// salarios y catálogos familiares (SPEC-154, Ola 1).
+// Package pension implementa las tools MCP del módulo de pensión alimenticia:
+// resumen y catálogos (SPEC-154) y el CRUD de registros con pago (SPEC-179).
 package pension
 
 import (
@@ -16,20 +16,21 @@ import (
 
 // Toolset agrupa las dependencias de las tools de pensión.
 type Toolset struct {
-	client api.ReadAPI
+	client api.PensionAPI
 	cfg    config.Config
+	now    func() time.Time
 }
 
 // New crea un Toolset.
-func New(client api.ReadAPI, cfg config.Config) *Toolset {
+func New(client api.PensionAPI, cfg config.Config) *Toolset {
 	if cfg.Location == nil {
 		cfg.Location = time.Local
 	}
-	return &Toolset{client: client, cfg: cfg}
+	return &Toolset{client: client, cfg: cfg, now: time.Now}
 }
 
 // Register monta las tools de pensión en el servidor MCP.
-func Register(server *mcp.Server, client api.ReadAPI, cfg config.Config) {
+func Register(server *mcp.Server, client api.PensionAPI, cfg config.Config) {
 	New(client, cfg).Register(server)
 }
 
@@ -46,10 +47,14 @@ func (t *Toolset) Register(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "pension_catalogs_list",
-		Description: "Lista los catálogos necesarios para operar pensión: hijos, categorías, salarios, " +
-			"configuraciones de generación automática y monedas. Solo lectura.",
+		Description: "Lista los catálogos necesarios para operar pensión: hijos, categorías de pensión " +
+			"(conceptos o tipos de pago, con su descripción), salarios, configuraciones de generación automática, " +
+			"monedas y formas de pago. Usala antes de crear o pagar un registro para conocer los ids válidos. " +
+			"Solo lectura.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, t.catalogs)
+
+	t.registerRecords(server, openWorld)
 }
 
 type monthSummaryInput struct {
@@ -139,11 +144,28 @@ func (t *Toolset) monthSummary(ctx context.Context, _ *mcp.CallToolRequest, inpu
 }
 
 type catalogsOutput struct {
-	Children   []map[string]any `json:"children"`
-	Categories []map[string]any `json:"pension_categories"`
-	Salaries   []map[string]any `json:"salaries"`
-	Configs    []map[string]any `json:"configs"`
-	Currencies []map[string]any `json:"currencies"`
+	Children       []map[string]any `json:"children"`
+	Categories     []map[string]any `json:"pension_categories"`
+	Salaries       []map[string]any `json:"salaries"`
+	Configs        []map[string]any `json:"configs"`
+	Currencies     []map[string]any `json:"currencies"`
+	PaymentMethods []paymentMethod  `json:"payment_methods"`
+}
+
+// paymentMethod describe una forma de pago válida para payment_method.
+type paymentMethod struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+// paymentMethods replica el enum de formas de pago de la web
+// (RegistrosPage.tsx). Si la UI agrega una forma, hay que actualizar esta lista.
+var paymentMethods = []paymentMethod{
+	{Value: "bank_transfer", Label: "Transferencia bancaria"},
+	{Value: "cash", Label: "Efectivo"},
+	{Value: "check", Label: "Cheque"},
+	{Value: "mobile", Label: "Pago móvil"},
+	{Value: "other", Label: "Otro"},
 }
 
 func (t *Toolset) catalogs(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
@@ -168,11 +190,12 @@ func (t *Toolset) catalogs(ctx context.Context, _ *mcp.CallToolRequest, _ struct
 		return toolkit.APIError(err)
 	}
 	return toolkit.JSONResult(catalogsOutput{
-		Children:   children,
-		Categories: categories,
-		Salaries:   salaries,
-		Configs:    configs,
-		Currencies: currencies,
+		Children:       children,
+		Categories:     categories,
+		Salaries:       salaries,
+		Configs:        configs,
+		Currencies:     currencies,
+		PaymentMethods: paymentMethods,
 	})
 }
 
@@ -205,7 +228,7 @@ var salaryKeys = []string{
 
 var childKeys = []string{"id", "first_name", "last_name", "birth_date"}
 
-var categoryKeys = []string{"id", "name", "share_percent", "currency", "auto_generate"}
+var categoryKeys = []string{"id", "name", "description", "share_percent", "currency", "auto_generate"}
 
 var salaryListKeys = []string{"id", "employer", "amount", "currency_id", "payment_day", "active"}
 

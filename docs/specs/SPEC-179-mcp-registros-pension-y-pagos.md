@@ -1,7 +1,7 @@
 ---
 title: "MCP: registros de pensión alimenticia, catálogo de tipos de pago y pago"
 id: "SPEC-179"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-02"
 updated: "2026-12-02"
@@ -11,7 +11,7 @@ github_issue: 182
 # MCP: registros de pensión alimenticia, catálogo de tipos de pago y pago
 
 **ID**: SPEC-179<br>
-**Estado**: pending_execution<br>
+**Estado**: in_progress<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-02<br>
 **Actualizado**: 2026-12-02
