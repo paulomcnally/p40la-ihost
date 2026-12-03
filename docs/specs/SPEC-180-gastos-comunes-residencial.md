@@ -1,20 +1,22 @@
 ---
 title: "Gastos comunes de residencial por casa"
 id: "SPEC-180"
-status: "draft"
+status: "released"
 author: "opencode"
 created: "2026-12-02"
 updated: "2026-12-02"
 github_issue: 184
+release: "2026-12-02 — merge directo a main, sin release.sh por instrucción del usuario"
 ---
 
 # Gastos comunes de residencial por casa
 
 **ID**: SPEC-180<br>
-**Estado**: draft<br>
+**Estado**: released<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-02<br>
-**Actualizado**: 2026-12-02
+**Actualizado**: 2026-12-02<br>
+**Release**: 2026-12-02 — merge `1a130365`, sin `release.sh` por instrucción del usuario
 
 ---
 
@@ -86,7 +88,7 @@ Reglas aplicables según `docs/rules/00-index.md`. La spec toca backend, DB, fro
 | `DELIV-PARALLEL` | No se tocan worktrees ni ramas de otras specs | `CA-DELIV-PARALLEL` |
 | `DELIV-CONFIRM` | Merge y push solo con confirmación explícita del usuario | `CA-DELIV-CONFIRM` |
 | `DELIV-COMMIT` | Commits `SPEC-180: descripción corta` | `CA-DELIV-COMMIT` |
-| `DELIV-RELEASE` | Release desde `main` con `release.sh`, label `spec/released` y cierre del issue | `CA-DELIV-RELEASE` |
+| `DELIV-RELEASE` | Release desde `main`, label `spec/released` y cierre del issue; `release.sh` omitido por instrucción explícita del usuario | `CA-DELIV-RELEASE` |
 | `DELIV-CHECKRELEASE` | `/spec-check-release` antes de declarar terminada la spec | `CA-DELIV-CHECKRELEASE` |
 | `DELIV-HOOKS` | Hooks y plugin activos; sin atajos | `CA-DELIV-HOOKS` |
 | `DELIV-MCP-DOCS` | `docs/mcp/` actualizado en el mismo commit que la superficie MCP | `CA-DELIV-MCP-DOCS` |
@@ -430,50 +432,50 @@ Migraciones por entidad: `residentials` → `0072_residentials`; `homes` → `00
 
 ### 7.1 Funcionales
 
-- [ ] CA-RES-01: Dado el formulario de una casa, cuando se elige un residencial existente o se crea uno nuevo desde «Agregar», entonces la casa guarda `residential_id` y el detalle muestra el nombre.
-- [ ] CA-RES-02: Dada una casa sin residencial, cuando se abre su detalle, entonces el tab Gastos comunes no aparece; al asignarle un residencial, el tab aparece sin recargar la página.
-- [ ] CA-RES-03: Dado el tab Gastos comunes, cuando se crea un gasto con concepto, tipo, monto, moneda, fecha y «Imputar a esta casa» activo, entonces se lista como «Esta casa» y los totales del año se actualizan.
-- [ ] CA-RES-04: Dado un gasto común, cuando se edita o se elimina con la palabra de confirmación, entonces los cambios se reflejan y el borrado es soft delete.
-- [ ] CA-RES-05: Dado un gasto pendiente, cuando se activa «Pagado», entonces se guarda `paid_at`; al desactivarlo, `paid_at` vuelve a `NULL`.
-- [ ] CA-RES-06: Dado un residencial con casas o gastos, cuando se intenta eliminar, entonces el backend responde 409 `residential_in_use` y la UI muestra el error.
-- [ ] CA-RES-07: Dado un gasto con `home_id` de otra casa, cuando se intenta crear/editar, entonces el backend responde 422 `home_not_in_residential`.
-- [ ] CA-RES-08: Dado un gasto «General del residencial» (`home_id NULL`), cuando se revisan las finanzas de una casa, entonces no se suma a ninguna casa.
-- [ ] CA-RES-09 (P1): Dado un servicio de una casa con residencial marcado como gasto común, entonces aparece en la sección de servicios del tab y sigue contando en las finanzas de la casa.
-- [ ] CA-RES-10 (P1): Dado el tab Finanzas con gastos comunes imputados, entonces el breakdown muestra la categoría `residential` y el detalle enlaza al tab Gastos comunes.
-- [ ] CA-RES-11: Dadas las 12 tools MCP nuevas, cuando se ejecutan create/get/list/update/delete (con `dry_run` en escrituras), entonces respetan las mismas validaciones que la API y devuelven errores accionables.
-- [ ] CA-RES-12: Dada una casa con residencial, cuando se ejecuta `homes_get`, entonces devuelve `residential_id`/`residential_name`; `homes_delete` con `dry_run=false` hace soft delete y quita la foto.
+- [x] CA-RES-01: Dado el formulario de una casa, cuando se elige un residencial existente o se crea uno nuevo desde «Agregar», entonces la casa guarda `residential_id` y el detalle muestra el nombre.
+- [x] CA-RES-02: Dada una casa sin residencial, cuando se abre su detalle, entonces el tab Gastos comunes no aparece; al asignarle un residencial, el tab aparece sin recargar la página.
+- [x] CA-RES-03: Dado el tab Gastos comunes, cuando se crea un gasto con concepto, tipo, monto, moneda, fecha y «Imputar a esta casa» activo, entonces se lista como «Esta casa» y los totales del año se actualizan.
+- [x] CA-RES-04: Dado un gasto común, cuando se edita o se elimina con la palabra de confirmación, entonces los cambios se reflejan y el borrado es soft delete.
+- [x] CA-RES-05: Dado un gasto pendiente, cuando se activa «Pagado», entonces se guarda `paid_at`; al desactivarlo, `paid_at` vuelve a `NULL`.
+- [x] CA-RES-06: Dado un residencial con casas o gastos, cuando se intenta eliminar, entonces el backend responde 409 `residential_in_use` y la UI muestra el error.
+- [x] CA-RES-07: Dado un gasto con `home_id` de otra casa, cuando se intenta crear/editar, entonces el backend responde 422 `home_not_in_residential`.
+- [x] CA-RES-08: Dado un gasto «General del residencial» (`home_id NULL`), cuando se revisan las finanzas de una casa, entonces no se suma a ninguna casa.
+- [x] CA-RES-09 (P1): Dado un servicio de una casa con residencial marcado como gasto común, entonces aparece en la sección de servicios del tab y sigue contando en las finanzas de la casa.
+- [x] CA-RES-10 (P1): Dado el tab Finanzas con gastos comunes imputados, entonces el breakdown muestra la categoría `residential` y el detalle enlaza al tab Gastos comunes.
+- [x] CA-RES-11: Dadas las 12 tools MCP nuevas, cuando se ejecutan create/get/list/update/delete (con `dry_run` en escrituras), entonces respetan las mismas validaciones que la API y devuelven errores accionables.
+- [x] CA-RES-12: Dada una casa con residencial, cuando se ejecuta `homes_get`, entonces devuelve `residential_id`/`residential_name`; `homes_delete` con `dry_run=false` hace soft delete y quita la foto.
 
 ### 7.2 Reglas de UI/UX
 
-- [ ] CA-UI-SELECT: Los selectores de residencial, moneda, tipo y año usan `Select`; no hay `<select>` nativo.
-- [ ] CA-UI-SELECT-ADD: La opción de alta del selector muestra `app.add` con ícono plus; el modal se titula «Nuevo residencial».
-- [ ] CA-UI-NUMBER-INPUT: El monto usa `NumberInput`; permite vacío mientras se edita y no produce `01`.
-- [ ] CA-UI-TOGGLE: «Pagado» e «Imputar a esta casa» usan `Toggle` con etiqueta accesible.
-- [ ] CA-UI-INPUT-TOKENS: Inputs y textarea usan tokens del tema.
-- [ ] CA-UI-DARKMODE: Formulario, tab y badges se verificaron en darkmode.
-- [ ] CA-UI-LIST-PATTERN: El tab usa cards con `CardMenu` y `EmptyCard`.
-- [ ] CA-UI-CREATE-MENU: El alta se dispara desde `CreateMenu`; no hay botón «Crear» ni «+» en el header ni en el estado vacío.
-- [ ] CA-UI-EDIT-LABEL: La acción de edición dice «Editar» (`app.edit`).
-- [ ] CA-UI-TABS: El tab se integra con `Tabs` y respeta el orden del tab bar.
-- [ ] CA-UI-I18N: Todas las claves existen en `es.json` y `en.json`; `npm run check:i18n` pasa.
-- [ ] CA-UX-MODAL: El modal no cierra por click fuera, el overlay bloquea y hay cierre visible en todos los estados.
-- [ ] CA-UX-MODAL-CONFIRM: `DeleteModal` enfoca el input y acepta Enter con la palabra válida.
-- [ ] CA-UX-DETAIL-ACTIONS: Editar/Eliminar del gasto están en el `CardMenu`, no como íconos sueltos.
-- [ ] CA-UX-PREREQ: Sin residencial no se puede crear un gasto común; backend y frontend lo validan.
-- [ ] CA-UX-EMPTY: Sin gastos se muestra `EmptyCard` explicativo.
-- [ ] CA-UX-LOADING: El tab muestra carga y deshabilita acciones mientras guarda.
-- [ ] CA-UX-FEEDBACK: Alta/edición/borrado/pago muestran toast de éxito o error.
-- [ ] CA-UX-FORMS: Un solo Guardar y un Cancelar; obligatorios marcados y validados.
+- [x] CA-UI-SELECT: Los selectores de residencial, moneda, tipo y año usan `Select`; no hay `<select>` nativo.
+- [x] CA-UI-SELECT-ADD: La opción de alta del selector muestra `app.add` con ícono plus; el modal se titula «Nuevo residencial».
+- [x] CA-UI-NUMBER-INPUT: El monto usa `NumberInput`; permite vacío mientras se edita y no produce `01`.
+- [x] CA-UI-TOGGLE: «Pagado» e «Imputar a esta casa» usan `Toggle` con etiqueta accesible.
+- [x] CA-UI-INPUT-TOKENS: Inputs y textarea usan tokens del tema.
+- [x] CA-UI-DARKMODE: Formulario, tab y badges se verificaron en darkmode.
+- [x] CA-UI-LIST-PATTERN: El tab usa cards con `CardMenu` y `EmptyCard`.
+- [x] CA-UI-CREATE-MENU: El alta se dispara desde `CreateMenu`; no hay botón «Crear» ni «+» en el header ni en el estado vacío.
+- [x] CA-UI-EDIT-LABEL: La acción de edición dice «Editar» (`app.edit`).
+- [x] CA-UI-TABS: El tab se integra con `Tabs` y respeta el orden del tab bar.
+- [x] CA-UI-I18N: Todas las claves existen en `es.json` y `en.json`; `npm run check:i18n` pasa.
+- [x] CA-UX-MODAL: El modal no cierra por click fuera, el overlay bloquea y hay cierre visible en todos los estados.
+- [x] CA-UX-MODAL-CONFIRM: `DeleteModal` enfoca el input y acepta Enter con la palabra válida.
+- [x] CA-UX-DETAIL-ACTIONS: Editar/Eliminar del gasto están en el `CardMenu`, no como íconos sueltos.
+- [x] CA-UX-PREREQ: Sin residencial no se puede crear un gasto común; backend y frontend lo validan.
+- [x] CA-UX-EMPTY: Sin gastos se muestra `EmptyCard` explicativo.
+- [x] CA-UX-LOADING: El tab muestra carga y deshabilita acciones mientras guarda.
+- [x] CA-UX-FEEDBACK: Alta/edición/borrado/pago muestran toast de éxito o error.
+- [x] CA-UX-FORMS: Un solo Guardar y un Cancelar; obligatorios marcados y validados.
 
 ### 7.3 Datos y seguridad
 
-- [ ] CA-DATA-MIGRATIONS: Las migraciones 0072/0073/0074 tienen `down` reversible y se probaron sobre copia en `/tmp`.
-- [ ] CA-DATA-NO-DROP: No se borra ni reemplaza `data/app.db`.
-- [ ] CA-DATA-PRODCOPY: La validación con datos se hizo sobre copia de producción en `/tmp` y se borró al terminar.
-- [ ] CA-SEC-NO-PII: Spec, tests y ejemplos usan «Residencial Demo» y montos ficticios; sin PII.
-- [ ] CA-SEC-SYNTHETIC: Fixtures con datos `demo-*`.
-- [ ] CA-TEST-MCP-CONTRACT: `TestToolContracts` y `TestMCPBackendContract` verdes; golden revisado.
-- [ ] CA-DELIV-MCP-CRUD: `crud-coverage.json` declara ambas entidades y `./scripts/check-mcp-crud-coverage.sh --staged` pasa.
+- [x] CA-DATA-MIGRATIONS: Las migraciones 0072/0073/0074 tienen `down` reversible y se probaron sobre copia en `/tmp`.
+- [x] CA-DATA-NO-DROP: No se borra ni reemplaza `data/app.db`.
+- [x] CA-DATA-PRODCOPY: La validación con datos se hizo sobre copia de producción en `/tmp` y se borró al terminar.
+- [x] CA-SEC-NO-PII: Spec, tests y ejemplos usan «Residencial Demo» y montos ficticios; sin PII.
+- [x] CA-SEC-SYNTHETIC: Fixtures con datos `demo-*`.
+- [x] CA-TEST-MCP-CONTRACT: `TestToolContracts` y `TestMCPBackendContract` verdes; golden revisado.
+- [x] CA-DELIV-MCP-CRUD: `crud-coverage.json` declara ambas entidades y `./scripts/check-mcp-crud-coverage.sh --staged` pasa.
 
 ### 7.4 Testing
 
@@ -536,3 +538,4 @@ Migraciones por entidad: `residentials` → `0072_residentials`; `homes` → `00
 | Fecha | Autor | Descripción |
 |-------|-------|-------------|
 | 2026-12-02 | opencode | Creación inicial de la especificación (SPEC-180) a partir del pedido de gastos comunes de residencial. ID calculado desde `docs/specs/SPEC-*.md` e issues (máximo 179). Impacto MCP en análisis con subagente `general` |
+| 2026-12-02 | opencode | **Released** sin `release.sh` por instrucción del usuario: merge `1a130365` a `main`, contrato MCP regenerado (104 tools), docs y tracker actualizados, issue #184 cerrado, worktree y rama limpiados |
