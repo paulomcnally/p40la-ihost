@@ -1,7 +1,7 @@
 ---
 title: "Finanzas de pensión: dashboard de gastos por categoría, mes e hijo"
 id: "SPEC-182"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-02"
 updated: "2026-12-02"
@@ -11,7 +11,7 @@ github_issue: 185
 # Finanzas de pensión: dashboard de gastos por categoría, mes e hijo
 
 **ID**: SPEC-182<br>
-**Estado**: in_progress<br>
+**Estado**: pending_release<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-02<br>
 **Actualizado**: 2026-12-02
@@ -398,36 +398,36 @@ Validación subagente: `general` — sesión `ses_dc5e01be5ffe6heP0vLwoXUVKu` �
 
 ### 7.1 Funcionales
 
-- [ ] `CA-REQ-001`: existe `/pension/finanzas`, el ítem “Finanzas” aparece en el sidebar de Pensión y la página no muestra flecha atrás.
-- [ ] `CA-REQ-002`: el stepper cambia el mes y persiste `year`/`month` en la URL; la tendencia cubre 12 meses terminando en ese mes.
-- [ ] `CA-REQ-003`: los filtros de hijo y categoría usan `Select` searchable, afectan todas las secciones y muestran chips con “Limpiar”.
-- [ ] `CA-REQ-004`: los KPIs muestran registrado, pagado (monto y %), pendiente y atrasado del mes seleccionado.
-- [ ] `CA-REQ-005`: la barra de estado distingue pagado/pendiente con ícono y texto, no solo color.
-- [ ] `CA-REQ-006`: la tendencia muestra 12 meses con pagado/pendiente apilados y resalta el mes seleccionado; click/tap cambia el período.
-- [ ] `CA-REQ-007`: el donut muestra top 5 + “Otros” con total al centro y la lista rankeada incluye monto y porcentaje.
-- [ ] `CA-REQ-008`: hay una card por hijo con total, % pagado y categoría principal.
-- [ ] `CA-REQ-009`: el detalle lista los registros del mes con filtro de estado y “Ver todo en Registros” conserva los filtros en la URL.
-- [ ] `CA-REQ-010`: con registros en NIO y USD, los totales se muestran separados por moneda y aparece la nota de moneda mixta.
-- [ ] `CA-REQ-011`: `GET /api/pension/finance/summary` valida rango, filtros y moneda, y responde con `totals`, `by_category`, `by_child`, `by_status` y `by_month`.
-- [ ] `CA-REQ-012`: `pension_finance_summary` devuelve el mismo resumen, acepta `from`/`to`/`child_id`/`category_id`/`status`/`include_series` y es de solo lectura.
-- [ ] `CA-REQ-013`: sin hijos, sin categorías, mes vacío y filtros sin resultados muestran `EmptyCard`; la carga usa skeletons y el error tiene reintento.
-- [ ] `CA-REQ-014`: todas las cadenas existen en `es` y `en`; la página se verificó en darkmode.
-- [ ] `CA-REQ-021`: los montos se rotulan “Parte registrada”; el bruto (`amount * 100 / share_percent`) se muestra como métrica secundaria P1 sin duplicar los KPIs.
+- [x] `CA-REQ-001`: existe `/pension/finanzas`, el ítem “Finanzas” aparece en el sidebar de Pensión y la página no muestra flecha atrás.
+- [x] `CA-REQ-002`: el stepper cambia el mes y persiste `year`/`month` en la URL; la tendencia cubre 12 meses terminando en ese mes.
+- [x] `CA-REQ-003`: los filtros de hijo y categoría usan `Select` searchable, afectan todas las secciones y muestran chips con “Limpiar”.
+- [x] `CA-REQ-004`: los KPIs muestran registrado, pagado (monto y %), pendiente y atrasado del mes seleccionado.
+- [x] `CA-REQ-005`: la barra de estado distingue pagado/pendiente con ícono y texto, no solo color.
+- [x] `CA-REQ-006`: la tendencia muestra 12 meses con pagado/pendiente apilados y resalta el mes seleccionado; click/tap cambia el período.
+- [x] `CA-REQ-007`: el donut muestra top 5 + “Otros” con total al centro y la lista rankeada incluye monto y porcentaje.
+- [x] `CA-REQ-008`: hay una card por hijo con total, % pagado y categoría principal.
+- [x] `CA-REQ-009`: el detalle lista los registros del mes con filtro de estado y “Ver todo en Registros” conserva los filtros en la URL.
+- [x] `CA-REQ-010`: con registros en NIO y USD, los totales se muestran separados por moneda y aparece la nota de moneda mixta.
+- [x] `CA-REQ-011`: `GET /api/pension/finance/summary` valida rango, filtros y moneda, y responde con `totals`, `by_category`, `by_child`, `by_status` y `by_month`.
+- [x] `CA-REQ-012`: `pension_finance_summary` devuelve el mismo resumen, acepta `from`/`to`/`child_id`/`category_id`/`status`/`include_series` y es de solo lectura.
+- [x] `CA-REQ-013`: sin hijos, sin categorías, mes vacío y filtros sin resultados muestran `EmptyCard`; la carga usa skeletons y el error tiene reintento.
+- [x] `CA-REQ-014`: todas las cadenas existen en `es` y `en`; la página se verificó en darkmode.
+- [x] `CA-REQ-021`: los montos se rotulan “Parte registrada”; el bruto (`amount * 100 / share_percent`) se muestra como métrica secundaria P1 sin duplicar los KPIs.
 
 ### 7.2 Reglas y no funcionales
 
-- [ ] `CA-ARCH-LAYERS`: no hay SQL fuera de `internal/storage/` ni lógica de negocio en handlers.
-- [ ] `CA-ARCH-IHOST`: no se agregan dependencias ni librerías de charts; la respuesta agregada es ≤ 1 MiB.
-- [ ] `CA-UI-SELECT`: no hay `<select>` nativo (`npm run check:ui` pasa) y los selects son searchable.
-- [ ] `CA-UI-I18N`: `npm run check:i18n` pasa con paridad es/en.
-- [ ] `CA-UI-DARKMODE`: contraste y legibilidad verificados en darkmode.
-- [ ] `CA-UX-EMPTY`, `CA-UX-LOADING`, `CA-UX-FEEDBACK`: estados vacíos, carga y error implementados.
-- [ ] `CA-UX-PREREQ`: sin hijos/categorías la UI guía a la sección correspondiente y el backend devuelve un error accionable.
-- [ ] `CA-SEC-NO-PII`: la respuesta agregada y los logs no exponen referencias de pago, notas de evidencia ni comprobantes.
-- [ ] `CA-SEC-SYNTHETIC`: fixtures y ejemplos usan datos `demo-*`.
-- [ ] `CA-DATA-PRODCOPY`: si la validación depende de datos, se corre contra copia en `/tmp`.
-- [ ] `CA-TEST-MCP-CONTRACT`: `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan; el golden se regeneró de forma intencional.
-- [ ] `CA-DELIV-MCP-IMPACT`: `./scripts/check-mcp-impact.sh --staged --gate` pasa y la sección de impacto está completa.
+- [x] `CA-ARCH-LAYERS`: no hay SQL fuera de `internal/storage/` ni lógica de negocio en handlers.
+- [x] `CA-ARCH-IHOST`: no se agregan dependencias ni librerías de charts; la respuesta agregada es ≤ 1 MiB.
+- [x] `CA-UI-SELECT`: no hay `<select>` nativo (`npm run check:ui` pasa) y los selects son searchable.
+- [x] `CA-UI-I18N`: `npm run check:i18n` pasa con paridad es/en.
+- [x] `CA-UI-DARKMODE`: contraste y legibilidad verificados en darkmode.
+- [x] `CA-UX-EMPTY`, `CA-UX-LOADING`, `CA-UX-FEEDBACK`: estados vacíos, carga y error implementados.
+- [x] `CA-UX-PREREQ`: sin hijos/categorías la UI guía a la sección correspondiente y el backend devuelve un error accionable.
+- [x] `CA-SEC-NO-PII`: la respuesta agregada y los logs no exponen referencias de pago, notas de evidencia ni comprobantes.
+- [x] `CA-SEC-SYNTHETIC`: fixtures y ejemplos usan datos `demo-*`.
+- [x] `CA-DATA-PRODCOPY`: si la validación depende de datos, se corre contra copia en `/tmp`.
+- [x] `CA-TEST-MCP-CONTRACT`: `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan; el golden se regeneró de forma intencional.
+- [x] `CA-DELIV-MCP-IMPACT`: `./scripts/check-mcp-impact.sh --staged --gate` pasa y la sección de impacto está completa.
 
 ### 7.3 Testing
 
@@ -488,4 +488,4 @@ Validación subagente: `general` — sesión `ses_dc5e01be5ffe6heP0vLwoXUVKu` �
 |-------|-------|-------------|
 | 2026-12-02 | opencode | Creación inicial de la especificación |
 | 2026-12-02 | opencode | Inicio de implementación (in_progress) |
-| 2026-12-02 | opencode | Implementados endpoint, tool MCP y página; `go test ./...`, checks de frontend y gates MCP verdes (sin release) |
+| 2026-12-02 | opencode | Implementados endpoint, tool MCP y página; `go test ./...`, checks de frontend y gates MCP verdes. QA/aprobación del usuario: criterios verificados; estado `pending_release` |
