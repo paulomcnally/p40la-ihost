@@ -350,6 +350,36 @@ func (contractAPI) ListTransactionsByDocumentRef(context.Context, string) ([]api
 	return nil, nil
 }
 
+func (contractAPI) ListHomeDeviceTypes(context.Context) ([]api.HomeDeviceType, error) {
+	return nil, nil
+}
+
+func (contractAPI) CreateHomeDeviceType(context.Context, api.HomeDeviceTypeRequest) (*api.HomeDeviceType, error) {
+	return &api.HomeDeviceType{}, nil
+}
+
+func (contractAPI) ListHomeDevices(context.Context, int64, api.HomeDeviceFilter) (*api.HomeDeviceList, error) {
+	return &api.HomeDeviceList{}, nil
+}
+
+func (contractAPI) GetHomeDevice(context.Context, int64, int64) (*api.HomeDevice, error) {
+	return &api.HomeDevice{}, nil
+}
+
+func (contractAPI) CreateHomeDevice(context.Context, int64, api.HomeDeviceRequest) (*api.HomeDevice, error) {
+	return &api.HomeDevice{}, nil
+}
+
+func (contractAPI) UpdateHomeDevice(context.Context, int64, int64, api.HomeDeviceRequest) (*api.HomeDevice, error) {
+	return &api.HomeDevice{}, nil
+}
+
+func (contractAPI) DeleteHomeDevice(context.Context, int64, int64) error { return nil }
+
+func (contractAPI) SetHomeDeviceStatus(context.Context, int64, int64, string) (*api.HomeDevice, error) {
+	return &api.HomeDevice{}, nil
+}
+
 // TestToolContracts congela el contrato visible de tools/list para todo el
 // catálogo: nombres, descripciones, esquemas y anotaciones. Un cambio
 // intencional se acepta con:

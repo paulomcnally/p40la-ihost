@@ -21,6 +21,7 @@ import (
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/config"
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/modules"
+	homedevice "github.com/paulomcnally/p40la-ihost/internal/modules/home/device"
 	homemaintenance "github.com/paulomcnally/p40la-ihost/internal/modules/home/maintenance"
 	"github.com/paulomcnally/p40la-ihost/internal/modules/home/residential"
 	homeworkrequest "github.com/paulomcnally/p40la-ihost/internal/modules/home/workrequest"
@@ -115,6 +116,7 @@ func TestMCPBackendContract(t *testing.T) {
 	moduleRegistry.Register(maintenanceModule)
 	moduleRegistry.Register(homeworkrequest.New(database, maintenanceModule.Service(), t.TempDir(), homeworkrequest.UploadConfig{Secret: "demo-secret-demo-secret-demo-secret", TTL: homeworkrequest.DefaultUploadTTL}))
 	moduleRegistry.Register(residential.New(database))
+	moduleRegistry.Register(homedevice.New(database))
 
 	autoInsuranceService := services.NewAutoServiceService(storage.NewAutoServiceStorage(database))
 	autoInsuranceService.SetServiceStorage(serviceStorage)
@@ -1544,5 +1546,134 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 	if len(financeSummary.ByCategory) != 1 || financeSummary.ByCategory[0].CategoryName != "Colegio Demo" {
 		t.Fatalf("categorías de finanzas inesperadas: %+v", financeSummary.ByCategory)
+	}
+
+	// Dispositivos por vivienda (SPEC-183): catálogo, alta, listado, detalle,
+	// edición, archivo/restauración, conflicto de unicidad y borrado por MCP.
+	deviceTypes, err := client.ListHomeDeviceTypes(requestCtx)
+	if err != nil {
+		t.Fatalf("ListHomeDeviceTypes: %v", err)
+	}
+	if len(deviceTypes) < 16 {
+		t.Fatalf("catálogo de tipos inesperado: %d", len(deviceTypes))
+	}
+	var lightTypeID int64
+	for _, deviceType := range deviceTypes {
+		if deviceType.Slug == "light" {
+			lightTypeID = deviceType.ID
+		}
+	}
+	if lightTypeID == 0 {
+		t.Fatalf("no se encontró el tipo light: %+v", deviceTypes)
+	}
+	customType, err := client.CreateHomeDeviceType(requestCtx, mcpapi.HomeDeviceTypeRequest{Name: "Purificador Demo", Icon: "other"})
+	if err != nil {
+		t.Fatalf("CreateHomeDeviceType: %v", err)
+	}
+	if customType.ID == 0 || customType.Slug != "purificador-demo" || customType.IsSystem {
+		t.Fatalf("tipo propio inesperado: %+v", customType)
+	}
+	var deviceAPIErr *mcpapi.APIError
+	if _, err := client.CreateHomeDeviceType(requestCtx, mcpapi.HomeDeviceTypeRequest{Name: "Purificador Demo"}); !errors.As(err, &deviceAPIErr) || deviceAPIErr.Code != "type_exists" {
+		t.Fatalf("tipo duplicado = %v, quiero type_exists", err)
+	}
+
+	deviceYear := 2024
+	createdDevice, err := client.CreateHomeDevice(requestCtx, 1, mcpapi.HomeDeviceRequest{
+		Name:           "Luz Sala Demo",
+		TypeID:         lightTypeID,
+		Brand:          "Proveedor Demo",
+		Model:          "Modelo Demo",
+		Year:           &deviceYear,
+		SerialNumber:   "demo-serial-001",
+		Location:       "Sala",
+		Protocol:       "ewelink-ihost",
+		Host:           "192.0.2.10",
+		MAC:            "02:00:00:00:00:01",
+		IntegrationRef: "demo-hub-001",
+		Attributes: []mcpapi.HomeDeviceAttributeRequest{
+			{Label: "Voltaje", Value: "110", Unit: "V"},
+		},
+		Capabilities: []mcpapi.HomeDeviceCapabilityRequest{
+			{Capability: "power.onoff", Source: "template"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("CreateHomeDevice: %v", err)
+	}
+	if createdDevice.Name != "Luz Sala Demo" || createdDevice.Type == nil || createdDevice.Type.Slug != "light" ||
+		createdDevice.Status != "active" || createdDevice.AttributeCount != 1 || createdDevice.CapabilityCount != 1 ||
+		createdDevice.Year == nil || *createdDevice.Year != 2024 {
+		t.Fatalf("dispositivo inesperado: %+v", createdDevice)
+	}
+
+	deviceList, err := client.ListHomeDevices(requestCtx, 1, mcpapi.HomeDeviceFilter{Status: "active", Query: "luz", Limit: 100})
+	if err != nil {
+		t.Fatalf("ListHomeDevices: %v", err)
+	}
+	if len(deviceList.Items) != 1 || deviceList.Total != 1 || deviceList.ActiveCount != 1 || deviceList.ArchivedCount != 0 {
+		t.Fatalf("listado de dispositivos inesperado: %+v", deviceList)
+	}
+
+	deviceDetail, err := client.GetHomeDevice(requestCtx, 1, createdDevice.ID)
+	if err != nil {
+		t.Fatalf("GetHomeDevice: %v", err)
+	}
+	if len(deviceDetail.Attributes) != 1 || len(deviceDetail.Capabilities) != 1 || deviceDetail.Host != "192.0.2.10" {
+		t.Fatalf("detalle de dispositivo inesperado: %+v", deviceDetail)
+	}
+
+	updatedDevice, err := client.UpdateHomeDevice(requestCtx, 1, createdDevice.ID, mcpapi.HomeDeviceRequest{
+		Name:           "Luz Sala Demo",
+		TypeID:         lightTypeID,
+		Brand:          "Proveedor Demo",
+		Model:          "Modelo Demo",
+		Year:           &deviceYear,
+		SerialNumber:   "demo-serial-001",
+		Location:       "Comedor",
+		Protocol:       "ewelink-ihost",
+		Host:           "192.0.2.10",
+		MAC:            "02:00:00:00:00:01",
+		IntegrationRef: "demo-hub-001",
+		Attributes: []mcpapi.HomeDeviceAttributeRequest{
+			{Label: "Voltaje", Value: "110", Unit: "V"},
+		},
+		Capabilities: []mcpapi.HomeDeviceCapabilityRequest{
+			{Capability: "power.onoff", Source: "template"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("UpdateHomeDevice: %v", err)
+	}
+	if updatedDevice.Location != "Comedor" || updatedDevice.AttributeCount != 1 || updatedDevice.CapabilityCount != 1 {
+		t.Fatalf("edición de dispositivo inesperada: %+v", updatedDevice)
+	}
+
+	if _, err := client.CreateHomeDevice(requestCtx, 1, mcpapi.HomeDeviceRequest{
+		Name: "Luz Sala Demo", TypeID: lightTypeID,
+	}); !errors.As(err, &deviceAPIErr) || deviceAPIErr.Code != "device_name_taken" {
+		t.Fatalf("nombre duplicado = %v, quiero device_name_taken", err)
+	}
+
+	archivedDevice, err := client.SetHomeDeviceStatus(requestCtx, 1, createdDevice.ID, "archived")
+	if err != nil {
+		t.Fatalf("SetHomeDeviceStatus archived: %v", err)
+	}
+	if archivedDevice.Status != "archived" {
+		t.Fatalf("estado archivado inesperado: %+v", archivedDevice)
+	}
+	restoredDevice, err := client.SetHomeDeviceStatus(requestCtx, 1, createdDevice.ID, "active")
+	if err != nil {
+		t.Fatalf("SetHomeDeviceStatus active: %v", err)
+	}
+	if restoredDevice.Status != "active" {
+		t.Fatalf("estado restaurado inesperado: %+v", restoredDevice)
+	}
+
+	if err := client.DeleteHomeDevice(requestCtx, 1, createdDevice.ID); err != nil {
+		t.Fatalf("DeleteHomeDevice: %v", err)
+	}
+	if _, err := client.GetHomeDevice(requestCtx, 1, createdDevice.ID); !errors.As(err, &deviceAPIErr) || deviceAPIErr.Code != "device_not_found" {
+		t.Fatalf("GetHomeDevice tras borrado = %v, quiero device_not_found", err)
 	}
 }
