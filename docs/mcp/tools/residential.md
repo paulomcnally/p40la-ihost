@@ -21,11 +21,11 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/reside
 | `residentials_list` | Lectura | 1 `GET` | Lista residenciales activos (default) o todos, con búsqueda por nombre |
 | `residentials_get` | Lectura | 1 `GET` | Detalle de un residencial con la cantidad de casas y gastos asociados |
 | `residentials_create` | Escritura | 1 `GET` + 1 `POST` | Crea un residencial y verifica duplicados por nombre antes del POST |
-| `residentials_update` | Escritura | 1–2 `GET` + 1 `PUT` | Edita nombre, dirección, notas y estado con merge parcial |
+| `residentials_update` | Escritura | 1 `GET` + 1 `PUT` | Edita nombre, dirección, notas y estado con merge parcial |
 | `residentials_delete` | Escritura | 1 `GET`; +1 `DELETE` si borra | Elimina de forma lógica; `dry_run` por defecto; rechaza si está en uso |
-| `residential_expenses_list` | Lectura | 1 `GET` | Lista gastos con filtros y totales pagados/pendientes por moneda |
+| `residential_expenses_list` | Lectura | 1–2 `GET` | Lista gastos con filtros y totales pagados/pendientes por moneda |
 | `residential_expenses_get` | Lectura | 1 `GET` | Detalle de un gasto común |
-| `residential_expenses_create` | Escritura | 1 `GET`; +1 `POST` si escribe | Crea un gasto de un solo pago, imputado a una casa o general |
+| `residential_expenses_create` | Escritura | 1–2 `GET`; +1 `POST` si escribe | Crea un gasto de un solo pago, imputado a una casa o general |
 | `residential_expenses_update` | Escritura | 1 `GET`; +1 `PUT` si escribe | Edita un gasto con merge parcial; `clear_home` lo hace general |
 | `residential_expenses_delete` | Escritura | 1 `GET`; +1 `DELETE` si borra | Elimina de forma lógica; `dry_run` por defecto |
 
@@ -172,7 +172,7 @@ Crea un residencial. Requiere la compuerta de escritura y **no tiene `dry_run`**
 ### Reglas
 
 - `name` vacío o solo espacios devuelve `invalid_request`; el máximo es 120 caracteres. `notes` admite hasta 500.
-- Antes del `POST`, la tool lista los residenciales y compara el nombre normalizado; si ya existe uno con el mismo nombre devuelve `already_exists` y **no** crea nada.
+- Antes del `POST`, la tool lista los residenciales y compara el nombre sin distinguir mayúsculas; si ya existe uno con el mismo nombre devuelve `already_exists` y **no** crea nada.
 - El residencial nace `active=true` y sin casas ni gastos.
 - No es idempotente en sentido estricto: repetir la llamada devuelve `already_exists` en lugar de un segundo alta.
 
@@ -181,7 +181,7 @@ Crea un residencial. Requiere la compuerta de escritura y **no tiene `dry_run`**
 | Código | Cuándo |
 |---|---|
 | `invalid_request` | `name` queda vacío |
-| `already_exists` | Ya existe un residencial con el mismo nombre (comparación normalizada) |
+| `already_exists` | Ya existe un residencial con el mismo nombre (comparación sin distinguir mayúsculas) |
 | `writes_disabled` | La compuerta de escritura está apagada; se evalúa antes de validar |
 | `api_error` | La API rechazó el alta con un error de negocio propio |
 | `auth_failed` | API key inválida, revocada o rotada |
@@ -371,6 +371,7 @@ Los filtros se combinan con AND. Sin `residential_id`/`residential` se listan lo
     {
       "id": 11,
       "residential_id": 4,
+      "home_id": null,
       "concept": "Limpieza de áreas comunes demo",
       "kind": "cleaning",
       "amount": 500,
@@ -665,7 +666,7 @@ Edita un gasto común con **merge parcial**: lo omitido conserva su valor. Tiene
 - El `residential_id` **no** se puede cambiar desde el update; para mover el gasto hay que eliminarlo y crearlo en otro residencial.
 - `home_id` reasigna la casa y debe pertenecer al residencial del gasto; si no, `home_not_in_residential`. `clear_home=true` la desasigna y `home_id` ausente la conserva.
 - `paid=true` fija `paid_at`; `paid=false` lo vuelve a `NULL`.
-- `amount` ≤ `0`, `kind` fuera de la lista o `expense_date` mal formada devuelven `invalid_request` sin escribir.
+- `amount` ≤ `0`, `concept` vacío, `kind` fuera de la lista o `expense_date` mal formada devuelven `invalid_request` sin escribir; `concept` admite hasta 200 caracteres y `notes` hasta 500.
 - Es idempotente: repetir la misma edición deja el gasto en el mismo estado.
 
 ### Errores
