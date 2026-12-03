@@ -1,20 +1,22 @@
 ---
 title: "Buscador y alta rápida de categorías en el dropdown de registros de pensión"
 id: "SPEC-181"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-02"
 updated: "2026-12-02"
+release: "2026-12-02 — merge 3daa5f13 en main; sin tag ni release.sh por instrucción del usuario"
 github_issue: 183
 ---
 
 # Buscador y alta rápida de categorías en el dropdown de registros de pensión
 
 **ID**: SPEC-181<br>
-**Estado**: pending_release<br>
+**Estado**: released<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-02<br>
 **Actualizado**: 2026-12-02<br>
+**Release**: 2026-12-02 — merge `3daa5f13` en `main`; sin tag, bump ni `release.sh` por instrucción del usuario (precedente SPEC-171)<br>
 
 ---
 
@@ -441,3 +443,4 @@ Fundamento: ningún archivo previsto aparece en `shared.affects_all` ni en `entr
 | 2026-12-02 | opencode | Creación inicial de la especificación |
 | 2026-12-02 | opencode | Renumerada de SPEC-180 a SPEC-181 por colisión con la sesión paralela de gastos comunes de residencial (#184); implementación completada y validada localmente |
 | 2026-12-02 | usuario | Pruebas manuales aprobadas («aprobada»); spec pasa a `pending_release` |
+| 2026-12-02 | opencode | Released: merge `3daa5f13` en `main`; sin tag, bump ni `release.sh` por instrucción del usuario; issue #183 cerrado |
