@@ -1,7 +1,7 @@
 ---
 title: "Buscador y alta rápida de categorías en el dropdown de registros de pensión"
 id: "SPEC-181"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-02"
 updated: "2026-12-02"
@@ -11,7 +11,7 @@ github_issue: 183
 # Buscador y alta rápida de categorías en el dropdown de registros de pensión
 
 **ID**: SPEC-181<br>
-**Estado**: in_progress<br>
+**Estado**: pending_release<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-02<br>
 **Actualizado**: 2026-12-02<br>
@@ -361,28 +361,28 @@ Fundamento: ningún archivo previsto aparece en `shared.affects_all` ni en `entr
 
 ### 7.1 Funcionales
 
-- [ ] `CA-UI-SELECT-SEARCH`: En `/pension/registros?year=2026&month=11`, los dropdowns de categoría del alta manual y de la edición inline muestran un buscador; escribir «demo» filtra sin distinguir mayúsculas ni acentos.
-- [ ] `CA-UI-SELECT-AUTOFOCUS`: Al abrir cualquiera de esos dropdowns, el cursor queda en el input del buscador y se puede escribir sin un clic adicional.
-- [ ] `CA-UI-SELECT-ADD`: La última opción de ambos dropdowns se rotula «Agregar» con ícono `plus` (clave `app.add`), y en inglés «Add».
-- [ ] `CA-UI-SELECT-ADD-VISIBLE`: Con un texto que no coincide con ninguna categoría se ve «Sin resultados» y la opción «Agregar» sigue visible y clickeable.
-- [ ] `CA-UI-SELECT-ADD-TARGET`: Al crear desde el alta manual, la categoría queda seleccionada en el campo de categoría del formulario; al crear desde la edición inline, queda seleccionada en esa fila, sin recargar ni navegar.
-- [ ] `CA-UI-SELECT-ADD-CREATE`: Elegir «Agregar» abre el modal en la misma página (la URL no cambia) con Nombre, Reparto y Moneda; al guardar, la categoría aparece en los dropdowns sin recargar la página.
-- [ ] `CA-UI-SELECT-ADD-VALIDATION`: Con nombre vacío o solo espacios, el submit está bloqueado y se muestra el error junto al campo; con error del backend, el modal queda abierto con los datos y se muestra `categorias.save_error`.
-- [ ] `CA-UX-MODAL`: El click fuera no cierra el modal; X y Cancelar están visibles en todos los estados; el overlay bloquea el fondo; Escape cierra sin crear; el modal base usa `z-[60]` y los `Select` internos `z-[90]`.
-- [ ] `CA-UX-PREREQ`: Sin hijos, el alta de registros sigue redirigiendo a Pensión → Hijos; sin categorías, el alta de registros se abre y permite crear la primera desde el dropdown.
-- [ ] `CA-UX-FEEDBACK`: Crear muestra el toast «Categoría creada» y la lista se actualiza.
-- [ ] `CA-UI-I18N`: No se agregan claves; todas las usadas existen como string en `es.json` y `en.json` y `npm run check:i18n` pasa.
-- [ ] `CA-UI-DARKMODE`: Modal, buscador, opción «Agregar» y estados vacíos son legibles en light y darkmode.
-- [ ] `CA-UI-INPUT-TOKENS`: El modal no usa `bg-white`, `text-black` ni colores hardcodeados.
-- [ ] `CA-UI-GUARDRAIL`: `npm run check:ui` y `npm run check:numbers` pasan; no hay `<select>` nativo ni `input[type=number]` nuevos.
-- [ ] `CA-UI-CREATE-MENU`: El `CreateMenu` y los estados vacíos de registros no agregan botones «Crear»/«+».
+- [x] `CA-UI-SELECT-SEARCH`: En `/pension/registros?year=2026&month=11`, los dropdowns de categoría del alta manual y de la edición inline muestran un buscador; escribir «demo» filtra sin distinguir mayúsculas ni acentos.
+- [x] `CA-UI-SELECT-AUTOFOCUS`: Al abrir cualquiera de esos dropdowns, el cursor queda en el input del buscador y se puede escribir sin un clic adicional.
+- [x] `CA-UI-SELECT-ADD`: La última opción de ambos dropdowns se rotula «Agregar» con ícono `plus` (clave `app.add`), y en inglés «Add».
+- [x] `CA-UI-SELECT-ADD-VISIBLE`: Con un texto que no coincide con ninguna categoría se ve «Sin resultados» y la opción «Agregar» sigue visible y clickeable.
+- [x] `CA-UI-SELECT-ADD-TARGET`: Al crear desde el alta manual, la categoría queda seleccionada en el campo de categoría del formulario; al crear desde la edición inline, queda seleccionada en esa fila, sin recargar ni navegar.
+- [x] `CA-UI-SELECT-ADD-CREATE`: Elegir «Agregar» abre el modal en la misma página (la URL no cambia) con Nombre, Reparto y Moneda; al guardar, la categoría aparece en los dropdowns sin recargar la página.
+- [x] `CA-UI-SELECT-ADD-VALIDATION`: Con nombre vacío o solo espacios, el submit está bloqueado y se muestra el error junto al campo; con error del backend, el modal queda abierto con los datos y se muestra `categorias.save_error`.
+- [x] `CA-UX-MODAL`: El click fuera no cierra el modal; X y Cancelar están visibles en todos los estados; el overlay bloquea el fondo; Escape cierra sin crear; el modal base usa `z-[60]` y los `Select` internos `z-[90]`.
+- [x] `CA-UX-PREREQ`: Sin hijos, el alta de registros sigue redirigiendo a Pensión → Hijos; sin categorías, el alta de registros se abre y permite crear la primera desde el dropdown.
+- [x] `CA-UX-FEEDBACK`: Crear muestra el toast «Categoría creada» y la lista se actualiza.
+- [x] `CA-UI-I18N`: No se agregan claves; todas las usadas existen como string en `es.json` y `en.json` y `npm run check:i18n` pasa.
+- [x] `CA-UI-DARKMODE`: Modal, buscador, opción «Agregar» y estados vacíos son legibles en light y darkmode.
+- [x] `CA-UI-INPUT-TOKENS`: El modal no usa `bg-white`, `text-black` ni colores hardcodeados.
+- [x] `CA-UI-GUARDRAIL`: `npm run check:ui` y `npm run check:numbers` pasan; no hay `<select>` nativo ni `input[type=number]` nuevos.
+- [x] `CA-UI-CREATE-MENU`: El `CreateMenu` y los estados vacíos de registros no agregan botones «Crear»/«+».
 
 ### 7.2 No funcionales
 
-- [ ] `CA-ARCH-IHOST`: Sin dependencias nuevas; el bundle no incorpora librerías; el modal hace como máximo un request extra (`GET /api/currencies`) por apertura.
-- [ ] `CA-TEST-LOCAL`: `cd frontend && npm run check:ui && npm run check:i18n && npm run check:numbers && npm run build`; `go build ./...` y `go test ./...` verdes.
-- [ ] `CA-SEC-SYNTHETIC`: Las pruebas usan `Categoría Demo` / `Demo Category`; no se pegan datos reales.
-- [ ] `CA-SEC-COMMIT`: `git diff --cached` solo contiene `.tsx`/`.ts` y la spec.
+- [x] `CA-ARCH-IHOST`: Sin dependencias nuevas; el bundle no incorpora librerías; el modal hace como máximo un request extra (`GET /api/currencies`) por apertura.
+- [x] `CA-TEST-LOCAL`: `cd frontend && npm run check:ui && npm run check:i18n && npm run check:numbers && npm run build`; `go build ./...` y `go test ./...` verdes.
+- [x] `CA-SEC-SYNTHETIC`: Las pruebas usan `Categoría Demo` / `Demo Category`; no se pegan datos reales.
+- [x] `CA-SEC-COMMIT`: `git diff --cached` solo contiene `.tsx`/`.ts` y la spec.
 
 ### 7.3 Testing
 
@@ -440,3 +440,4 @@ Fundamento: ningún archivo previsto aparece en `shared.affects_all` ni en `entr
 |-------|-------|-------------|
 | 2026-12-02 | opencode | Creación inicial de la especificación |
 | 2026-12-02 | opencode | Renumerada de SPEC-180 a SPEC-181 por colisión con la sesión paralela de gastos comunes de residencial (#184); implementación completada y validada localmente |
+| 2026-12-02 | usuario | Pruebas manuales aprobadas («aprobada»); spec pasa a `pending_release` |
