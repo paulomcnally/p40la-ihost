@@ -160,8 +160,8 @@ Usala para períodos de varios meses o para comparar categorías e hijos. Para *
 
 | Campo | Tipo | Obligatorio | Default | Regla |
 |---|---|---|---|---|
-| `from` | string | No | 11 meses antes del mes actual | `YYYY-MM`; debe enviarse junto con `to` |
-| `to` | string | No | Mes actual en `P40LA_TIMEZONE` | `YYYY-MM`; debe enviarse junto con `from` |
+| `from` | string | No | 11 meses antes del mes actual | `YYYY-MM`; año 1900–2100; debe enviarse junto con `to` |
+| `to` | string | No | Mes actual en `P40LA_TIMEZONE` | `YYYY-MM`; año 1900–2100; debe enviarse junto con `from` |
 | `child_id` | integer | No | — | Mayor que `0`; filtra por hijo |
 | `category_id` | integer | No | — | Mayor que `0`; filtra por categoría de pensión (`pension_category_id`) |
 | `status` | string | No | Todos | `pending`, `paid` o `rejected`; se normaliza a minúsculas; vacío = todos |
@@ -216,7 +216,7 @@ Sin `from` ni `to`, el rango por defecto son los **últimos 12 meses**, terminan
   ],
   "by_category": [
     {
-      "pension_category_id": 1,
+      "pension_category_id": 2,
       "category_name": "Colegio Demo",
       "currency": "NIO",
       "total": 350.00,
@@ -226,7 +226,7 @@ Sin `from` ni `to`, el rango por defecto son los **últimos 12 meses**, terminan
       "count": 3
     },
     {
-      "pension_category_id": 2,
+      "pension_category_id": 3,
       "category_name": "Salud Demo",
       "currency": "USD",
       "total": 60.00,
@@ -338,7 +338,7 @@ Sin `from` ni `to`, el rango por defecto son los **últimos 12 meses**, terminan
 
 | Código | Cuándo |
 |---|---|
-| `invalid_range` | Se envía solo uno de `from`/`to`, o alguno no tiene formato `YYYY-MM` |
+| `invalid_range` | Se envía solo uno de `from`/`to`, alguno no tiene formato `YYYY-MM`, o el año sale de `1900..2100` |
 | `invalid_filter` | `child_id` o `category_id` es `0` o negativo, o `status` está fuera de `pending`, `paid` y `rejected` |
 | `invalid_period` | `from` es posterior a `to` o el rango supera los 60 meses (lo valida el backend) |
 | `auth_failed` | API key inválida, revocada o rotada |

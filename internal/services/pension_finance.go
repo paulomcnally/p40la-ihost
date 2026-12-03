@@ -139,6 +139,9 @@ func parseFinancePeriod(value string) (int, int, error) {
 	if err != nil {
 		return 0, 0, fmt.Errorf("%w: usá el formato YYYY-MM", ErrPensionFinancePeriod)
 	}
+	if parsed.Year() < 1900 || parsed.Year() > 2100 {
+		return 0, 0, fmt.Errorf("%w: el año debe estar entre 1900 y 2100", ErrPensionFinancePeriod)
+	}
 	return parsed.Year(), int(parsed.Month()), nil
 }
 

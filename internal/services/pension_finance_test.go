@@ -124,6 +124,7 @@ func TestPensionFinanceSummaryRejectsInvalidInput(t *testing.T) {
 		want  error
 	}{
 		{"from inválido", PensionFinanceInput{From: "2026-13", To: "2026-12", IncludeSeries: true}, ErrPensionFinancePeriod},
+		{"año fuera de rango", PensionFinanceInput{From: "1899-01", To: "1900-01", IncludeSeries: true}, ErrPensionFinancePeriod},
 		{"from posterior", PensionFinanceInput{From: "2026-12", To: "2026-01", IncludeSeries: true}, ErrPensionFinancePeriod},
 		{"rango largo", PensionFinanceInput{From: "2021-01", To: "2026-12", IncludeSeries: true}, ErrPensionFinancePeriod},
 		{"solo from", PensionFinanceInput{From: "2026-01", IncludeSeries: true}, ErrPensionFinancePeriod},
