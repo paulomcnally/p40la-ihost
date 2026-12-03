@@ -7,7 +7,8 @@ import { useConfirmWordInput } from '../hooks/useConfirmWordInput'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
 import CreateMenu from '../components/CreateMenu'
-import Select from '../components/Select'
+import Select, { ADD_OPTION_VALUE, addOption } from '../components/Select'
+import AddPensionCategoryModal from '../components/pension/AddPensionCategoryModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { useToast } from '../components/Toast'
 import type { SupportRecord, SalaryPayment, Child, PensionCategory } from '../types'
@@ -137,6 +138,9 @@ export default function RegistrosPage() {
   const [editAmount, setEditAmount] = useState('')
   const [updating, setUpdating] = useState(false)
 
+  // Alta rápida de categoría desde el dropdown (SPEC-181)
+  const [categoryTarget, setCategoryTarget] = useState<'create' | 'edit' | null>(null)
+
   // Modales
   const [payRecord, setPayRecord] = useState<SupportRecord | null>(null)
   const [rejectRecord, setRejectRecord] = useState<SupportRecord | null>(null)
@@ -211,7 +215,10 @@ export default function RegistrosPage() {
   const nextMonth = () => (month === 12 ? updateMonthYear(1, year + 1) : updateMonthYear(month + 1, year))
 
   const childOptions = children.map((c) => ({ value: c.id, label: `${c.first_name} ${c.last_name}` }))
-  const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }))
+  const categoryOptions = [
+    ...categories.map((c) => ({ value: c.id, label: c.name })),
+    addOption(t('app.add')),
+  ]
   const pmOptions = PAYMENT_METHODS.map((pm) => ({ value: pm, label: t(`registros.paymentMethods.${pm}`) }))
 
   const totalAmount = records.reduce((s, r) => s + Number(r.amount), 0)
@@ -226,12 +233,24 @@ export default function RegistrosPage() {
       navigate('/pension/hijos')
       return
     }
-    if (categories.length === 0) {
-      showToast(t('registros.no_categories'), 'error')
-      navigate('/pension/categorias')
+    // Sin categorías ya no se redirige: el dropdown permite crear la primera (SPEC-181).
+    setShowCreate(true)
+  }
+
+  const handleCategoryChange = (value: string | number, target: 'create' | 'edit') => {
+    if (value === ADD_OPTION_VALUE) {
+      setCategoryTarget(target)
       return
     }
-    setShowCreate(true)
+    if (target === 'create') setNewCategoryId(value)
+    else setEditCategoryId(value)
+  }
+
+  const handleCategoryCreated = (created: PensionCategory) => {
+    if (categoryTarget === 'create') setNewCategoryId(created.id)
+    if (categoryTarget === 'edit') setEditCategoryId(created.id)
+    setCategoryTarget(null)
+    loadData()
   }
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -502,7 +521,14 @@ export default function RegistrosPage() {
                 <Select options={childOptions} value={newChildId} onChange={setNewChildId} placeholder={t('registros.select_child')} />
               </Field>
               <Field label={t('registros.category')}>
-                <Select options={categoryOptions} value={newCategoryId} onChange={setNewCategoryId} placeholder={t('registros.select_category')} />
+                <Select
+                  options={categoryOptions}
+                  value={newCategoryId}
+                  onChange={(v) => handleCategoryChange(v, 'create')}
+                  placeholder={t('registros.select_category')}
+                  searchable
+                  searchPlaceholder={t('app.search')}
+                />
               </Field>
               <Field label={t('registros.amount')}>
                 <input type="number" step="0.01" min="0" required value={newAmount} onChange={(e) => setNewAmount(e.target.value)} className={inputCls} />
@@ -572,7 +598,14 @@ export default function RegistrosPage() {
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Field label={t('registros.category')}>
-                      <Select options={categoryOptions} value={editCategoryId} onChange={setEditCategoryId} placeholder={t('registros.select_category')} />
+                      <Select
+                        options={categoryOptions}
+                        value={editCategoryId}
+                        onChange={(v) => handleCategoryChange(v, 'edit')}
+                        placeholder={t('registros.select_category')}
+                        searchable
+                        searchPlaceholder={t('app.search')}
+                      />
                     </Field>
                     <Field label={t('registros.amount')}>
                       <input type="number" step="0.01" min="0" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className={inputCls} />
@@ -764,6 +797,15 @@ export default function RegistrosPage() {
           busy={busy}
           onConfirm={handleReopenMonth}
           onClose={() => setShowReopenModal(false)}
+        />
+      )}
+
+      {/* Alta rápida de categoría desde el dropdown (SPEC-181) */}
+      {categoryTarget && (
+        <AddPensionCategoryModal
+          onClose={() => setCategoryTarget(null)}
+          onCreated={handleCategoryCreated}
+          extraCurrencyCodes={categories.map((c) => c.currency)}
         />
       )}
     </div>
