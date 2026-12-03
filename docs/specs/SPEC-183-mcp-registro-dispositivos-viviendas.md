@@ -1,7 +1,7 @@
 ---
 title: "MCP: registro de dispositivos por vivienda"
 id: "SPEC-183"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-03"
 updated: "2026-12-03"
@@ -11,7 +11,7 @@ github_issue: 186
 # MCP: registro de dispositivos por vivienda
 
 **ID**: SPEC-183
-**Estado**: in_progress
+**Estado**: pending_release
 **Autor**: opencode
 **Creado**: 2026-12-03
 **Actualizado**: 2026-12-03
@@ -645,3 +645,5 @@ Justificación de los `support`: `home_device_types` no tiene endpoints de edici
 | 2026-12-03 | opencode | Spec lista para implementar: estado `pending_execution`, issue #186 |
 | 2026-12-03 | developer | Implementación de las 8 tools `home_device_*`, cliente, tests, contrato, manifiestos y documentación MCP; estado `in_progress` |
 | 2026-12-03 | opencode | Se integra la investigación externa: evidencia de idempotencia (Stripe/HA/K8s) y decisión de no hacer upsert en esta iteración (`ADR-006`); nota de privacidad de `integration_ref` |
+| 2026-12-03 | qa | QA aprobó `CA-MCP-DEV-001..018` y los no funcionales con datos sintéticos; estado `pending_release` |
+| 2026-12-03 | security | Security aprobó sin hallazgos (AGE-97); listo para release |
