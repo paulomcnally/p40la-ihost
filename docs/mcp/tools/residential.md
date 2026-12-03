@@ -365,8 +365,7 @@ Los filtros se combinan con AND. Sin `residential_id`/`residential` se listan lo
       "currency_code": "NIO",
       "expense_date": "2026-11-15",
       "paid": true,
-      "paid_at": "2026-11-16T10:00:00Z",
-      "notes": ""
+      "paid_at": "2026-11-16T10:00:00Z"
     },
     {
       "id": 11,
@@ -400,7 +399,7 @@ Los filtros se combinan con AND. Sin `residential_id`/`residential` se listan lo
 
 ### Reglas
 
-- Un gasto sin `home_id` es **general del residencial**: `home_id` se omite y `home_name` no aparece.
+- Un gasto sin `home_id` es **general del residencial**: `home_id` viene `null` y `home_name` no aparece.
 - `paid_at` aparece solo en gastos pagados; `notes` se omite cuando está vacío.
 - `totals.paid` y `totals.pending` son pares `currency` + `amount`; **nunca** se suman monedas distintas y se omiten los importes en cero.
 - `kind` fuera de la lista devuelve `invalid_request` sin llamar a la API.
