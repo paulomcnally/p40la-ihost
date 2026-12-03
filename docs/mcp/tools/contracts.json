@@ -2664,7 +2664,7 @@
         "additionalProperties": false,
         "properties": {
           "entity": {
-            "description": "Entidad a buscar: service, home, bank o institution",
+            "description": "Entidad a buscar: service, home, bank, institution o residential",
             "type": "string"
           },
           "home": {
@@ -3822,7 +3822,7 @@
     },
     {
       "name": "homes_create",
-      "description": "Crea un hogar. Requiere name; address y usage son opcionales. usage: rental (default), inhabited o unused. Si ya existe un hogar con el mismo nombre devuelve already_exists con el id existente.",
+      "description": "Crea un hogar. Requiere name; address, usage y residential/residential_id son opcionales. usage: rental (default), inhabited o unused. residential permite asociarlo a un residencial por nombre o ID. Si ya existe un hogar con el mismo nombre devuelve already_exists con el id existente.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -3833,6 +3833,17 @@
           "name": {
             "description": "Nombre del hogar (obligatorio)",
             "type": "string"
+          },
+          "residential": {
+            "description": "Nombre del residencial (opcional; usá residential o residential_id)",
+            "type": "string"
+          },
+          "residential_id": {
+            "description": "ID del residencial (opcional; gana sobre residential)",
+            "type": [
+              "null",
+              "integer"
+            ]
           },
           "usage": {
             "description": "Uso: rental (default), inhabited o unused",
@@ -3852,8 +3863,68 @@
       }
     },
     {
+      "name": "homes_delete",
+      "description": "Elimina lógicamente un hogar. Requiere home_id o home. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES. No borra sus servicios ni historial.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "home": {
+            "description": "Nombre del hogar; usá home_id o home",
+            "type": "string"
+          },
+          "home_id": {
+            "description": "ID del hogar; usá home_id o home",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "homes_get",
+      "description": "Devuelve un hogar por home_id o home (nombre), con su residencial cuando lo tiene. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "home": {
+            "description": "Nombre del hogar; usá home_id o home",
+            "type": "string"
+          },
+          "home_id": {
+            "description": "ID del hogar; usá home_id o home",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
       "name": "homes_update",
-      "description": "Edita un hogar existente. Identificalo con home_id o home (nombre); si vienen ambos gana home_id. name, address y usage son opcionales: lo que se omite conserva su valor actual. address vacío limpia la dirección. usage acepta rental, inhabited o unused. No se puede cambiar el uso fuera de rental si hay un contrato o reserva activa (home_has_active_rental). Si el nombre nuevo ya existe en otro hogar devuelve already_exists. Devuelve el hogar actualizado.",
+      "description": "Edita un hogar existente. Identificalo con home_id o home (nombre); si vienen ambos gana home_id. name, address, usage y residential/residential_id son opcionales: lo que se omite conserva su valor actual. clear_residential=true desasocia el residencial. address vacío limpia la dirección. usage acepta rental, inhabited o unused. No se puede cambiar el uso fuera de rental si hay un contrato o reserva activa (home_has_active_rental). Si el nombre nuevo ya existe en otro hogar devuelve already_exists. Devuelve el hogar actualizado.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -3863,6 +3934,10 @@
               "null",
               "string"
             ]
+          },
+          "clear_residential": {
+            "description": "Si es true desasocia el residencial",
+            "type": "boolean"
           },
           "home": {
             "description": "Nombre del hogar a editar; usá home_id o home",
@@ -3880,6 +3955,17 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "residential": {
+            "description": "Nombre del residencial nuevo; si se omite se conserva",
+            "type": "string"
+          },
+          "residential_id": {
+            "description": "ID del residencial nuevo; si se omite se conserva",
+            "type": [
+              "null",
+              "integer"
             ]
           },
           "usage": {
@@ -4453,8 +4539,453 @@
       }
     },
     {
+      "name": "residential_expenses_create",
+      "description": "Crea un gasto común de un solo pago. Requiere un residencial (residential_id o residential), concept, amount, currency_id y expense_date; kind, home_id, paid y notes son opcionales. Sin home_id el gasto es general del residencial y no se imputa a una casa. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Monto mayor que cero (obligatorio)",
+            "type": "number"
+          },
+          "concept": {
+            "description": "Concepto del gasto (obligatorio)",
+            "type": "string"
+          },
+          "currency_id": {
+            "description": "ID de la moneda (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "expense_date": {
+            "description": "Fecha YYYY-MM-DD (obligatoria)",
+            "type": "string"
+          },
+          "home_id": {
+            "description": "ID de la casa que asume el gasto; omitido = general del residencial",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "kind": {
+            "description": "Tipo: maintenance, security, cleaning, fee u other (default other)",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Notas (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paid": {
+            "description": "Si ya está pagado; por defecto false",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "residential": {
+            "description": "Nombre del residencial; usá residential_id o residential",
+            "type": "string"
+          },
+          "residential_id": {
+            "description": "ID del residencial; usá residential_id o residential",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "concept",
+          "amount",
+          "currency_id",
+          "expense_date"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "residential_expenses_delete",
+      "description": "Elimina lógicamente un gasto común. Requiere expense_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "expense_id": {
+            "description": "ID del gasto común (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expense_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "residential_expenses_get",
+      "description": "Devuelve un gasto común por expense_id. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "expense_id": {
+            "description": "ID del gasto común (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expense_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "residential_expenses_list",
+      "description": "Lista gastos comunes y sus totales pagados/pendientes por moneda. Filtros opcionales: residential_id o residential, home_id, year, kind y paid. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "home_id": {
+            "description": "ID de la casa que asume el gasto (opcional)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "kind": {
+            "description": "Tipo: maintenance, security, cleaning, fee u other",
+            "type": "string"
+          },
+          "paid": {
+            "description": "Filtra pagados (true) o pendientes (false)",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "residential": {
+            "description": "Nombre del residencial; usá residential_id o residential",
+            "type": "string"
+          },
+          "residential_id": {
+            "description": "ID del residencial; usá residential_id o residential",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "year": {
+            "description": "Año YYYY (opcional)",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "residential_expenses_update",
+      "description": "Edita un gasto común. Requiere expense_id; los campos omitidos conservan su valor. home_id reasigna la casa, clear_home=true la desasigna y paid fija o limpia paid_at. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Monto nuevo mayor que cero",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "clear_home": {
+            "description": "Si es true desasigna la casa (gasto general)",
+            "type": "boolean"
+          },
+          "concept": {
+            "description": "Concepto nuevo",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency_id": {
+            "description": "Moneda nueva",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "expense_date": {
+            "description": "Fecha nueva YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expense_id": {
+            "description": "ID del gasto común (obligatorio)",
+            "type": "integer"
+          },
+          "home_id": {
+            "description": "Casa que asume el gasto; si se omite se conserva",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "kind": {
+            "description": "Tipo nuevo",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "description": "Notas nuevas",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paid": {
+            "description": "Marcar pagado (fija paid_at) o pendiente (lo limpia)",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "expense_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "residentials_create",
+      "description": "Crea un residencial. Requiere name; address y notes son opcionales. Si ya existe un residencial activo con el mismo nombre devuelve already_exists. Requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Dirección (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Nombre del residencial (obligatorio)",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Notas (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "residentials_delete",
+      "description": "Elimina lógicamente un residencial. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES. Si tiene casas o gastos asociados la API responde residential_in_use.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "residential": {
+            "description": "Nombre del residencial; usá residential_id o residential",
+            "type": "string"
+          },
+          "residential_id": {
+            "description": "ID del residencial; usá residential_id o residential",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "residentials_get",
+      "description": "Devuelve un residencial por residential_id, con la cantidad de casas y de gastos asociados. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "residential_id": {
+            "description": "ID del residencial (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "residential_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "residentials_list",
+      "description": "Lista residenciales. active=true (default) filtra los activos; query busca por nombre sin distinguir mayúsculas. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Si es true (default) solo devuelve residenciales activos",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "query": {
+            "description": "Búsqueda por nombre, sin distinguir mayúsculas",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "residentials_update",
+      "description": "Edita un residencial. Identificalo con residential_id o residential (nombre). name, address, notes y active son opcionales: lo omitido conserva su valor. Desactivar un residencial con casas o gastos devuelve residential_in_use. Requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Si está activo; si se omite se conserva",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "address": {
+            "description": "Dirección nueva; cadena vacía la limpia",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Nombre nuevo; si se omite se conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "description": "Notas nuevas; cadena vacía las limpia",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "residential": {
+            "description": "Nombre del residencial a editar; usá residential_id o residential",
+            "type": "string"
+          },
+          "residential_id": {
+            "description": "ID del residencial a editar; usá residential_id o residential",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "services_create",
-      "description": "Crea un servicio. Requiere name y un hogar (home o home_id) y una moneda (currency o currency_id). institution/institution_id, frequency, suggested_amount, icon_key, billing_type, billing_day, active, auto_generate, is_recurring, start_date y end_date son opcionales. Con active=true (default) el backend genera la factura del período actual. Si ya existe un servicio con el mismo nombre en el hogar devuelve already_exists.",
+      "description": "Crea un servicio. Requiere name y un hogar (home o home_id) y una moneda (currency o currency_id). institution/institution_id, frequency, suggested_amount, icon_key, billing_type, billing_day, active, auto_generate, is_recurring, start_date, end_date y residential/residential_id son opcionales. Con active=true (default) el backend genera la factura del período actual. Si ya existe un servicio con el mismo nombre en el hogar devuelve already_exists.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -4577,6 +5108,17 @@
               "object"
             ]
           },
+          "residential": {
+            "description": "Residencial del que es gasto común (opcional; solo scope=home)",
+            "type": "string"
+          },
+          "residential_id": {
+            "description": "ID del residencial (opcional; gana sobre residential)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
           "scope": {
             "description": "Destino: home (default) o auto",
             "type": "string"
@@ -4662,7 +5204,7 @@
     },
     {
       "name": "services_update",
-      "description": "Edita un servicio existente. Requiere service_id; los campos omitidos conservan su valor actual. Permite cambiar el destino con scope (home|auto) y home/home_id o auto/auto_id. Si cambia el ámbito y hay facturas, exige confirm_scope_change=true; puede devolver scope_change_requires_confirmation, service_has_multiple_autos o auto_mismatch. El bloque policy solo aplica a scope=auto. Devuelve el servicio actualizado.",
+      "description": "Edita un servicio existente. Requiere service_id; los campos omitidos conservan su valor actual. Permite cambiar el destino con scope (home|auto) y home/home_id o auto/auto_id. Si cambia el ámbito y hay facturas, exige confirm_scope_change=true; puede devolver scope_change_requires_confirmation, service_has_multiple_autos o auto_mismatch. residential/residential_id solo aplica a scope=home y debe coincidir con el residencial de la casa. El bloque policy solo aplica a scope=auto. Devuelve el servicio actualizado.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -4707,6 +5249,10 @@
               "null",
               "string"
             ]
+          },
+          "clear_residential": {
+            "description": "Si es true quita la etiqueta de residencial",
+            "type": "boolean"
           },
           "confirm_scope_change": {
             "description": "Confirmar el cambio de ámbito con facturas existentes",
@@ -4817,6 +5363,20 @@
             "type": [
               "null",
               "object"
+            ]
+          },
+          "residential": {
+            "description": "Nombre del residencial (opcional; solo scope=home)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "residential_id": {
+            "description": "ID del residencial (opcional; gana sobre residential)",
+            "type": [
+              "null",
+              "integer"
             ]
           },
           "scope": {

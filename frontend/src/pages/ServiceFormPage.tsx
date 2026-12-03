@@ -31,6 +31,7 @@ export default function ServiceFormPage() {
   const [formData, setFormData] = useState({
     scope: queryScope as ServiceScope,
     home_id: 0,
+    residential_id: 0,
     auto_id: queryAutoId,
     name: '',
     institution: '',
@@ -142,6 +143,7 @@ export default function ServiceFormPage() {
           ...prev,
           scope,
           home_id: svc.home_id ?? 0,
+          residential_id: svc.residential_id ?? 0,
           auto_id: svc.auto_id ?? 0,
           name: svc.name,
           institution: svc.institution || '',
@@ -287,6 +289,9 @@ export default function ServiceFormPage() {
       const data: ServiceInput = {
         scope: formData.scope,
         home_id: formData.scope === 'home' ? formData.home_id : null,
+        residential_id: formData.scope === 'home' && formData.residential_id
+          ? formData.residential_id
+          : undefined,
         auto_id: formData.scope === 'auto' ? formData.auto_id : null,
         name: formData.name,
         institution: formData.institution,
@@ -386,11 +391,36 @@ export default function ServiceFormPage() {
                 value={formData.home_id}
                 onChange={(v) => {
                   setDestinationError('')
-                  handleChange('home_id', v as number)
+                  const nextHome = homes.find(h => h.id === Number(v))
+                  setFormData(prev => ({
+                    ...prev,
+                    home_id: Number(v),
+                    residential_id: prev.residential_id === (nextHome?.residential_id ?? 0)
+                      ? prev.residential_id
+                      : 0,
+                  }))
                 }}
                 searchable
               />
               {destinationError && <p className="text-sm text-danger mt-1">{destinationError}</p>}
+              {(() => {
+                const selected = homes.find(h => h.id === formData.home_id)
+                const residentialId = selected?.residential_id ?? 0
+                if (!residentialId) return null
+                return (
+                  <div className="mt-3 flex items-center justify-between gap-4 rounded-ios-sm border border-border p-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{t('services.residential_common')}</p>
+                      <p className="text-xs text-text-secondary">{t('services.residential_hint')}</p>
+                    </div>
+                    <Toggle
+                      checked={formData.residential_id === residentialId}
+                      onChange={(checked) => handleChange('residential_id', checked ? residentialId : 0)}
+                      ariaLabel={t('services.residential_common')}
+                    />
+                  </div>
+                )
+              })()}
             </div>
           )
         ) : autos.length === 0 ? (

@@ -33,6 +33,8 @@ type ServicesCreateInput struct {
 	IsRecurring     bool               `json:"is_recurring,omitempty" jsonschema:"Recurrente (default false)"`
 	StartDate       *string            `json:"start_date,omitempty" jsonschema:"Fecha de inicio YYYY-MM-DD (opcional)"`
 	EndDate         *string            `json:"end_date,omitempty" jsonschema:"Fecha de fin YYYY-MM-DD (opcional)"`
+	Residential     string             `json:"residential,omitempty" jsonschema:"Residencial del que es gasto común (opcional; solo scope=home)"`
+	ResidentialID   *int64             `json:"residential_id,omitempty" jsonschema:"ID del residencial (opcional; gana sobre residential)"`
 	Policy          *api.ServicePolicy `json:"policy,omitempty" jsonschema:"Póliza opcional para un servicio de auto de institución aseguradora"`
 }
 
@@ -151,6 +153,14 @@ func (t *Toolset) servicesCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 	if err != nil {
 		return toResult(err)
 	}
+	var residentialID *int64
+	if scope == "home" && (in.ResidentialID != nil || strings.TrimSpace(in.Residential) != "") {
+		residential, err := t.resolveResidential(ctx, in.ResidentialID, in.Residential)
+		if err != nil {
+			return toResult(err)
+		}
+		residentialID = &residential.ID
+	}
 	var institution *api.Institution
 	if in.InstitutionID != nil {
 		institution, err = t.resolveInstitution(ctx, in.InstitutionID, "")
@@ -211,6 +221,7 @@ func (t *Toolset) servicesCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 		IsRecurring:     in.IsRecurring,
 		StartDate:       trimPtr(in.StartDate),
 		EndDate:         trimPtr(in.EndDate),
+		ResidentialID:   residentialID,
 	}
 	if scope == "home" {
 		req.HomeID = &home.ID
@@ -270,6 +281,9 @@ type ServicesUpdateInput struct {
 	IsRecurring        *bool              `json:"is_recurring,omitempty" jsonschema:"Recurrente"`
 	StartDate          *string            `json:"start_date,omitempty" jsonschema:"Fecha de inicio YYYY-MM-DD"`
 	EndDate            *string            `json:"end_date,omitempty" jsonschema:"Fecha de fin YYYY-MM-DD"`
+	Residential        *string            `json:"residential,omitempty" jsonschema:"Nombre del residencial (opcional; solo scope=home)"`
+	ResidentialID      *int64             `json:"residential_id,omitempty" jsonschema:"ID del residencial (opcional; gana sobre residential)"`
+	ClearResidential   bool               `json:"clear_residential,omitempty" jsonschema:"Si es true quita la etiqueta de residencial"`
 	Policy             *api.ServicePolicy `json:"policy,omitempty" jsonschema:"Póliza opcional para un servicio de auto"`
 	ConfirmScopeChange bool               `json:"confirm_scope_change,omitempty" jsonschema:"Confirmar el cambio de ámbito con facturas existentes"`
 }
@@ -341,10 +355,22 @@ func (t *Toolset) servicesUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		currencyID = currency.ID
 	}
 
+	residentialID := current.ResidentialID
+	if in.ClearResidential || scope != "home" {
+		residentialID = nil
+	} else if in.ResidentialID != nil || (in.Residential != nil && strings.TrimSpace(*in.Residential) != "") {
+		residential, err := t.resolveResidential(ctx, in.ResidentialID, derefOrEmpty(in.Residential))
+		if err != nil {
+			return toResult(err)
+		}
+		residentialID = &residential.ID
+	}
+
 	req := api.ServiceCreateRequest{
 		Scope:           scope,
 		HomeID:          homeID,
 		AutoID:          autoID,
+		ResidentialID:   residentialID,
 		Name:            current.Name,
 		Institution:     current.Institution,
 		InstitutionID:   current.InstitutionID,
@@ -531,4 +557,11 @@ func trimPtr(raw *string) *string {
 		return nil
 	}
 	return &value
+}
+
+func derefOrEmpty(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }

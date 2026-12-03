@@ -9,10 +9,12 @@ import (
 
 // Home es el subconjunto de un hogar que necesita el MCP.
 type Home struct {
-	ID      int64  `json:"id"`
-	Name    string `json:"name"`
-	Address string `json:"address,omitempty"`
-	Usage   string `json:"usage"`
+	ID              int64  `json:"id"`
+	Name            string `json:"name"`
+	Address         string `json:"address,omitempty"`
+	Usage           string `json:"usage"`
+	ResidentialID   *int64 `json:"residential_id,omitempty"`
+	ResidentialName string `json:"residential_name,omitempty"`
 }
 
 // Institution es el subconjunto de una institución que necesita el MCP.
@@ -51,17 +53,19 @@ type InstitutionCategory struct {
 
 // HomeCreateRequest es el contrato de POST /api/homes.
 type HomeCreateRequest struct {
-	Name    string `json:"name"`
-	Address string `json:"address,omitempty"`
-	Usage   string `json:"usage,omitempty"`
+	Name          string `json:"name"`
+	Address       string `json:"address,omitempty"`
+	Usage         string `json:"usage,omitempty"`
+	ResidentialID *int64 `json:"residential_id,omitempty"`
 }
 
 // HomeUpdateRequest es el contrato de PUT /api/homes/{id}. El backend reemplaza
 // el registro, por eso la tool envía siempre name, address y usage completos.
 type HomeUpdateRequest struct {
-	Name    string `json:"name"`
-	Address string `json:"address"`
-	Usage   string `json:"usage"`
+	Name          string `json:"name"`
+	Address       string `json:"address"`
+	Usage         string `json:"usage"`
+	ResidentialID *int64 `json:"residential_id"`
 }
 
 // InstitutionCreateRequest es el contrato de POST /api/institutions.
@@ -95,6 +99,7 @@ type ServiceCreateRequest struct {
 	AutoID             *int64         `json:"auto_id,omitempty"`
 	Name               string         `json:"name"`
 	Institution        string         `json:"institution,omitempty"`
+	ResidentialID      *int64         `json:"residential_id,omitempty"`
 	CurrencyID         int64          `json:"currency_id"`
 	Frequency          string         `json:"frequency,omitempty"`
 	SuggestedAmount    float64        `json:"suggested_amount,omitempty"`
@@ -118,6 +123,27 @@ func (c *Client) ListHomes(ctx context.Context) ([]Home, error) {
 		return nil, err
 	}
 	return homes, nil
+}
+
+// HomesAPI es el contrato de lectura y borrado de hogares (SPEC-180).
+type HomesAPI interface {
+	GetHome(ctx context.Context, id int64) (*Home, error)
+	DeleteHome(ctx context.Context, id int64) error
+}
+
+// GetHome consulta GET /api/homes/{id}.
+func (c *Client) GetHome(ctx context.Context, id int64) (*Home, error) {
+	var home Home
+	if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/homes/%d", id), nil, &home, nil); err != nil {
+		return nil, err
+	}
+	return &home, nil
+}
+
+// DeleteHome elimina lógicamente un hogar.
+func (c *Client) DeleteHome(ctx context.Context, id int64) error {
+	headers := map[string]string{sourceHeader: sourceMCP}
+	return c.doJSON(ctx, http.MethodDelete, fmt.Sprintf("/api/homes/%d", id), nil, nil, headers)
 }
 
 // CreateHome crea un hogar.

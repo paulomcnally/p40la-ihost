@@ -86,6 +86,48 @@ func (contractAPI) UpdateHome(context.Context, int64, api.HomeUpdateRequest) (*a
 	return &api.Home{}, nil
 }
 
+func (contractAPI) GetHome(_ context.Context, id int64) (*api.Home, error) {
+	return &api.Home{ID: id}, nil
+}
+
+func (contractAPI) DeleteHome(context.Context, int64) error { return nil }
+
+func (contractAPI) ListResidentials(context.Context, bool, string) ([]api.Residential, error) {
+	return nil, nil
+}
+
+func (contractAPI) GetResidential(_ context.Context, id int64) (*api.Residential, error) {
+	return &api.Residential{ID: id}, nil
+}
+
+func (contractAPI) CreateResidential(context.Context, api.ResidentialRequest) (*api.Residential, error) {
+	return &api.Residential{}, nil
+}
+
+func (contractAPI) UpdateResidential(context.Context, int64, api.ResidentialRequest) (*api.Residential, error) {
+	return &api.Residential{}, nil
+}
+
+func (contractAPI) DeleteResidential(context.Context, int64) error { return nil }
+
+func (contractAPI) ListResidentialExpenses(context.Context, api.ResidentialExpenseFilter) (*api.ResidentialExpenseList, error) {
+	return &api.ResidentialExpenseList{}, nil
+}
+
+func (contractAPI) GetResidentialExpense(_ context.Context, id int64) (*api.ResidentialExpense, error) {
+	return &api.ResidentialExpense{ID: id}, nil
+}
+
+func (contractAPI) CreateResidentialExpense(context.Context, api.ResidentialExpenseRequest) (*api.ResidentialExpense, error) {
+	return &api.ResidentialExpense{}, nil
+}
+
+func (contractAPI) UpdateResidentialExpense(context.Context, int64, api.ResidentialExpenseRequest) (*api.ResidentialExpense, error) {
+	return &api.ResidentialExpense{}, nil
+}
+
+func (contractAPI) DeleteResidentialExpense(context.Context, int64) error { return nil }
+
 func (contractAPI) ListInstitutions(context.Context) ([]api.Institution, error) { return nil, nil }
 
 func (contractAPI) CreateInstitution(context.Context, api.InstitutionCreateRequest) (*api.Institution, error) {

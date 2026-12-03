@@ -40,3 +40,9 @@ func (m *Module) RegisterRoutes(mux *http.ServeMux, auth func(http.Handler) http
 
 // Service expone el servicio para tests de integración.
 func (m *Module) Service() *Service { return m.service }
+
+// SetResidentialExpenseSource conecta los gastos comunes del residencial en
+// las finanzas de la casa (SPEC-180, P1).
+func (m *Module) SetResidentialExpenseSource(source ResidentialExpenseSource) {
+	m.service.SetResidentialExpenseSource(source)
+}

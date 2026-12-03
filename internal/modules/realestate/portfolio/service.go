@@ -7,19 +7,32 @@ import (
 	"sort"
 	"time"
 
+	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/modules"
 )
 
 // Service contiene la lógica de negocio del resumen (ARCH-MODULES).
 type Service struct {
-	storage *Storage
-	states  modules.HomeStateProvider
-	now     func() time.Time
+	storage      *Storage
+	states       modules.HomeStateProvider
+	residentials ResidentialExpenseSource
+	now          func() time.Time
+}
+
+// ResidentialExpenseSource expone los gastos comunes imputados a una casa
+// (SPEC-180, P1). Lo implementa el módulo home.residential.
+type ResidentialExpenseSource interface {
+	ExpensesByHome(ctx context.Context, homeID int64, from, to string) ([]models.ResidentialExpense, error)
 }
 
 // NewService construye el servicio con el proveedor de estados de viviendas.
 func NewService(st *Storage, states modules.HomeStateProvider) *Service {
 	return &Service{storage: st, states: states, now: time.Now}
+}
+
+// SetResidentialExpenseSource conecta los gastos comunes del residencial.
+func (s *Service) SetResidentialExpenseSource(source ResidentialExpenseSource) {
+	s.residentials = source
 }
 
 // Summary calcula el resumen del mes indicado. Si year y month son 0, usa el
@@ -198,6 +211,7 @@ func (s *Service) HomeFinances(ctx context.Context, homeID int64, year, month in
 	servicesByMonth := make(map[string]map[string]float64)
 	maintenanceByMonth := make(map[string]map[string]float64)
 	commissionByMonth := make(map[string]map[string]float64)
+	residentialByMonth := make(map[string]map[string]float64)
 
 	for _, row := range data.Payments {
 		key := monthOf(row.PaidAt)
@@ -231,6 +245,21 @@ func (s *Service) HomeFinances(ctx context.Context, homeID int64, year, month in
 		if monthKeys[key] && amount > 0 {
 			addCurrency(expensesByMonth, key, row.Currency, amount)
 			addCurrency(commissionByMonth, key, row.Currency, amount)
+		}
+	}
+	var residentialRows []models.ResidentialExpense
+	if s.residentials != nil {
+		residentialRows, err = s.residentials.ExpensesByHome(ctx, homeID,
+			windowStart.Format("2006-01-02"), p.End)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range residentialRows {
+			key := monthOf(row.ExpenseDate)
+			if monthKeys[key] {
+				addCurrency(expensesByMonth, key, row.CurrencyCode, row.Amount)
+				addCurrency(residentialByMonth, key, row.CurrencyCode, row.Amount)
+			}
 		}
 	}
 
@@ -282,6 +311,26 @@ func (s *Service) HomeFinances(ctx context.Context, homeID int64, year, month in
 			Amounts:     []Money{{Currency: row.Currency, Amount: row.Amount}},
 			BillID:      &billID,
 			ServiceID:   &serviceID,
+		})
+	}
+
+	for _, row := range residentialRows {
+		if monthOf(row.ExpenseDate) != selectedKey {
+			continue
+		}
+		status := "pending"
+		if row.Paid {
+			status = "paid"
+		} else {
+			pendingExpenseMap[row.CurrencyCode] += row.Amount
+		}
+		items = append(items, FinanceItem{
+			Type:        "residential",
+			Date:        row.ExpenseDate,
+			Description: row.Concept,
+			Detail:      row.Kind,
+			Status:      status,
+			Amounts:     []Money{{Currency: row.CurrencyCode, Amount: row.Amount}},
 		})
 	}
 
@@ -368,6 +417,7 @@ func (s *Service) HomeFinances(ctx context.Context, homeID int64, year, month in
 		{"services", servicesByMonth},
 		{"maintenance", maintenanceByMonth},
 		{"commission", commissionByMonth},
+		{"residential", residentialByMonth},
 	}
 	for _, item := range breakdowns {
 		amounts := toMoney(item.data[selectedKey])

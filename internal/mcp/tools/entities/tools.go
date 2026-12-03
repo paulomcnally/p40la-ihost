@@ -11,13 +11,19 @@ import (
 
 // Toolset agrupa las dependencias de las tools de entidades.
 type Toolset struct {
-	client api.API
-	cfg    config.Config
+	client       api.API
+	residentials api.ResidentialAPI
+	cfg          config.Config
 }
 
-// New crea un Toolset.
+// New crea un Toolset. Si el cliente implementa ResidentialAPI, las tools de
+// hogares y servicios pueden resolver residenciales (SPEC-180).
 func New(client api.API, cfg config.Config) *Toolset {
-	return &Toolset{client: client, cfg: cfg}
+	t := &Toolset{client: client, cfg: cfg}
+	if residentials, ok := client.(api.ResidentialAPI); ok {
+		t.residentials = residentials
+	}
+	return t
 }
 
 // Register monta las cuatro tools de alta en el servidor MCP.
@@ -33,8 +39,9 @@ func (t *Toolset) Register(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "homes_create",
-		Description: "Crea un hogar. Requiere name; address y usage son opcionales. " +
+		Description: "Crea un hogar. Requiere name; address, usage y residential/residential_id son opcionales. " +
 			"usage: rental (default), inhabited o unused. " +
+			"residential permite asociarlo a un residencial por nombre o ID. " +
 			"Si ya existe un hogar con el mismo nombre devuelve already_exists con el id existente.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
 	}, t.homesCreate)
@@ -42,13 +49,27 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "homes_update",
 		Description: "Edita un hogar existente. Identificalo con home_id o home (nombre); si vienen ambos gana home_id. " +
-			"name, address y usage son opcionales: lo que se omite conserva su valor actual. " +
+			"name, address, usage y residential/residential_id son opcionales: lo que se omite conserva su valor actual. " +
+			"clear_residential=true desasocia el residencial. " +
 			"address vacío limpia la dirección. usage acepta rental, inhabited o unused. " +
 			"No se puede cambiar el uso fuera de rental si hay un contrato o reserva activa " +
 			"(home_has_active_rental). Si el nombre nuevo ya existe en otro hogar devuelve already_exists. " +
 			"Devuelve el hogar actualizado.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
 	}, t.homesUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "homes_get",
+		Description: "Devuelve un hogar por home_id o home (nombre), con su residencial cuando lo tiene. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.homesGet)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "homes_delete",
+		Description: "Elimina lógicamente un hogar. Requiere home_id o home. dry_run viene activado por defecto; " +
+			"con false exige P40LA_MCP_ALLOW_WRITES. No borra sus servicios ni historial.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.homesDelete)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "institutions_create",
@@ -94,7 +115,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Name: "services_create",
 		Description: "Crea un servicio. Requiere name y un hogar (home o home_id) y una moneda (currency o currency_id). " +
 			"institution/institution_id, frequency, suggested_amount, icon_key, billing_type, billing_day, active, " +
-			"auto_generate, is_recurring, start_date y end_date son opcionales. " +
+			"auto_generate, is_recurring, start_date, end_date y residential/residential_id son opcionales. " +
 			"Con active=true (default) el backend genera la factura del período actual. " +
 			"Si ya existe un servicio con el mismo nombre en el hogar devuelve already_exists.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
@@ -106,6 +127,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 			"Permite cambiar el destino con scope (home|auto) y home/home_id o auto/auto_id. " +
 			"Si cambia el ámbito y hay facturas, exige confirm_scope_change=true; puede devolver " +
 			"scope_change_requires_confirmation, service_has_multiple_autos o auto_mismatch. " +
+			"residential/residential_id solo aplica a scope=home y debe coincidir con el residencial de la casa. " +
 			"El bloque policy solo aplica a scope=auto. Devuelve el servicio actualizado.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
 	}, t.servicesUpdate)

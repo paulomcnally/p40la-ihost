@@ -268,8 +268,8 @@ export interface PortfolioSummary {
   state_counts: Record<string, number>
 }
 
-export type FinanceItemType = 'payment' | 'reservation' | 'bill' | 'maintenance' | 'commission'
-export type FinanceBreakdownKind = 'services' | 'maintenance' | 'commission'
+export type FinanceItemType = 'payment' | 'reservation' | 'bill' | 'maintenance' | 'commission' | 'residential'
+export type FinanceBreakdownKind = 'services' | 'maintenance' | 'commission' | 'residential'
 
 export interface FinanceMonth {
   year: number

@@ -18,7 +18,7 @@ func NewServiceStorage(db *sql.DB) *ServiceStorage {
 }
 
 const serviceColumns = `
-	id, scope, home_id, auto_id, name, institution, currency_id, frequency,
+	id, scope, home_id, auto_id, residential_id, name, institution, currency_id, frequency,
 	suggested_amount, active, icon_key, billing_type, billing_day, auto_generate,
 	institution_id, institution_analyzer_id,
 	start_date, end_date, is_recurring, webhook_uuid,
@@ -34,7 +34,7 @@ const serviceColumns = `
 // serviceColumnsQualified es serviceColumns con el alias s para queries que
 // hacen JOIN con services (SPEC-151).
 const serviceColumnsQualified = `
-	s.id, s.scope, s.home_id, s.auto_id, s.name, s.institution, s.currency_id, s.frequency,
+	s.id, s.scope, s.home_id, s.auto_id, s.residential_id, s.name, s.institution, s.currency_id, s.frequency,
 	s.suggested_amount, s.active, s.icon_key, s.billing_type, s.billing_day, s.auto_generate,
 	s.institution_id, s.institution_analyzer_id,
 	s.start_date, s.end_date, s.is_recurring, s.webhook_uuid,
@@ -148,9 +148,9 @@ type execer interface {
 
 func insertService(ctx context.Context, db execer, svc *models.Service) (int64, error) {
 	result, err := db.ExecContext(ctx, `
-		INSERT INTO services (scope, home_id, auto_id, name, institution, currency_id, frequency, suggested_amount, active, icon_key, billing_type, billing_day, auto_generate, institution_id, institution_analyzer_id, start_date, end_date, is_recurring, webhook_uuid, automation_account_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, svc.Scope, svc.HomeID, svc.AutoID, svc.Name, svc.Institution, svc.CurrencyID, svc.Frequency, svc.SuggestedAmount, svc.Active, svc.IconKey, svc.BillingType, svc.BillingDay, svc.AutoGenerate, svc.InstitutionID, svc.InstitutionAnalyzerID, svc.StartDate, svc.EndDate, svc.IsRecurring, svc.WebhookUUID, svc.AutomationAccountID)
+		INSERT INTO services (scope, home_id, auto_id, residential_id, name, institution, currency_id, frequency, suggested_amount, active, icon_key, billing_type, billing_day, auto_generate, institution_id, institution_analyzer_id, start_date, end_date, is_recurring, webhook_uuid, automation_account_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, svc.Scope, svc.HomeID, svc.AutoID, svc.ResidentialID, svc.Name, svc.Institution, svc.CurrencyID, svc.Frequency, svc.SuggestedAmount, svc.Active, svc.IconKey, svc.BillingType, svc.BillingDay, svc.AutoGenerate, svc.InstitutionID, svc.InstitutionAnalyzerID, svc.StartDate, svc.EndDate, svc.IsRecurring, svc.WebhookUUID, svc.AutomationAccountID)
 	if err != nil {
 		return 0, fmt.Errorf("insertar servicio: %w", err)
 	}
@@ -169,13 +169,13 @@ func insertService(ctx context.Context, db execer, svc *models.Service) (int64, 
 func (s *ServiceStorage) Update(ctx context.Context, svc *models.Service) (*models.Service, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE services
-		SET scope = ?, home_id = ?, auto_id = ?, name = ?, institution = ?, currency_id = ?, frequency = ?,
+		SET scope = ?, home_id = ?, auto_id = ?, residential_id = ?, name = ?, institution = ?, currency_id = ?, frequency = ?,
 		    suggested_amount = ?, active = ?, icon_key = ?, billing_type = ?, billing_day = ?, auto_generate = ?,
 		    institution_id = ?, institution_analyzer_id = ?, start_date = ?, end_date = ?, is_recurring = ?,
 		    automation_account_id = ?,
 		    updated_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND deleted_at IS NULL
-	`, svc.Scope, svc.HomeID, svc.AutoID, svc.Name, svc.Institution, svc.CurrencyID, svc.Frequency,
+	`, svc.Scope, svc.HomeID, svc.AutoID, svc.ResidentialID, svc.Name, svc.Institution, svc.CurrencyID, svc.Frequency,
 		svc.SuggestedAmount, svc.Active, svc.IconKey, svc.BillingType, svc.BillingDay, svc.AutoGenerate,
 		svc.InstitutionID, svc.InstitutionAnalyzerID, svc.StartDate, svc.EndDate, svc.IsRecurring,
 		svc.AutomationAccountID, svc.ID)
@@ -224,7 +224,7 @@ func scanService(row *sql.Row) (*models.Service, error) {
 	var svc models.Service
 	var deletedAt sql.NullTime
 	var billingDay sql.NullInt64
-	var homeID, autoID sql.NullInt64
+	var homeID, autoID, residentialID sql.NullInt64
 	var institutionID, institutionAnalyzerID sql.NullInt64
 	var latestBillStatus sql.NullString
 	var startDate, endDate sql.NullString
@@ -232,7 +232,7 @@ func scanService(row *sql.Row) (*models.Service, error) {
 	var webhookUUID sql.NullString
 	var lastWebhookRequest sql.NullTime
 	var automationAccountID sql.NullInt64
-	if err := row.Scan(&svc.ID, &svc.Scope, &homeID, &autoID, &svc.Name, &institution, &svc.CurrencyID,
+	if err := row.Scan(&svc.ID, &svc.Scope, &homeID, &autoID, &residentialID, &svc.Name, &institution, &svc.CurrencyID,
 		&svc.Frequency, &svc.SuggestedAmount, &svc.Active, &svc.IconKey, &svc.BillingType, &billingDay, &svc.AutoGenerate,
 		&institutionID, &institutionAnalyzerID, &startDate, &endDate, &svc.IsRecurring, &webhookUUID,
 		&lastWebhookRequest, &automationAccountID, &latestBillStatus, &svc.IsInsurance, &deletedAt, &svc.CreatedAt, &svc.UpdatedAt); err != nil {
@@ -246,6 +246,9 @@ func scanService(row *sql.Row) (*models.Service, error) {
 	}
 	if autoID.Valid {
 		svc.AutoID = &autoID.Int64
+	}
+	if residentialID.Valid {
+		svc.ResidentialID = &residentialID.Int64
 	}
 	svc.Institution = institution.String
 	svc.WebhookUUID = webhookUUID.String
@@ -286,7 +289,7 @@ func scanServices(rows *sql.Rows) ([]models.Service, error) {
 		var svc models.Service
 		var deletedAt sql.NullTime
 		var billingDay sql.NullInt64
-		var homeID, autoID sql.NullInt64
+		var homeID, autoID, residentialID sql.NullInt64
 		var institutionID, institutionAnalyzerID sql.NullInt64
 		var latestBillStatus sql.NullString
 		var startDate, endDate sql.NullString
@@ -294,7 +297,7 @@ func scanServices(rows *sql.Rows) ([]models.Service, error) {
 		var webhookUUID sql.NullString
 		var lastWebhookRequest sql.NullTime
 		var automationAccountID sql.NullInt64
-		if err := rows.Scan(&svc.ID, &svc.Scope, &homeID, &autoID, &svc.Name, &institution, &svc.CurrencyID,
+		if err := rows.Scan(&svc.ID, &svc.Scope, &homeID, &autoID, &residentialID, &svc.Name, &institution, &svc.CurrencyID,
 			&svc.Frequency, &svc.SuggestedAmount, &svc.Active, &svc.IconKey, &svc.BillingType, &billingDay, &svc.AutoGenerate,
 			&institutionID, &institutionAnalyzerID, &startDate, &endDate, &svc.IsRecurring, &webhookUUID,
 			&lastWebhookRequest, &automationAccountID, &latestBillStatus, &svc.IsInsurance, &deletedAt, &svc.CreatedAt, &svc.UpdatedAt); err != nil {
@@ -305,6 +308,9 @@ func scanServices(rows *sql.Rows) ([]models.Service, error) {
 		}
 		if autoID.Valid {
 			svc.AutoID = &autoID.Int64
+		}
+		if residentialID.Valid {
+			svc.ResidentialID = &residentialID.Int64
 		}
 		svc.Institution = institution.String
 		svc.WebhookUUID = webhookUUID.String

@@ -106,7 +106,13 @@
         "internal/mcp/tools/toolkit/toolkit.go",
         "internal/api/home_handlers.go",
         "internal/services/home.go",
-        "internal/storage/home.go"
+        "internal/storage/home.go",
+        "internal/mcp/api/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
       ],
       "endpoints": [
         "GET /api/homes",
@@ -130,7 +136,13 @@
         "internal/mcp/tools/toolkit/toolkit.go",
         "internal/api/home_handlers.go",
         "internal/services/home.go",
-        "internal/storage/home.go"
+        "internal/storage/home.go",
+        "internal/mcp/api/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
       ],
       "endpoints": [
         "GET /api/homes",
@@ -233,7 +245,8 @@
         "internal/models/institution.go",
         "internal/api/auto_handlers.go",
         "internal/storage/auto.go",
-        "internal/storage/auto_service.go"
+        "internal/storage/auto_service.go",
+        "internal/mcp/api/residential.go"
       ],
       "endpoints": [
         "POST /api/services",
@@ -242,7 +255,8 @@
         "GET /api/currencies",
         "GET /api/institution-categories",
         "GET /api/institutions",
-        "GET /api/autos"
+        "GET /api/autos",
+        "GET /api/residentials"
       ],
       "tests": [
         "internal/mcp/tools/entities/tools_test.go",
@@ -278,13 +292,20 @@
         "internal/models/service.go",
         "internal/models/institution.go",
         "internal/storage/auto.go",
-        "internal/mcp/api/autos.go"
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
       ],
       "endpoints": [
         "GET /api/homes",
         "GET /api/institutions",
         "GET /api/banks",
-        "GET /api/services"
+        "GET /api/services",
+        "GET /api/residentials"
       ],
       "tests": [
         "internal/mcp/tools/entities/tools_test.go",
@@ -1546,7 +1567,8 @@
         "internal/mcp/api/reads.go",
         "internal/mcp/tools/toolkit/read.go",
         "internal/mcp/tools/toolkit/toolkit.go",
-        "internal/models/service.go"
+        "internal/models/service.go",
+        "internal/mcp/api/residential.go"
       ],
       "endpoints": [
         "GET /api/services/{id}"
@@ -2407,7 +2429,8 @@
         "internal/storage/auto_service.go",
         "internal/models/service.go",
         "internal/models/auto_service.go",
-        "internal/models/institution.go"
+        "internal/models/institution.go",
+        "internal/mcp/api/residential.go"
       ],
       "endpoints": [
         "GET /api/services/{id}",
@@ -2451,7 +2474,8 @@
         "internal/storage/auto_service.go",
         "internal/models/service.go",
         "internal/models/auto_service.go",
-        "internal/models/institution.go"
+        "internal/models/institution.go",
+        "internal/mcp/api/residential.go"
       ],
       "endpoints": [
         "GET /api/services/{id}",
@@ -2459,7 +2483,8 @@
         "GET /api/homes",
         "GET /api/currencies",
         "GET /api/institutions",
-        "GET /api/autos"
+        "GET /api/autos",
+        "GET /api/residentials"
       ],
       "tests": [
         "internal/mcp/tools/entities/tools_test.go",
@@ -2918,6 +2943,348 @@
         "internal/mcp/tools/all/contract_test.go",
         "internal/api/mcp_backend_contract_test.go",
         "internal/services/support_record_test.go"
+      ]
+    },
+    {
+      "name": "residentials_create",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/residentials.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/residential/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "POST /api/residentials"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residentials_get",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/residentials.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residentials/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residentials_list",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/residentials.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residentials"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residentials_update",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/residentials.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residentials/{id}",
+        "PUT /api/residentials/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residentials_delete",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/residentials.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residentials/{id}",
+        "DELETE /api/residentials/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residential_expenses_create",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/expenses.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/residential/residential.go",
+        "internal/mcp/tools/residential/expenses.go",
+        "internal/models/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residentials",
+        "POST /api/residential-expenses"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residential_expenses_get",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/expenses.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/residential/residential.go",
+        "internal/mcp/tools/residential/expenses.go",
+        "internal/models/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residential-expenses/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residential_expenses_list",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/expenses.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/residential/residential.go",
+        "internal/mcp/tools/residential/expenses.go",
+        "internal/models/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residential-expenses"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residential_expenses_update",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/expenses.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/residential/residential.go",
+        "internal/mcp/tools/residential/expenses.go",
+        "internal/models/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residential-expenses/{id}",
+        "PUT /api/residential-expenses/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "residential_expenses_delete",
+      "docs": [
+        "docs/mcp/tools/residential.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/residential/expenses.go"
+      ],
+      "dependencies": [
+        "internal/mcp/api/residential.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/residential/residential.go",
+        "internal/mcp/tools/residential/expenses.go",
+        "internal/models/residential.go",
+        "internal/modules/home/residential/model.go",
+        "internal/modules/home/residential/storage.go",
+        "internal/modules/home/residential/service.go",
+        "internal/modules/home/residential/handlers.go",
+        "internal/modules/home/residential/module.go"
+      ],
+      "endpoints": [
+        "GET /api/residential-expenses/{id}",
+        "DELETE /api/residential-expenses/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/residential/residential_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "homes_get",
+      "docs": [
+        "docs/mcp/tools/entities.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/entities/homes.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/entities/resolve.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/entities.go",
+        "internal/api/home_handlers.go",
+        "internal/services/home.go",
+        "internal/storage/home.go"
+      ],
+      "endpoints": [
+        "GET /api/homes"
+      ],
+      "tests": [
+        "internal/mcp/tools/entities/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "homes_delete",
+      "docs": [
+        "docs/mcp/tools/entities.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/entities/homes.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/entities/resolve.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/entities.go",
+        "internal/api/home_handlers.go",
+        "internal/services/home.go",
+        "internal/storage/home.go"
+      ],
+      "endpoints": [
+        "GET /api/homes",
+        "DELETE /api/homes/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/entities/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
       ]
     }
   ],

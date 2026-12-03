@@ -7,6 +7,8 @@ export interface Home {
   address: string
   sort_order: number
   usage: HomeUsage
+  residential_id?: number | null
+  residential_name?: string
   photo_updated_at?: string | null
 }
 
@@ -34,6 +36,7 @@ export interface Service {
   scope: 'home' | 'auto'
   home_id: number | null
   auto_id?: number | null
+  residential_id?: number | null
   name: string
   institution: string
   currency_id: number

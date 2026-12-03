@@ -233,6 +233,20 @@ func (s *ServiceService) CreateWithPolicy(ctx context.Context, svc *models.Servi
 	return created, nil
 }
 
+// validateServiceResidential exige que el residencial etiquetado sea el de la
+// casa del servicio (SPEC-180, P1).
+func validateServiceResidential(svc *models.Service, home *models.Home) error {
+	if svc.ResidentialID == nil || *svc.ResidentialID == 0 {
+		svc.ResidentialID = nil
+		return nil
+	}
+	if home.ResidentialID == nil || *home.ResidentialID != *svc.ResidentialID {
+		return serviceBadRequest("residential_mismatch",
+			"el residencial del servicio debe coincidir con el de la casa")
+	}
+	return nil
+}
+
 func (s *ServiceService) validatePolicy(svc *models.Service, policy *models.AutoServicePolicy) error {
 	if policy == nil || svc.Scope != models.ScopeAuto {
 		return nil
@@ -493,6 +507,9 @@ func (s *ServiceService) validate(ctx context.Context, svc *models.Service) erro
 		if home == nil {
 			return serviceNotFound("not_found", "el hogar seleccionado no existe")
 		}
+		if err := validateServiceResidential(svc, home); err != nil {
+			return err
+		}
 	case models.ScopeAuto:
 		if svc.AutoID == nil || *svc.AutoID == 0 {
 			return serviceBadRequest("invalid_request", "scope=auto requiere auto_id")
@@ -510,6 +527,7 @@ func (s *ServiceService) validate(ctx context.Context, svc *models.Service) erro
 		if auto == nil {
 			return serviceNotFound("not_found", "el auto seleccionado no existe")
 		}
+		svc.ResidentialID = nil
 	}
 
 	if svc.CurrencyID == 0 {

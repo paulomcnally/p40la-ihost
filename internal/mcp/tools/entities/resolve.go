@@ -356,3 +356,32 @@ func (t *Toolset) resolveInstitution(ctx context.Context, id *int64, name string
 		}
 	}
 }
+
+// resolveResidential resuelve un residencial por ID o por nombre exacto
+// (SPEC-180).
+func (t *Toolset) resolveResidential(ctx context.Context, id *int64, name string) (*api.Residential, error) {
+	if t.residentials == nil {
+		return nil, invalidRequest("El cliente MCP no soporta residenciales.")
+	}
+	if id != nil && *id > 0 {
+		return t.residentials.GetResidential(ctx, *id)
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, invalidRequest("Indicá residential o residential_id.")
+	}
+	items, err := t.residentials.ListResidentials(ctx, false, name)
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		if sameName(items[i].Name, name) {
+			return &items[i], nil
+		}
+	}
+	return nil, &refError{
+		Code:    "not_found",
+		Message: "No se encontró el residencial indicado.",
+		Hint:    hintOptions(items, func(r api.Residential) int64 { return r.ID }, func(r api.Residential) string { return r.Name }),
+	}
+}

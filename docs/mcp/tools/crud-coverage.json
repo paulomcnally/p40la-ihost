@@ -6,11 +6,14 @@
       "entity": "services",
       "kind": "crud",
       "specs": [
-        "SPEC-167"
+        "SPEC-167",
+        "SPEC-180"
       ],
       "migrations": [
         "0064_services_scope_institutions_scope.up.sql",
-        "0064_services_scope_institutions_scope.down.sql"
+        "0064_services_scope_institutions_scope.down.sql",
+        "0074_services_residential_id.up.sql",
+        "0074_services_residential_id.down.sql"
       ],
       "operations": {
         "create": "services_create",
@@ -104,14 +107,24 @@
     },
     {
       "entity": "homes",
-      "kind": "support",
+      "kind": "crud",
       "specs": [
-        "SPEC-167"
+        "SPEC-167",
+        "SPEC-180"
       ],
       "migrations": [
         "0067_entity_photos.up.sql",
-        "0067_entity_photos.down.sql"
-      ]
+        "0067_entity_photos.down.sql",
+        "0072_residentials.up.sql",
+        "0072_residentials.down.sql"
+      ],
+      "operations": {
+        "create": "homes_create",
+        "read": "homes_get",
+        "list": "entities_search",
+        "update": "homes_update",
+        "delete": "homes_delete"
+      }
     },
     {
       "entity": "home_device_types",
@@ -209,6 +222,42 @@
         "list": "pension_records_list",
         "update": "pension_records_update",
         "delete": "pension_records_delete"
+      }
+    },
+    {
+      "entity": "residentials",
+      "kind": "crud",
+      "specs": [
+        "SPEC-180"
+      ],
+      "migrations": [
+        "0072_residentials.up.sql",
+        "0072_residentials.down.sql"
+      ],
+      "operations": {
+        "create": "residentials_create",
+        "read": "residentials_get",
+        "list": "residentials_list",
+        "update": "residentials_update",
+        "delete": "residentials_delete"
+      }
+    },
+    {
+      "entity": "residential_expenses",
+      "kind": "crud",
+      "specs": [
+        "SPEC-180"
+      ],
+      "migrations": [
+        "0073_residential_expenses.up.sql",
+        "0073_residential_expenses.down.sql"
+      ],
+      "operations": {
+        "create": "residential_expenses_create",
+        "read": "residential_expenses_get",
+        "list": "residential_expenses_list",
+        "update": "residential_expenses_update",
+        "delete": "residential_expenses_delete"
       }
     }
   ]

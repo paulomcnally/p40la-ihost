@@ -22,10 +22,12 @@ func NewHomeStorage(db *sql.DB) *HomeStorage {
 // List devuelve todos los hogares no eliminados en el orden definido por el usuario.
 func (s *HomeStorage) List(ctx context.Context) ([]models.Home, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, name, address, sort_order, usage, deleted_at, created_at, updated_at, photo_updated_at
-		FROM homes
-		WHERE deleted_at IS NULL
-		ORDER BY sort_order ASC, name ASC
+		SELECT h.id, h.name, h.address, h.sort_order, h.usage, h.deleted_at, h.created_at,
+			h.updated_at, h.photo_updated_at, h.residential_id, COALESCE(r.name, '')
+		FROM homes h
+		LEFT JOIN residentials r ON r.id = h.residential_id AND r.deleted_at IS NULL
+		WHERE h.deleted_at IS NULL
+		ORDER BY h.sort_order ASC, h.name ASC
 	`)
 	if err != nil {
 		return nil, fmt.Errorf("listar hogares: %w", err)
@@ -38,9 +40,11 @@ func (s *HomeStorage) List(ctx context.Context) ([]models.Home, error) {
 // GetByID busca un hogar por su ID.
 func (s *HomeStorage) GetByID(ctx context.Context, id int64) (*models.Home, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, name, address, sort_order, usage, deleted_at, created_at, updated_at, photo_updated_at
-		FROM homes
-		WHERE id = ? AND deleted_at IS NULL
+		SELECT h.id, h.name, h.address, h.sort_order, h.usage, h.deleted_at, h.created_at,
+			h.updated_at, h.photo_updated_at, h.residential_id, COALESCE(r.name, '')
+		FROM homes h
+		LEFT JOIN residentials r ON r.id = h.residential_id AND r.deleted_at IS NULL
+		WHERE h.id = ? AND h.deleted_at IS NULL
 	`, id)
 	return scanHome(row)
 }
@@ -58,9 +62,18 @@ func (s *HomeStorage) Count(ctx context.Context) (int64, error) {
 
 // Create inserta un nuevo hogar al final del orden actual.
 func (s *HomeStorage) Create(ctx context.Context, name, address string, usage ...string) (*models.Home, error) {
-	homeUsage := models.HomeUsageRental
+	normalized := models.HomeUsageRental
 	if len(usage) > 0 && usage[0] != "" {
-		homeUsage = usage[0]
+		normalized = usage[0]
+	}
+	return s.CreateWithResidential(ctx, name, address, normalized, nil)
+}
+
+// CreateWithResidential inserta un hogar con su residencial opcional (SPEC-180).
+func (s *HomeStorage) CreateWithResidential(ctx context.Context, name, address, usage string, residentialID *int64) (*models.Home, error) {
+	homeUsage := models.HomeUsageRental
+	if usage != "" {
+		homeUsage = usage
 	}
 	var nextOrder int64
 	if err := s.db.QueryRowContext(ctx, `
@@ -72,8 +85,8 @@ func (s *HomeStorage) Create(ctx context.Context, name, address string, usage ..
 	}
 
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO homes (name, address, sort_order, usage) VALUES (?, ?, ?, ?)
-	`, name, address, nextOrder, homeUsage)
+		INSERT INTO homes (name, address, sort_order, usage, residential_id) VALUES (?, ?, ?, ?, ?)
+	`, name, address, nextOrder, homeUsage, residentialID)
 	if err != nil {
 		return nil, fmt.Errorf("insertar hogar: %w", err)
 	}
@@ -84,13 +97,25 @@ func (s *HomeStorage) Create(ctx context.Context, name, address string, usage ..
 	return s.GetByID(ctx, id)
 }
 
-// Update actualiza un hogar existente.
+// Update actualiza un hogar existente conservando su residencial.
 func (s *HomeStorage) Update(ctx context.Context, id int64, name, address, usage string) (*models.Home, error) {
+	current, err := s.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if current == nil {
+		return nil, nil
+	}
+	return s.UpdateWithResidential(ctx, id, name, address, usage, current.ResidentialID)
+}
+
+// UpdateWithResidential actualiza un hogar y su residencial (SPEC-180).
+func (s *HomeStorage) UpdateWithResidential(ctx context.Context, id int64, name, address, usage string, residentialID *int64) (*models.Home, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE homes
-		SET name = ?, address = ?, usage = ?, updated_at = CURRENT_TIMESTAMP
+		SET name = ?, address = ?, usage = ?, residential_id = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND deleted_at IS NULL
-	`, name, address, usage, id)
+	`, name, address, usage, residentialID, id)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar hogar: %w", err)
 	}
@@ -164,9 +189,11 @@ func scanHomeRecord(scan func(...any) error, h *models.Home) error {
 	var deletedAt sql.NullTime
 	var address sql.NullString
 	var photoUpdatedAt sql.NullTime
+	var residentialID sql.NullInt64
+	var residentialName sql.NullString
 	if err := scan(
 		&h.ID, &h.Name, &address, &h.SortOrder, &h.Usage, &deletedAt, &h.CreatedAt,
-		&h.UpdatedAt, &photoUpdatedAt,
+		&h.UpdatedAt, &photoUpdatedAt, &residentialID, &residentialName,
 	); err != nil {
 		return err
 	}
@@ -177,7 +204,23 @@ func scanHomeRecord(scan func(...any) error, h *models.Home) error {
 	if photoUpdatedAt.Valid {
 		h.PhotoUpdatedAt = &photoUpdatedAt.Time
 	}
+	if residentialID.Valid {
+		value := residentialID.Int64
+		h.ResidentialID = &value
+	}
+	h.ResidentialName = residentialName.String
 	return nil
+}
+
+// ResidentialExists indica si el residencial existe y no está eliminado.
+func (s *HomeStorage) ResidentialExists(ctx context.Context, id int64) (bool, error) {
+	var count int64
+	if err := s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM residentials WHERE id = ? AND deleted_at IS NULL
+	`, id).Scan(&count); err != nil {
+		return false, fmt.Errorf("verificar residencial: %w", err)
+	}
+	return count > 0, nil
 }
 
 func scanHome(row *sql.Row) (*models.Home, error) {

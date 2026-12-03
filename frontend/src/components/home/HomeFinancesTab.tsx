@@ -13,6 +13,7 @@ const BREAKDOWN_COLORS: Record<FinanceBreakdownKind, string> = {
   services: 'rgb(var(--color-primary))',
   maintenance: 'rgb(var(--color-warning))',
   commission: 'rgb(var(--color-accent))',
+  residential: 'rgb(var(--color-primary))',
 }
 
 const TYPE_TONES: Record<FinanceItem['type'], 'success' | 'warning' | 'danger' | 'neutral' | 'info' | 'accent'> = {
@@ -21,6 +22,7 @@ const TYPE_TONES: Record<FinanceItem['type'], 'success' | 'warning' | 'danger' |
   bill: 'danger',
   maintenance: 'warning',
   commission: 'accent',
+  residential: 'info',
 }
 
 function amountOf(list: PortfolioMoney[] | undefined, currency: string): number {
@@ -67,6 +69,8 @@ function itemLink(item: FinanceItem, homeId: number): string | null {
       return item.service_id ? `/services/bills/${item.service_id}` : null
     case 'maintenance':
       return item.maintenance_id ? `/home/${homeId}/maintenances/${item.maintenance_id}` : null
+    case 'residential':
+      return `/home/${homeId}?tab=common`
     case 'commission':
       return item.lease_id ? `/leases/${item.lease_id}` : null
     default:
@@ -246,9 +250,11 @@ export default function HomeFinancesTab({ homeId }: { homeId: number }) {
                 ? [item.method ? t(`rental.method.${item.method}`, item.method) : '', item.detail].filter(Boolean).join(' · ')
                 : item.type === 'maintenance'
                   ? [item.kind ? t(`homeMaintenance.kind_${item.kind}`, item.kind) : '', item.area ? t(`homeMaintenance.area_${item.area}`, item.area) : ''].filter(Boolean).join(' · ')
-                  : item.type === 'commission' && item.detail === 'fixed'
-                    ? t('home.finances.fixed')
-                    : item.detail
+                  : item.type === 'residential'
+                    ? t(`residential.kind_${item.detail}`, item.detail)
+                    : item.type === 'commission' && item.detail === 'fixed'
+                      ? t('home.finances.fixed')
+                      : item.detail
 
               const content = (
                 <>
