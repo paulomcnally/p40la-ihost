@@ -6,14 +6,14 @@ Este directorio contiene todas las especificaciones técnicas del proyecto `p40l
 
 | Métrica | Valor |
 |---------|-------|
-| **Total de specs** | 180 |
-| **En draft** | 1 🟡 |
+| **Total de specs** | 181 |
+| **En draft** | 0 🟡 |
 | **Pending execution** | 0 🔵 |
 | **In progress** | 0 🟣 |
-| **Pending release** | 1 🟠 |
-| **Released** | 180 🟢 |
+| **Pending release** | 0 🟠 |
+| **Released** | 181 🟢 |
 | **Canceladas** | 0 ⚫ |
-| **Último ID usado** | SPEC-181 |
+| **Último ID usado** | SPEC-182 |
 
 ---
 
