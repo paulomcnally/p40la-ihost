@@ -90,7 +90,7 @@ Reglas del proyecto aplicables (índice: `docs/rules/00-index.md`). Las reglas n
 
 ### 3.3 Requerimientos Funcionales (P2 - Deseables, fuera de alcance de esta spec)
 
-1. **REQ-014 — Idempotencia por clave de cliente.** `client_request_id` en `home_device_create` con índice único parcial `(home_id, client_request_id)`. Requiere migración y cambios en el módulo `home.device`; queda para una spec propia (§4.3, ADR-006).
+1. **REQ-014 — Idempotencia y upsert por clave natural.** `client_request_id` en `home_device_create` con índice único parcial `(home_id, client_request_id)` y/o `on_conflict: reuse|fail` con deduplicación MAC → serial → nombre, devolviendo `outcome` y `matched_on`. Requiere migración y cambios en el módulo `home.device`; queda para una spec propia (§4.3, ADR-006).
 2. **REQ-015 — Alta masiva.** `home_device_create_many` para registrar varios dispositivos en una llamada (por ejemplo, los artefactos de una habitación). Requiere decisión de producto sobre el resultado parcial.
 3. **REQ-016 — Foto del dispositivo.** Adjuntar una imagen de referencia reutilizando el patrón de evidencia de SPEC-165; hoy es P2 en SPEC-166 y no existe superficie MCP.
 4. **REQ-017 — Búsqueda transversal.** Un listado global de dispositivos por nombre entre todas las viviendas, equivalente a `/devices` (P2 de SPEC-166).
@@ -127,9 +127,9 @@ Reglas del proyecto aplicables (índice: `docs/rules/00-index.md`). Las reglas n
 
 - La guía de tools del SDK/especificación MCP recomienda nombres estables, descripciones que digan cuándo usar la tool, esquemas con `required` explícito y `annotations` honestas: `readOnlyHint` para lectura, `destructiveHint` cuando la acción puede destruir datos, `idempotentHint` cuando repetir no cambia el resultado y `openWorldHint=false` para sistemas cerrados.
 - Los servidores MCP maduros devuelven errores estructurados con un código estable y un mensaje accionable (`isError=true`) en lugar de lanzar excepciones opacas; el agente decide el siguiente paso leyendo el código.
-- La idempotencia se resuelve con una clave de cliente o con una clave natural única; cuando la clave natural ya existe, el patrón más útil para un agente es devolver un conflicto explícito que permita localizar el registro existente, no un 500 ni un duplicado.
-- Las acciones destructivas se exponen con vista previa y confirmación en dos pasos (`dry_run=true` → `dry_run=false`); es el patrón que el catálogo del proyecto ya usa en facturas, deudas, reparaciones, reportes y pensión.
-- Modelos de domótica (Home Assistant areas/devices, Matter node/endpoint, iHost) asocian el dispositivo a un contenedor (casa/área/habitación) por referencia y deduplican por identificadores físicos (serial, MAC) o por nombre único dentro del contenedor. Esto coincide con el modelo de SPEC-166: `home_id` como referencia y unicidad por vivienda.
+- La idempotencia **no** está resuelta de forma uniforme en la industria: GitHub MCP y Linear no deduplican, mientras Kubernetes, Home Assistant y Zendesk usan una clave estable (nombre elegido, `identifiers`/MAC, email) y devuelven el registro existente. Stripe usa `Idempotency-Key` con replay del primer resultado. El patrón convergente es «misma clave → mismo resultado», no un conflicto; pero exige una clave estable y un escape hatch para duplicados legítimos (dos lámparas idénticas sin MAC ni serial).
+- Las acciones destructivas se exponen con vista previa y confirmación en dos pasos; la evidencia muestra que un `dry_run` mal implementado puede ignorarse, por lo que debe ser una compuerta del servidor con un test de «cero filas escritas», no una promesa al modelo. Es el patrón que el catálogo del proyecto ya usa en facturas, deudas, reparaciones, reportes y pensión.
+- Modelos de domótica (Home Assistant `area_id`, SmartThings `locationId`/`roomId`, eWeLink `familyid`) asocian el dispositivo al contenedor con una **referencia plana**, no con un objeto anidado, y deduplican por identificadores físicos (serial, MAC) o por nombre único dentro del contenedor. Home Assistant hace `get_or_create` por `identifiers` y luego por `connections` (MAC), y no exige que `serial_number` sea único. Esto coincide con el modelo de SPEC-166: `home_id` como referencia plana y unicidad por vivienda entre activos.
 
 ### 4.2 Opciones evaluadas
 
@@ -172,10 +172,11 @@ Reglas del proyecto aplicables (índice: `docs/rules/00-index.md`). Las reglas n
 - **Decisión**: `home_device_delete` exige `dry_run=false` explícito y la compuerta; su descripción recomienda `home_device_status` con `archived`. `home_device_status` es reversible y también exige `dry_run=false`.
 - **Consecuencias**: el agente no borra por accidente; archivar conserva datos y libera la unicidad entre activos.
 
-**ADR-006 — Sin clave de idempotencia en esta iteración; la unicidad natural evita duplicados.**
-- **Contexto**: el backend ya impone unicidad de nombre/serial/MAC entre dispositivos activos de una vivienda. Agregar `client_request_id` exige migración y cambios en el módulo.
-- **Decisión**: `home_device_create` propaga `409` con un hint que indica consultar `home_device_list` y editar el existente. No se agrega `client_request_id` (P2).
-- **Consecuencias**: reintentar un alta que ya se aplicó devuelve un conflicto localizable, no un duplicado. La idempotencia explícita queda documentada como evolución.
+**ADR-006 — Sin upsert en esta iteración; el conflicto se propaga con código y hint.**
+- **Contexto**: el backend ya impone unicidad de nombre/serial/MAC entre dispositivos activos de una vivienda. La evidencia externa muestra que Kubernetes, Home Assistant y Zendesk devuelven el registro existente ante la misma clave, y que un `409` cuesta un round trip; pero también que la deduplicación exige una clave estable y un escape hatch para duplicados legítimos.
+- **Alternativas evaluadas**: (a) `client_request_id` con índice único: requiere migración y cambios en el módulo; (b) «create-or-existing» por MAC → serial → nombre: la búsqueda del backend (`q`) cubre nombre, marca, modelo y serial, **no MAC**, así que localizar un conflicto de MAC exigiría listar hasta 500 dispositivos y comparar en el cliente, y fusionar por nombre puede ocultar dos dispositivos distintos con el mismo nombre; (c) propagar el `409` estable con hint.
+- **Decisión**: (c). `home_device_create` propaga `device_name_taken`/`serial_taken`/`mac_taken` con un hint que indica `home_device_list` (nombre o serial) y `home_device_update` para corregir; el código ya identifica el campo en conflicto. `home_device_create` declara `idempotentHint=false` porque repetir puede devolver conflicto. No se agrega `client_request_id` ni `on_conflict`.
+- **Consecuencias**: reintentar un alta que ya se aplicó devuelve un conflicto localizable, no un duplicado, y nunca se fusionan silenciosamente dos dispositivos distintos. La idempotencia explícita y el upsert por clave natural quedan como evolución (REQ-014), y si se implementan deben apoyarse en el índice único con `ON CONFLICT` dentro de una transacción, no en check-then-act, y ofrecer `on_conflict: reuse|fail`.
 
 **ADR-007 — Inventario, no control: sin red, sin secretos.**
 - **Contexto**: SPEC-166 separó registro (etapa 1) de control (etapa 2). Las tools MCP deben respetar esa frontera.
@@ -406,6 +407,8 @@ La tool valida **antes** de llamar para dar errores rápidos y accionables; el b
 - `home_device_list` usa una allowlist de campos; `notes`, `host` e `integration_ref` solo se devuelven en `home_device_get` y en la respuesta de escritura del dispositivo afectado.
 - La auditoría del MCP no registra argumentos ni resultados (`internal/mcp/audit`), por lo que `mac`, `host` y `serial_number` no llegan a `audit.jsonl`.
 - Ningún mensaje de error incluye el valor completo de `mac`/`serial_number`: se informa el campo en conflicto (`serial_taken`), no el valor.
+- `integration_ref`, `notes` y `attributes[].value` son texto libre: la tool **no** los trata como almacén de credenciales y la documentación advierte que no se peguen tokens, PSK ni contraseñas (`ADR-007`).
+- El `dry_run` de `delete` informa cuántas filas hijas se borran (`attribute_count`, `capability_count`) para que la confirmación sea informada.
 
 ### 5.7 Archivos previstos
 
@@ -625,8 +628,12 @@ Justificación de los `support`: `home_device_types` no tiene endpoints de edici
 - Patrones de tools: `internal/mcp/tools/workrequest/` (SPEC-165) y `internal/mcp/tools/homemaint/` (SPEC-154/155/157/159).
 - Guardrails: `scripts/mcp-impact`, `scripts/mcp-crud`, `docs/mcp/tools/impact.md`.
 - Recetas: `R-003` (build y tests), `R-004` (server local aislado), `R-005` (release; el test de contrato puede disparar la imagen de app), `R-006` (impacto MCP y subagentes).
-- MCP Tools spec: <https://modelcontextprotocol.io/specification/2026-07-28/server/tools>; anotaciones de tools: <https://modelcontextprotocol.io/specification/2026-07-28/schema>.
+- MCP Tools spec: <https://modelcontextprotocol.io/specification/2026-07-28/server/tools>; anotaciones de tools: <https://blog.modelcontextprotocol.io/posts/2026-03-16-tool-annotations/>.
+- Diseño de tools para agentes: <https://www.anthropic.com/engineering/writing-tools-for-agents>.
+- Idempotencia: Stripe <https://docs.stripe.com/api/idempotent_requests>; Home Assistant device registry <https://developers.home-assistant.io/docs/device_registry_index/>.
+- Modelo de dispositivo: SmartThings <https://developer.smartthings.com/docs/devices/device-basics>; eWeLink CUBE Open API <https://ewelink.cc/ewelink-cube/introduce-open-api/document/>.
 - iHost Open API (contexto de etapa 2, no usado acá): <https://ewelink.cc/ewelink-cube/introduce-open-api/document>.
+- Investigación externa delegada: `general` — sesión `ses_dc492ee37ffe5wG2JU6Awk4ezN`.
 
 ---
 
@@ -636,3 +643,4 @@ Justificación de los `support`: `home_device_types` no tiene endpoints de edici
 |---|---|---|
 | 2026-12-03 | opencode | Creación inicial: tools MCP `home_device_*` sobre el módulo `home.device` de SPEC-166 |
 | 2026-12-03 | opencode | Spec lista para implementar: estado `pending_execution`, issue #186 |
+| 2026-12-03 | opencode | Se integra la investigación externa: evidencia de idempotencia (Stripe/HA/K8s) y decisión de no hacer upsert en esta iteración (`ADR-006`); nota de privacidad de `integration_ref` |
