@@ -17,6 +17,7 @@ import (
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/cards"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/catalog"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/debts"
+	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/devices"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/entities"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/fleet"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/homemaint"
@@ -90,5 +91,10 @@ func Register(r *registry.Registry, client api.FullAPI, cfg config.Config) {
 	// SPEC-180 — residenciales y gastos comunes.
 	r.Add(func(server *mcp.Server) {
 		residential.Register(server, client, cfg)
+	})
+
+	// SPEC-183 — inventario de dispositivos por vivienda.
+	r.Add(func(server *mcp.Server) {
+		devices.Register(server, client, cfg)
 	})
 }

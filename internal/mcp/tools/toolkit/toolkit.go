@@ -72,6 +72,30 @@ func APIError(err error) (*mcp.CallToolResult, any, error) {
 			hint = "Solo los reportes en estado reported aceptan evidencia nueva; reactivalo o usá la web."
 		case "invalid_client_request_id":
 			hint = "Usá entre 1 y 64 caracteres [A-Za-z0-9._:-]."
+		case "home_not_found":
+			hint = "Resolvé la vivienda con entities_search (entity=home) o homes_get."
+		case "device_not_found":
+			hint = "Verificá home_id y el device_id con home_device_list."
+		case "invalid_type":
+			hint = "Consultá home_device_type_list y usá un type_id válido."
+		case "device_name_taken":
+			hint = "Ya hay un dispositivo activo con ese nombre; localizalo con home_device_list o corregí con home_device_update."
+		case "serial_taken":
+			hint = "Ya hay un dispositivo activo con ese serial; localizalo con home_device_list o corregí con home_device_update."
+		case "mac_taken":
+			hint = "Ya hay un dispositivo activo con esa MAC; localizalo con home_device_list o corregí con home_device_update."
+		case "invalid_year":
+			hint = "Usá un año entre 1900 y el año actual + 1; en una edición, 0 limpia el año."
+		case "invalid_mac":
+			hint = "Usá el formato 02:00:00:00:00:01."
+		case "invalid_host":
+			hint = "Usá una IPv4 o un nombre de host válido; no se resuelve DNS."
+		case "invalid_capability":
+			hint = "Revisá el vocabulario de capabilities y usá source template o manual."
+		case "too_many_attributes":
+			hint = "Un dispositivo admite hasta 30 datos técnicos."
+		case "type_exists":
+			hint = "El tipo ya existe; elegilo con home_device_type_list."
 		}
 		return ToolError(apiErr.Code, apiErr.Message, hint)
 	}

@@ -130,29 +130,44 @@
       "entity": "home_device_types",
       "kind": "support",
       "specs": [
-        "SPEC-166"
+        "SPEC-166",
+        "SPEC-183"
       ],
       "migrations": [
         "0069_home_devices.up.sql",
         "0069_home_devices.down.sql"
-      ]
+      ],
+      "operations": {
+        "create": "home_device_type_create",
+        "read": "home_device_type_list",
+        "list": "home_device_type_list"
+      }
     },
     {
       "entity": "home_devices",
-      "kind": "support",
+      "kind": "crud",
       "specs": [
-        "SPEC-166"
+        "SPEC-166",
+        "SPEC-183"
       ],
       "migrations": [
         "0069_home_devices.up.sql",
         "0069_home_devices.down.sql"
-      ]
+      ],
+      "operations": {
+        "create": "home_device_create",
+        "read": "home_device_get",
+        "list": "home_device_list",
+        "update": "home_device_update",
+        "delete": "home_device_delete"
+      }
     },
     {
       "entity": "home_device_attributes",
       "kind": "support",
       "specs": [
-        "SPEC-166"
+        "SPEC-166",
+        "SPEC-183"
       ],
       "migrations": [
         "0069_home_devices.up.sql",
@@ -163,7 +178,8 @@
       "entity": "home_device_capabilities",
       "kind": "support",
       "specs": [
-        "SPEC-166"
+        "SPEC-166",
+        "SPEC-183"
       ],
       "migrations": [
         "0069_home_devices.up.sql",

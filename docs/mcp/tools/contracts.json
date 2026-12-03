@@ -2706,6 +2706,568 @@
       }
     },
     {
+      "name": "home_device_create",
+      "description": "Registra un dispositivo activo en una vivienda. Requiere home_id, name y type_id (resolvé el tipo con home_device_type_list). Acepta marca, modelo, año, serial, ubicación, notas, protocolo, host, MAC, integration_ref, datos técnicos y capabilities. Registra inventario, no controla el dispositivo: no abre conexiones ni acepta tokens o contraseñas. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "description": "Datos técnicos libres (máximo 30)",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "description": "Etiqueta del dato técnico (obligatoria si la fila no está vacía; máximo 60)",
+                  "type": "string"
+                },
+                "unit": {
+                  "description": "Unidad del dato técnico (máximo 20)",
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "value": {
+                  "description": "Valor del dato técnico (máximo 200)",
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "brand": {
+            "description": "Marca (máximo 80)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capabilities": {
+            "description": "Capabilities declaradas (vocabulario fijo, máximo 22)",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "capability": {
+                  "description": "Nombre de la capability del vocabulario permitido",
+                  "type": "string"
+                },
+                "source": {
+                  "description": "Origen: template (por defecto) o manual",
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "capability"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "home_id": {
+            "description": "ID de la vivienda (obligatorio)",
+            "type": "integer"
+          },
+          "host": {
+            "description": "IPv4 o hostname de integración no secreto (máximo 120); no se resuelve DNS",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "integration_ref": {
+            "description": "Referencia de integración no secreta (máximo 120)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "description": "Ubicación dentro de la vivienda (máximo 80)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mac": {
+            "description": "MAC con formato 02:00:00:00:00:01; única entre activos de la vivienda",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "description": "Modelo (máximo 80)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Nombre visible del dispositivo; obligatorio, máximo 120 caracteres",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Notas libres (máximo 1000)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "protocol": {
+            "description": "Protocolo: manual, ewelink-ihost, sony-bravia, sonoff-diy, matter u other; por defecto manual",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serial_number": {
+            "description": "Número de serie no secreto (máximo 120); único entre activos de la vivienda",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type_id": {
+            "description": "Tipo del catálogo; obligatorio (ver home_device_type_list)",
+            "type": "integer"
+          },
+          "year": {
+            "description": "Año de fabricación (1900..año actual+1)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "home_id",
+          "name",
+          "type_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "home_device_delete",
+      "description": "Elimina un dispositivo y sus atributos y capabilities en cascada. Es destructivo e irreversible: se recomienda archivar antes con home_device_status. dry_run viene activado por defecto y la vista previa devuelve la identificación y los conteos; para borrar se requiere dry_run=false y P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "description": "ID del dispositivo (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "home_id": {
+            "description": "ID de la vivienda (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "home_id",
+          "device_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "home_device_get",
+      "description": "Devuelve el detalle completo de un dispositivo de una vivienda: identificación, tipo, atributos técnicos, capabilities, protocolo, host, MAC, integration_ref, estado y marcas de tiempo. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "description": "ID del dispositivo (obligatorio)",
+            "type": "integer"
+          },
+          "home_id": {
+            "description": "ID de la vivienda (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "home_id",
+          "device_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "home_device_list",
+      "description": "Lista los dispositivos de una vivienda con filtros de estado, tipo y texto. Devuelve una proyección acotada (sin notes, host ni integration_ref) con los conteos del hogar. Usá home_device_get para el detalle completo. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "home_id": {
+            "description": "ID de la vivienda (obligatorio)",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "Máximo de dispositivos a devolver (1-500; por defecto 100)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "query": {
+            "description": "Texto en nombre, marca, modelo o número de serie (máximo 120)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "description": "Filtra por estado: active o archived",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type_id": {
+            "description": "Filtra por tipo de dispositivo (mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "home_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "home_device_status",
+      "description": "Archiva (archived) o restaura (active) un dispositivo sin borrar sus datos. Archivarlo lo oculta de la unicidad de dispositivos activos; restaurarlo vuelve a validarla y puede devolver 409 si otro activo ya usa el nombre, el serial o la MAC. Es la alternativa recomendada a home_device_delete. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "description": "ID del dispositivo (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "home_id": {
+            "description": "ID de la vivienda (obligatorio)",
+            "type": "integer"
+          },
+          "status": {
+            "description": "Estado destino: archived o active",
+            "type": "string"
+          }
+        },
+        "required": [
+          "home_id",
+          "device_id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "home_device_type_create",
+      "description": "Crea un tipo propio en el catálogo de dispositivos, para registrar un dispositivo de un tipo que no está entre las categorías semilla. El slug se genera del nombre; si ya existe devuelve type_exists y hay que elegirlo con home_device_type_list (el catálogo no se deduplica). dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "icon": {
+            "description": "Ícono del catálogo (máximo 40); por defecto other",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Nombre del tipo; obligatorio, máximo 80 caracteres",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "home_device_type_list",
+      "description": "Lista el catálogo abierto de tipos de dispositivo (id, slug, name, icon, is_system, sort_order). Usala antes de home_device_create para elegir el type_id. query filtra por nombre o slug sin distinguir mayúsculas ni acentos. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "description": "Texto opcional para filtrar por nombre o slug (máximo 60 caracteres)",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "home_device_update",
+      "description": "Edita un dispositivo existente con merge parcial: solo cambia los campos enviados y los omitidos conservan su valor. year=0 limpia el año; una cadena vacía limpia el campo de texto; attributes=[] y capabilities=[] limpian la lista; una lista nueva reemplaza la completa. No cambia el estado (usá home_device_status). Si no hay cambios efectivos devuelve status=unchanged. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "description": "Reemplaza los datos técnicos; [] los limpia; omitir conserva",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "description": "Etiqueta del dato técnico (obligatoria si la fila no está vacía; máximo 60)",
+                  "type": "string"
+                },
+                "unit": {
+                  "description": "Unidad del dato técnico (máximo 20)",
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "value": {
+                  "description": "Valor del dato técnico (máximo 200)",
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "brand": {
+            "description": "Marca; vacío limpia; máximo 80; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capabilities": {
+            "description": "Reemplaza las capabilities; [] las limpia; omitir conserva",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "capability": {
+                  "description": "Nombre de la capability del vocabulario permitido",
+                  "type": "string"
+                },
+                "source": {
+                  "description": "Origen: template (por defecto) o manual",
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "capability"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "device_id": {
+            "description": "ID del dispositivo (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "home_id": {
+            "description": "ID de la vivienda (obligatorio)",
+            "type": "integer"
+          },
+          "host": {
+            "description": "IPv4 o hostname; vacío limpia; máximo 120; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "integration_ref": {
+            "description": "Referencia de integración; vacío limpia; máximo 120; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "description": "Ubicación; vacío limpia; máximo 80; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mac": {
+            "description": "MAC 02:00:00:00:00:01; vacío limpia; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "description": "Modelo; vacío limpia; máximo 80; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Nombre; máximo 120; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "description": "Notas; vacío limpia; máximo 1000; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "protocol": {
+            "description": "Protocolo: manual, ewelink-ihost, sony-bravia, sonoff-diy, matter u other; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serial_number": {
+            "description": "Número de serie; vacío limpia; máximo 120; omitir conserva",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type_id": {
+            "description": "Tipo del catálogo; omitir conserva",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "year": {
+            "description": "Año; 0 limpia; rango 1900..año actual+1; omitir conserva",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "home_id",
+          "device_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "home_maintenance_create",
       "description": "Crea una reparación o mantenimiento del hogar SIN líneas: 0 insumos y 0 mano de obra. Las líneas se agregan después con home_maintenance_labor_register o home_maintenance_supplies_register. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
       "input_schema": {

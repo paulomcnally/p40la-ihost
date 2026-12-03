@@ -98,6 +98,7 @@ ihost.example.ts.net ──► 127.0.0.1:8088   (nodo actual, intacto)
 | Tools de facturas | `internal/mcp/tools/bills` | `bills_list`, `bills_generate`, `bills_pay` |
 | Tools de autos | `internal/mcp/tools/autos` | `autos_list`, `autos_create`, `autos_update`, `autos_maintenance_register`, `autos_inspection_register`, `autos_insurance_register` |
 | Tools de banca | `internal/mcp/tools/banking` | `bank_accounts_search`, `bank_accounts_create`, `bank_accounts_update`, `credit_cards_search`, `credit_cards_create`, `credit_cards_update` |
+| Tools de dispositivos | `internal/mcp/tools/devices` | `home_device_type_list`, `home_device_list`, `home_device_get`, `home_device_create`, `home_device_update`, `home_device_delete`, `home_device_status`, `home_device_type_create` |
 | Registro global | `internal/mcp/tools/all` | Único lugar que importa los paquetes de tools |
 | Servidor HTTP | `internal/mcp/server/server.go` | Listeners público y admin, auth, rate limit, body limit, headers, health y revocación |
 | Middleware de auditoría | `internal/mcp/server/middleware.go` | Registra solo `tools/call`, sin argumentos ni resultados |
@@ -249,6 +250,14 @@ Backend p40la-ihost
 - **Límites**: 10 adjuntos por reporte, 25 MB por archivo, `25 MB × max_files + 1 MiB` por request, y 30 requests/min por hash de token. La carga multipart se procesa archivo por archivo, sin bufferear el lote completo; el pico es el tamaño máximo de un archivo más el overhead del multipart.
 - **Vía inline y body del MCP**: el servidor HTTP del MCP limita el body de `/mcp` a **1 MiB**. Por eso `home_work_request_attachment_add` acepta hasta **256 KiB reales** por llamada: base64 expande el contenido ~4/3 (≈341 KiB) y queda margen para el JSON y los demás campos. Para archivos más grandes o lotes, la vía es `attachment_upload_link` + `curl`, que no pasa los bytes por el modelo.
 - **Almacenamiento**: la evidencia se guarda en el volumen de datos del backend (`workrequests/{wid}/`), con nombre sanitizado y deduplicación por `sha256` en las vías MCP. En la vía por link el MCP no toca el binario; en la vía inline lo recibe en base64 y lo reenvía al backend. El video se almacena, pero el agente no lo analiza ni lo describe.
+
+## Inventario de dispositivos por MCP
+
+Las tools `home_device_*` (SPEC-183) mantienen el principio de cliente HTTP: validan la forma, llaman a `/api/device-types` y `/api/homes/{id}/devices` y no abren SQLite. El MCP **no** contacta el dispositivo, no resuelve DNS y no guarda credenciales: `protocol`, `host`, `mac`, `serial_number` e `integration_ref` son metadatos no secretos.
+
+- Una edición hace un `GET` previo para el merge parcial y como máximo un `PUT`; `dry_run=true` no escribe.
+- El listado proyecta una allowlist y omite `notes`, `host` e `integration_ref`.
+- El único tráfico saliente es hacia `P40LA_BASE_URL`; el control del dispositivo pertenece a otra etapa y a otra spec.
 
 ## Idempotencia
 

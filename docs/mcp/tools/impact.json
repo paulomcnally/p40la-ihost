@@ -3319,6 +3319,223 @@
         "internal/mcp/tools/all/contract_test.go",
         "internal/api/mcp_backend_contract_test.go"
       ]
+    },
+    {
+      "name": "home_device_type_list",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/type_list.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "GET /api/device-types"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "home_device_type_create",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/type_create.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "POST /api/device-types"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "home_device_list",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/list.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "GET /api/homes/{id}/devices"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "home_device_get",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/get.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "GET /api/homes/{id}/devices/{device_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "home_device_create",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/create.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "POST /api/homes/{id}/devices"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "home_device_update",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/update.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "GET /api/homes/{id}/devices/{device_id}",
+        "PUT /api/homes/{id}/devices/{device_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "home_device_delete",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/delete.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "DELETE /api/homes/{id}/devices/{device_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "home_device_status",
+      "docs": [
+        "docs/mcp/tools/home-devices.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/devices/status.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/devices/devices.go",
+        "internal/mcp/api/home_device.go",
+        "internal/modules/home/device/handlers.go",
+        "internal/modules/home/device/service.go",
+        "internal/modules/home/device/storage.go",
+        "internal/modules/home/device/model.go",
+        "internal/modules/home/device/module.go"
+      ],
+      "endpoints": [
+        "POST /api/homes/{id}/devices/{device_id}/status"
+      ],
+      "tests": [
+        "internal/mcp/tools/devices/devices_test.go",
+        "internal/mcp/api/home_device_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go"
+      ]
     }
   ],
   "shared": {
