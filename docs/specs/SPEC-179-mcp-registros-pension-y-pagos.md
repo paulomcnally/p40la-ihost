@@ -1,20 +1,22 @@
 ---
 title: "MCP: registros de pensión alimenticia, catálogo de tipos de pago y pago"
 id: "SPEC-179"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-02"
 updated: "2026-12-02"
+release: "2026-12-02 — app v0.5.36, MCP mcp-v0.6.12"
 github_issue: 182
 ---
 
 # MCP: registros de pensión alimenticia, catálogo de tipos de pago y pago
 
 **ID**: SPEC-179<br>
-**Estado**: pending_release<br>
+**Estado**: released<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-02<br>
-**Actualizado**: 2026-12-02
+**Actualizado**: 2026-12-02<br>
+**Release**: 2026-12-02 — app `v0.5.36` (workflow `47006629814`), MCP `mcp-v0.6.12` (workflow `47006632716`), merge `e8a778c0`, bump `0821f1c5`, issue GitHub #182 cerrado
 
 ---
 
@@ -912,3 +914,4 @@ Validación subagente: `explore` — sesión `ses_dc6ce6781ffeBel9XPXIdIBXcK` �
 | 2026-12-02 | opencode | Creación inicial de la especificación (AGE-88, pipeline AGE-87) |
 | 2026-12-02 | opencode | Spec lista para implementar: estado `pending_execution`, issue GitHub #182. Impacto MCP analizado con subagente `explore` (85 tools afectadas por rutas compartidas; 91 con las nuevas) y catálogo ampliado con `payment_methods` tras detectar que el enum de formas de pago solo vivía en el frontend |
 | 2026-12-02 | opencode | Implementación (commit `ccc4fd0f`): 6 tools de `support_records`, catálogo de formas de pago y `DELETE /api/pension/records/{id}`. QA verifica 34/34 criterios (commit `c5134c7e`) y Security aprueba sin hallazgos bloqueantes. Estado `pending_release` para el release |
+| 2026-12-02 | opencode | **Released** `v0.5.36` / `mcp-v0.6.12`: merge `e8a778c0`, bump `0821f1c5`; app workflow `47006629814` y MCP workflow `47006632716` concluidos con éxito; manifiestos multi-arch `linux/amd64`, `linux/arm/v7` y `linux/arm64` verificados; issue #182 cerrado; worktree y rama `feature/SPEC-179` limpiados |
