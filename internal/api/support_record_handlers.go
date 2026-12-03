@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -96,11 +97,7 @@ func (h *SupportRecordHandlers) CreateRecord(w http.ResponseWriter, r *http.Requ
 	}
 	record, err := h.service.Create(r.Context(), req.ChildID, req.PensionCategoryID, req.Year, req.Month, req.Amount, req.Currency, req.Notes)
 	if err != nil {
-		if err == services.ErrMonthClosed {
-			respondError(w, http.StatusConflict, "month_closed", err.Error())
-			return
-		}
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		respondSupportRecordError(w, err)
 		return
 	}
 	respondJSON(w, http.StatusCreated, record)
@@ -120,11 +117,7 @@ func (h *SupportRecordHandlers) UpdateRecord(w http.ResponseWriter, r *http.Requ
 	}
 	record, err := h.service.Update(r.Context(), id, req.Amount, req.PensionCategoryID, req.Notes)
 	if err != nil {
-		if err == services.ErrMonthClosed {
-			respondError(w, http.StatusConflict, "month_closed", err.Error())
-			return
-		}
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		respondSupportRecordError(w, err)
 		return
 	}
 	respondJSON(w, http.StatusOK, record)
@@ -155,14 +148,12 @@ func (h *SupportRecordHandlers) MarkPaid(w http.ResponseWriter, r *http.Request)
 
 	record, err := h.service.MarkPaid(r.Context(), id, paidAt, req.PaymentMethod, req.PaymentReference, req.EvidenceNotes, req.OriginalAmount, req.OriginalCurrency, req.ExchangeRate)
 	if err != nil {
-		if err == services.ErrMonthClosed {
-			respondError(w, http.StatusConflict, "month_closed", err.Error())
-			return
-		}
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		respondSupportRecordError(w, err)
 		return
 	}
-	go h.notification.SendRecordPaid(context.Background(), record)
+	if h.notification != nil {
+		go h.notification.SendRecordPaid(context.Background(), record)
+	}
 	respondJSON(w, http.StatusOK, record)
 }
 
@@ -175,11 +166,7 @@ func (h *SupportRecordHandlers) MarkPending(w http.ResponseWriter, r *http.Reque
 	}
 	record, err := h.service.MarkPending(r.Context(), id)
 	if err != nil {
-		if err == services.ErrMonthClosed {
-			respondError(w, http.StatusConflict, "month_closed", err.Error())
-			return
-		}
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		respondSupportRecordError(w, err)
 		return
 	}
 	respondJSON(w, http.StatusOK, record)
@@ -199,15 +186,48 @@ func (h *SupportRecordHandlers) MarkRejected(w http.ResponseWriter, r *http.Requ
 	}
 	record, err := h.service.MarkRejected(r.Context(), id, req.Reason)
 	if err != nil {
-		if err == services.ErrMonthClosed {
-			respondError(w, http.StatusConflict, "month_closed", err.Error())
-			return
-		}
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		respondSupportRecordError(w, err)
 		return
 	}
-	go h.notification.SendRecordRejected(context.Background(), record, req.Reason)
+	if h.notification != nil {
+		go h.notification.SendRecordRejected(context.Background(), record, req.Reason)
+	}
 	respondJSON(w, http.StatusOK, record)
+}
+
+// DeleteRecord elimina un registro pendiente de un mes abierto (SPEC-179).
+func (h *SupportRecordHandlers) DeleteRecord(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	if err := h.service.Delete(r.Context(), id); err != nil {
+		respondSupportRecordError(w, err)
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]string{"message": "Registro eliminado"})
+}
+
+// respondSupportRecordError mapea los errores centinela del servicio a
+// códigos accionables estables (SPEC-179, ADR-006).
+func respondSupportRecordError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, services.ErrMonthClosed):
+		respondError(w, http.StatusConflict, "month_closed", err.Error())
+	case errors.Is(err, services.ErrSupportRecordExists):
+		respondError(w, http.StatusConflict, "duplicate_record", err.Error())
+	case errors.Is(err, services.ErrSupportRecordNotPending):
+		respondError(w, http.StatusConflict, "invalid_status", err.Error())
+	case errors.Is(err, services.ErrSupportRecordNotFound):
+		respondError(w, http.StatusNotFound, "not_found", err.Error())
+	case errors.Is(err, services.ErrChildNotFound):
+		respondError(w, http.StatusBadRequest, "invalid_child", err.Error())
+	case errors.Is(err, services.ErrCategoryNotFound):
+		respondError(w, http.StatusBadRequest, "invalid_category", err.Error())
+	default:
+		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+	}
 }
 
 // UploadProof sube un comprobante para un registro.

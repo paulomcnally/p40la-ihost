@@ -2710,6 +2710,215 @@
         "internal/mcp/tools/all/contract_test.go",
         "internal/api/mcp_backend_contract_test.go"
       ]
+    },
+    {
+      "name": "pension_records_create",
+      "docs": [
+        "docs/mcp/tools/pension.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/pension/records.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/pension/pension.go",
+        "internal/mcp/api/pension.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/support_record_handlers.go",
+        "internal/api/routes.go",
+        "internal/services/support_record.go",
+        "internal/storage/support_record.go",
+        "internal/models/support_record.go"
+      ],
+      "endpoints": [
+        "GET /api/pension/closing/{year}/{month}",
+        "GET /api/pension/records",
+        "POST /api/pension/records"
+      ],
+      "tests": [
+        "internal/mcp/tools/pension/records_test.go",
+        "internal/mcp/api/pension_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/support_record_test.go"
+      ]
+    },
+    {
+      "name": "pension_records_list",
+      "docs": [
+        "docs/mcp/tools/pension.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/pension/records.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/pension/pension.go",
+        "internal/mcp/api/pension.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/support_record_handlers.go",
+        "internal/api/routes.go",
+        "internal/services/support_record.go",
+        "internal/storage/support_record.go",
+        "internal/models/support_record.go"
+      ],
+      "endpoints": [
+        "GET /api/pension/records"
+      ],
+      "tests": [
+        "internal/mcp/tools/pension/records_test.go",
+        "internal/mcp/api/pension_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/support_record_test.go"
+      ]
+    },
+    {
+      "name": "pension_records_get",
+      "docs": [
+        "docs/mcp/tools/pension.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/pension/records.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/pension/pension.go",
+        "internal/mcp/api/pension.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/support_record_handlers.go",
+        "internal/api/routes.go",
+        "internal/services/support_record.go",
+        "internal/storage/support_record.go",
+        "internal/models/support_record.go"
+      ],
+      "endpoints": [
+        "GET /api/pension/records/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/pension/records_test.go",
+        "internal/mcp/api/pension_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/support_record_test.go"
+      ]
+    },
+    {
+      "name": "pension_records_update",
+      "docs": [
+        "docs/mcp/tools/pension.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/pension/records.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/pension/pension.go",
+        "internal/mcp/api/pension.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/support_record_handlers.go",
+        "internal/api/routes.go",
+        "internal/services/support_record.go",
+        "internal/storage/support_record.go",
+        "internal/models/support_record.go"
+      ],
+      "endpoints": [
+        "GET /api/pension/records/{id}",
+        "PUT /api/pension/records/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/pension/records_test.go",
+        "internal/mcp/api/pension_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/support_record_test.go"
+      ]
+    },
+    {
+      "name": "pension_records_delete",
+      "docs": [
+        "docs/mcp/tools/pension.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/pension/records.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/pension/pension.go",
+        "internal/mcp/api/pension.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/support_record_handlers.go",
+        "internal/api/routes.go",
+        "internal/services/support_record.go",
+        "internal/storage/support_record.go",
+        "internal/models/support_record.go"
+      ],
+      "endpoints": [
+        "GET /api/pension/records/{id}",
+        "DELETE /api/pension/records/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/pension/records_test.go",
+        "internal/mcp/api/pension_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/support_record_test.go"
+      ]
+    },
+    {
+      "name": "pension_records_pay",
+      "docs": [
+        "docs/mcp/tools/pension.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/pension/records.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/pension/pension.go",
+        "internal/mcp/api/pension.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/support_record_handlers.go",
+        "internal/api/routes.go",
+        "internal/services/support_record.go",
+        "internal/storage/support_record.go",
+        "internal/models/support_record.go"
+      ],
+      "endpoints": [
+        "GET /api/pension/records/{id}",
+        "POST /api/pension/records/{id}/mark-paid"
+      ],
+      "tests": [
+        "internal/mcp/tools/pension/records_test.go",
+        "internal/mcp/api/pension_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/services/support_record_test.go"
+      ]
     }
   ],
   "shared": {

@@ -92,6 +92,28 @@ func (s *SupportRecordStorage) Exists(ctx context.Context, childID, categoryID i
 	return count > 0, nil
 }
 
+// ExistsExcept verifica si existe otro registro para hijo+categoría+período,
+// excluyendo el propio registro (SPEC-179). Se usa al cambiar la categoría.
+func (s *SupportRecordStorage) ExistsExcept(ctx context.Context, childID, categoryID int64, year, month int, excludeID int64) (bool, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM support_records
+		WHERE child_id = ? AND pension_category_id = ? AND year = ? AND month = ? AND id != ?
+	`, childID, categoryID, year, month, excludeID).Scan(&count)
+	if err != nil {
+		return false, fmt.Errorf("verificar registro existente: %w", err)
+	}
+	return count > 0, nil
+}
+
+// Delete elimina un registro de manutención por ID (SPEC-179).
+func (s *SupportRecordStorage) Delete(ctx context.Context, id int64) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM support_records WHERE id = ?`, id); err != nil {
+		return fmt.Errorf("eliminar registro de manutención: %w", err)
+	}
+	return nil
+}
+
 // Update actualiza monto, categoría y notas de un registro.
 func (s *SupportRecordStorage) Update(ctx context.Context, id int64, amount float64, categoryID int64, notes *string) (*models.SupportRecord, error) {
 	_, err := s.db.ExecContext(ctx, `

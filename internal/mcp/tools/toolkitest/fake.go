@@ -18,7 +18,8 @@ type Response struct {
 	Err  error
 }
 
-// Fake implementa api.DebtBillsAPI devolviendo respuestas por ruta y por cuota.
+// Fake implementa api.DebtBillsAPI y api.PensionAPI devolviendo respuestas por
+// ruta y por cuota/registro.
 type Fake struct {
 	Responses    map[string]Response
 	Calls        []string
@@ -29,6 +30,15 @@ type Fake struct {
 	ReferenceResponses map[int64]Response
 	ReferenceCalls     []int64
 	ReferenceRequests  []api.DebtBillPaymentReferenceRequest
+
+	SupportCreateResponse  Response
+	SupportCreateRequests  []api.SupportRecordCreateRequest
+	SupportUpdateResponses map[int64]Response
+	SupportUpdateRequests  []api.SupportRecordUpdateRequest
+	SupportDeleteResponses map[int64]Response
+	SupportDeleteCalls     []int64
+	SupportPayResponses    map[int64]Response
+	SupportPayRequests     []api.SupportRecordPayRequest
 }
 
 // ReadJSON devuelve la respuesta registrada para la ruta.
@@ -90,6 +100,75 @@ func (f *Fake) UpdateDebtBillPaymentReference(_ context.Context, billID int64, r
 		return nil, err
 	}
 	return &result, nil
+}
+
+// CreateSupportRecord devuelve la respuesta registrada para el alta.
+func (f *Fake) CreateSupportRecord(_ context.Context, request api.SupportRecordCreateRequest) (*api.SupportRecord, error) {
+	f.SupportCreateRequests = append(f.SupportCreateRequests, request)
+	if f.SupportCreateResponse.Err != nil {
+		return nil, f.SupportCreateResponse.Err
+	}
+	var record api.SupportRecord
+	encoded, err := json.Marshal(f.SupportCreateResponse.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(encoded, &record); err != nil {
+		return nil, err
+	}
+	return &record, nil
+}
+
+// UpdateSupportRecord devuelve la respuesta registrada para el registro.
+func (f *Fake) UpdateSupportRecord(_ context.Context, id int64, request api.SupportRecordUpdateRequest) (*api.SupportRecord, error) {
+	f.SupportUpdateRequests = append(f.SupportUpdateRequests, request)
+	response, ok := f.SupportUpdateResponses[id]
+	if !ok {
+		return nil, fmt.Errorf("registro no esperado: %d", id)
+	}
+	if response.Err != nil {
+		return nil, response.Err
+	}
+	var record api.SupportRecord
+	encoded, err := json.Marshal(response.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(encoded, &record); err != nil {
+		return nil, err
+	}
+	return &record, nil
+}
+
+// DeleteSupportRecord registra el borrado y devuelve el error configurado.
+func (f *Fake) DeleteSupportRecord(_ context.Context, id int64) error {
+	f.SupportDeleteCalls = append(f.SupportDeleteCalls, id)
+	response, ok := f.SupportDeleteResponses[id]
+	if !ok {
+		return fmt.Errorf("registro no esperado: %d", id)
+	}
+	return response.Err
+}
+
+// PaySupportRecord devuelve la respuesta registrada para el registro.
+func (f *Fake) PaySupportRecord(_ context.Context, id int64, request api.SupportRecordPayRequest) (*api.SupportRecord, error) {
+	f.SupportPayRequests = append(f.SupportPayRequests, request)
+	response, ok := f.SupportPayResponses[id]
+	if !ok {
+		return nil, fmt.Errorf("registro no esperado: %d", id)
+	}
+	if response.Err != nil {
+		return nil, response.Err
+	}
+	var record api.SupportRecord
+	encoded, err := json.Marshal(response.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(encoded, &record); err != nil {
+		return nil, err
+	}
+	return &record, nil
 }
 
 // NewServer monta las tools de un paquete y conecta un cliente en memoria.

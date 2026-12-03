@@ -4017,7 +4017,7 @@
     },
     {
       "name": "pension_catalogs_list",
-      "description": "Lista los catálogos necesarios para operar pensión: hijos, categorías, salarios, configuraciones de generación automática y monedas. Solo lectura.",
+      "description": "Lista los catálogos necesarios para operar pensión: hijos, categorías de pensión (conceptos o tipos de pago, con su descripción), salarios, configuraciones de generación automática, monedas y formas de pago. Usala antes de crear o pagar un registro para conocer los ids válidos. Solo lectura.",
       "input_schema": {
         "additionalProperties": false,
         "type": "object"
@@ -4055,6 +4055,306 @@
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": true
+      }
+    },
+    {
+      "name": "pension_records_create",
+      "description": "Crea UN registro de pensión alimenticia (support_records) para un hijo, una categoría de pensión y un período, con monto y moneda. Antes de escribir valida que el mes esté abierto y que no exista ya un registro para ese hijo, categoría y período; si existe devuelve duplicate_record con su id. Flujo recomendado: pension_catalogs_list para obtener ids y formas de pago, llamar con dry_run=true, mostrar la vista previa al usuario y pedir confirmación, y recién entonces repetir con dry_run=false. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Monto del registro (obligatorio, mayor que cero)",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "child_id": {
+            "description": "ID del hijo (obligatorio, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "currency": {
+            "description": "Código de moneda de 3 letras (default NIO)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "notes": {
+            "description": "Notas del registro (máximo 500 caracteres)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pension_category_id": {
+            "description": "ID de la categoría de pensión (obligatorio, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "period": {
+            "description": "Período YYYY-MM (default: mes actual en P40LA_TIMEZONE)",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "child_id",
+          "pension_category_id",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "pension_records_delete",
+      "description": "Elimina UN registro de pensión PENDIENTE de un mes abierto. No borra registros pagados ni rechazados: para esos devuelve invalid_status y el camino es la web. Antes de borrar muestra la vista previa y pide confirmación al usuario; repetí con dry_run=false para ejecutar. dry_run viene activado por defecto.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "record_id": {
+            "description": "ID del registro de pensión (obligatorio, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "pension_records_get",
+      "description": "Devuelve UN registro de pensión por record_id con el nombre del hijo, el de la categoría y has_proof. No devuelve el nombre ni la ruta del comprobante. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "record_id": {
+            "description": "ID del registro de pensión (obligatorio, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "pension_records_list",
+      "description": "Lista los registros de pensión de un período con filtros opcionales por hijo y estado (pending, paid o rejected), con totales por moneda. Es el listado CRUD filtrable; para el resumen agregado del mes con salarios, cierre y totales usá pension_month_summary. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "child_id": {
+            "description": "Filtra por hijo (opcional, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "period": {
+            "description": "Período YYYY-MM (default: mes actual)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "description": "Filtra por estado: pending, paid o rejected (vacío = todos)",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "pension_records_pay",
+      "description": "Marca como PAGADO UN registro de pensión pendiente, por el monto completo del registro, con fecha, forma de pago, referencia y notas. No acepta monto propio ni pagos parciales. Si el registro ya estaba pagado devuelve status=already_paid sin volver a escribir. El backend dispara una notificación email/Telegram best-effort que la tool no espera ni confirma, y no sube comprobantes. Flujo recomendado: leer con pension_records_get, llamar con dry_run=true, confirmar con el usuario y repetir con dry_run=false. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "evidence_notes": {
+            "description": "Notas de evidencia del pago (máximo 1000 caracteres)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "exchange_rate": {
+            "description": "Tipo de cambio usado en la conversión (mayor que cero)",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "original_amount": {
+            "description": "Monto en la moneda original (mayor que cero; exige original_currency)",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "original_currency": {
+            "description": "Moneda original de 3 letras (obligatoria si hay original_amount)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paid_at": {
+            "description": "Fecha de pago YYYY-MM-DD (default hoy; no puede ser futura)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payment_method": {
+            "description": "Forma de pago: bank_transfer, cash, check, mobile u other",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payment_reference": {
+            "description": "Referencia del pago (máximo 255 caracteres)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "record_id": {
+            "description": "ID del registro de pensión (obligatorio, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "pension_records_update",
+      "description": "Edita el monto, la categoría o las notas de UN registro de pensión PENDIENTE, con merge parcial: los campos que no envíes conservan su valor actual. No cambia el estado ni registra pagos; para pagar usá pension_records_pay. No opera sobre registros pagados o rechazados (esos se reactivan en la web). Flujo recomendado: leer con pension_records_get, llamar con dry_run=true, confirmar con el usuario y repetir con dry_run=false. dry_run viene activado por defecto.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Nuevo monto (mayor que cero; si se omite conserva el actual)",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "notes": {
+            "description": "Nuevas notas; enviar cadena vacía las borra (máximo 500)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pension_category_id": {
+            "description": "Nueva categoría de pensión (si se omite conserva la actual)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "record_id": {
+            "description": "ID del registro de pensión (obligatorio, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {
