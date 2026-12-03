@@ -52,9 +52,18 @@ export default function Select({
   const inputRef = useRef<HTMLInputElement>(null)
 
   const selected = options.find(o => o.value === value)
+  const normalizedSearch = normalizeText(search)
+  // La opción «Agregar» (ADD_OPTION_VALUE) nunca se filtra: el usuario
+  // necesita crear aunque el texto buscado no coincida con nada (SPEC-181).
   const filtered = searchable
-    ? options.filter(o => normalizeText(o.label).includes(normalizeText(search)))
+    ? options.filter(o => o.value === ADD_OPTION_VALUE || normalizeText(o.label).includes(normalizedSearch))
     : options
+  const onlyAddVisible =
+    searchable &&
+    search.trim() !== '' &&
+    filtered.length > 0 &&
+    filtered.every(o => o.value === ADD_OPTION_VALUE)
+  const showEmpty = filtered.length === 0 || onlyAddVisible
 
   const close = () => {
     setOpen(false)
@@ -136,23 +145,22 @@ export default function Select({
               </div>
             )}
             <div className="max-h-48 overflow-y-auto">
-              {filtered.length === 0 ? (
+              {showEmpty && (
                 <div className="px-3 py-2 text-sm text-text-secondary">{emptyLabel}</div>
-              ) : (
-                filtered.map(opt => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleSelect(opt)}
-                    className={`w-full text-left px-3 py-2 text-sm hover:bg-bg transition-colors flex items-center gap-2 ${
-                      opt.value === value ? 'text-primary font-medium bg-primary/5' : ''
-                    }`}
-                  >
-                    {opt.icon && <Icon name={opt.icon} className="w-4 h-4 shrink-0" />}
-                    <span className="truncate">{opt.label}</span>
-                  </button>
-                ))
               )}
+              {filtered.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => handleSelect(opt)}
+                  className={`w-full text-left px-3 py-2 text-sm hover:bg-bg transition-colors flex items-center gap-2 ${
+                    opt.value === value ? 'text-primary font-medium bg-primary/5' : ''
+                  }`}
+                >
+                  {opt.icon && <Icon name={opt.icon} className="w-4 h-4 shrink-0" />}
+                  <span className="truncate">{opt.label}</span>
+                </button>
+              ))}
             </div>
           </div>,
           document.body
