@@ -42,6 +42,7 @@ type Handler struct {
 	config              *ChildSupportConfigHandlers
 	pensionDashboard    *PensionDashboardHandlers
 	pensionImport       *PensionImportHandlers
+	pensionFinance      *PensionFinanceHandlers
 	debt                *DebtHandlers
 	debtInformation     *DebtInformationHandlers
 	webhooks            *WebhookHandlers
@@ -139,6 +140,11 @@ type setupStatusResponse struct {
 // de construir el Handler (SPEC-167 ampliación).
 func (h *Handler) SetAutoRentalHandlers(handlers *AutoRentalHandlers) {
 	h.autoRental = handlers
+}
+
+// SetPensionFinanceHandlers inyecta el handler de finanzas de pensión (SPEC-182).
+func (h *Handler) SetPensionFinanceHandlers(handlers *PensionFinanceHandlers) {
+	h.pensionFinance = handlers
 }
 
 // SetAutoFuelLogHandlers inyecta los handlers de cargas de combustible (SPEC-175).

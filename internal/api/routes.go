@@ -327,6 +327,9 @@ func BuildRouter(handler *Handler, auth *services.AuthService, staticDir string)
 	// Generación mensual de pensión (SPEC-051)
 	mux.Handle("POST /api/pension/generate", authMiddleware(http.HandlerFunc(handler.pensionDashboard.GenerateMonth)))
 
+	// Finanzas de pensión: resumen agregado de solo lectura (SPEC-182)
+	mux.Handle("GET /api/pension/finance/summary", authMiddleware(http.HandlerFunc(handler.pensionFinance.Summary)))
+
 	// Importador mensual de gastos escolares y pensión (SPEC-119)
 	mux.Handle("POST /api/pension/import/preview", authMiddleware(http.HandlerFunc(handler.pensionImport.Preview)))
 	mux.Handle("POST /api/pension/import/confirm", authMiddleware(http.HandlerFunc(handler.pensionImport.Confirm)))

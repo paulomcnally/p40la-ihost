@@ -1,20 +1,21 @@
 ---
 title: "Tools de pensión"
 sidebar_position: 6
-description: "Referencia de las ocho tools de pensión: resumen del mes, catálogos y CRUD de registros con pago"
+description: "Referencia de las nueve tools de pensión: resumen del mes, finanzas por rango, catálogos y CRUD de registros con pago"
 ---
 
 # Tools de pensión
 
-El toolset cubre el módulo de **Pensión Alimenticia**: registros mensuales de manutención, pagos de salario, cierre del mes y los catálogos que alimentan la generación automática. Tiene **ocho tools**: cuatro de lectura (`pension_month_summary`, `pension_catalogs_list`, `pension_records_list` y `pension_records_get`) y cuatro de escritura (`pension_records_create`, `pension_records_update`, `pension_records_delete` y `pension_records_pay`).
+El toolset cubre el módulo de **Pensión Alimenticia**: registros mensuales de manutención, pagos de salario, cierre del mes y los catálogos que alimentan la generación automática. Tiene **nueve tools**: cinco de lectura (`pension_month_summary`, `pension_finance_summary`, `pension_catalogs_list`, `pension_records_list` y `pension_records_get`) y cuatro de escritura (`pension_records_create`, `pension_records_update`, `pension_records_delete` y `pension_records_pay`).
 
-Las de lectura reutilizan endpoints HTTP existentes y no acceden a SQLite. Las de escritura también usan la API HTTP, pero exigen `dry_run=false` y la compuerta `P40LA_MCP_ALLOW_WRITES` (y `P40LA_MCP_REMOTE_WRITES` en modo HTTP). La única novedad de backend de SPEC-179 es el endpoint `DELETE /api/pension/records/{id}`; no hay migraciones ni cambios de esquema.
+Las de lectura reutilizan endpoints HTTP existentes y no acceden a SQLite. Las de escritura también usan la API HTTP, pero exigen `dry_run=false` y la compuerta `P40LA_MCP_ALLOW_WRITES` (y `P40LA_MCP_REMOTE_WRITES` en modo HTTP). SPEC-179 agregó el endpoint `DELETE /api/pension/records/{id}` y SPEC-182 el resumen financiero por rango con el endpoint `GET /api/pension/finance/summary`; no hay migraciones ni cambios de esquema.
 
 ## Resumen
 
 | Tool | Tipo | Llamadas HTTP | Qué hace |
 |---|---|---|---|
 | `pension_month_summary` | Lectura | 3 | Registros y pagos de salario de un mes, con totales por moneda y estado de cierre |
+| `pension_finance_summary` | Lectura | 1 | Totales por moneda y desgloses por categoría, hijo, estado y mes en un rango de hasta 60 meses |
 | `pension_catalogs_list` | Lectura | 5 | Hijos, categorías (con descripción), salarios, configuraciones de generación, monedas y formas de pago |
 | `pension_records_create` | Escritura | 2 o 3 | Crea **un** registro validando mes abierto y duplicado; `dry_run=true` por defecto |
 | `pension_records_list` | Lectura | 1 | Listado CRUD de registros del período, filtrable por hijo y estado, con totales por moneda |
@@ -29,7 +30,7 @@ Las cuatro tools de escritura comparten la compuerta y la semántica de `dry_run
 
 ## `pension_month_summary`
 
-Resume un mes de pensión: trae los registros de manutención, los pagos de salario y el estado de cierre, y calcula conteos por estado y **totales agrupados por moneda**. Solo lectura; no modifica datos.
+Resume un mes de pensión: trae los registros de manutención, los pagos de salario y el estado de cierre, y calcula conteos por estado y **totales agrupados por moneda**. Solo lectura; no modifica datos. Para rangos de varios meses o desgloses por categoría e hijo usá `pension_finance_summary`.
 
 ### Entrada
 
@@ -129,6 +130,7 @@ Resume un mes de pensión: trae los registros de manutención, los pagos de sala
 - Los arrays vacíos se devuelven como `[]`, nunca `null`.
 - `status` de un registro puede ser `paid`, `pending` o `rejected`; un valor distinto se cuenta en `records_count` pero no en los conteos por estado.
 - La tool hace siempre **3 llamadas**: registros, pagos de salario y estado de cierre. Si cualquiera falla, responde error y no devuelve un resumen parcial.
+- **Un mes vs un rango**: esta tool cubre **un solo mes** e incluye pagos de salario y cierre. Para varios meses, comparar categorías o hijos, o una serie mensual, usá `pension_finance_summary`.
 
 ### Errores
 
@@ -138,6 +140,209 @@ Resume un mes de pensión: trae los registros de manutención, los pagos de sala
 | `invalid_request` | `child_id` es `0` o negativo |
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | Error de red, timeout o respuesta del servidor no interpretable |
+
+## `pension_finance_summary`
+
+Resume las finanzas de pensión en un **rango de meses**: totales por moneda y desgloses por categoría, hijo, estado y mes. Es de **solo lectura**, no modifica datos y hace **1 request** a `GET /api/pension/finance/summary`. No requiere `dry_run` ni la compuerta de escritura.
+
+La regla central es la misma de todo el toolset: **nunca suma monedas distintas**. Cada corte (`totals`, `by_category`, `by_child`, `by_status` y `by_month`) tiene una fila por moneda.
+
+Usala para períodos de varios meses o para comparar categorías e hijos. Para **un único mes** con pagos de salario y estado de cierre está `pension_month_summary`; para el listado CRUD de registros de un mes está `pension_records_list`.
+
+### Anotaciones MCP
+
+| Anotación | Valor |
+|---|---|
+| `readOnlyHint` | `true` |
+| `openWorldHint` | `false` |
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Default | Regla |
+|---|---|---|---|---|
+| `from` | string | No | 11 meses antes del mes actual | `YYYY-MM`; debe enviarse junto con `to` |
+| `to` | string | No | Mes actual en `P40LA_TIMEZONE` | `YYYY-MM`; debe enviarse junto con `from` |
+| `child_id` | integer | No | — | Mayor que `0`; filtra por hijo |
+| `category_id` | integer | No | — | Mayor que `0`; filtra por categoría de pensión (`pension_category_id`) |
+| `status` | string | No | Todos | `pending`, `paid` o `rejected`; se normaliza a minúsculas; vacío = todos |
+| `include_series` | boolean | No | `true` | `false` omite `by_month` de la respuesta |
+
+`from` y `to` se envían **juntos o ninguno**: si falta uno, devuelve `invalid_range`. El rango es inclusivo y admite hasta **60 meses**; un rango invertido (`from` posterior a `to`) o mayor a 60 meses devuelve `invalid_period`.
+
+```json
+{
+  "from": "2026-01",
+  "to": "2026-03",
+  "include_series": true
+}
+```
+
+Con `child_id`, `category_id` o `status`, `filters` refleja los valores aplicados y todos los cortes se calculan sobre el subconjunto filtrado.
+
+Sin `from` ni `to`, el rango por defecto son los **últimos 12 meses**, terminando en el mes actual.
+
+### Ejemplo: salida
+
+```json
+{
+  "range": {
+    "from": "2026-01",
+    "to": "2026-03",
+    "months": 3
+  },
+  "filters": {
+    "child_id": null,
+    "category_id": null,
+    "status": null
+  },
+  "records_count": 4,
+  "totals": [
+    {
+      "currency": "NIO",
+      "total": 350.00,
+      "paid": 300.00,
+      "pending": 50.00,
+      "rejected": 0.00,
+      "count": 3
+    },
+    {
+      "currency": "USD",
+      "total": 60.00,
+      "paid": 60.00,
+      "pending": 0.00,
+      "rejected": 0.00,
+      "count": 1
+    }
+  ],
+  "by_category": [
+    {
+      "pension_category_id": 1,
+      "category_name": "Colegio Demo",
+      "currency": "NIO",
+      "total": 350.00,
+      "paid": 300.00,
+      "pending": 50.00,
+      "rejected": 0.00,
+      "count": 3
+    },
+    {
+      "pension_category_id": 2,
+      "category_name": "Salud Demo",
+      "currency": "USD",
+      "total": 60.00,
+      "paid": 60.00,
+      "pending": 0.00,
+      "rejected": 0.00,
+      "count": 1
+    }
+  ],
+  "by_child": [
+    {
+      "child_id": 1,
+      "child_name": "Hijo Demo",
+      "currency": "NIO",
+      "total": 350.00,
+      "paid": 300.00,
+      "pending": 50.00,
+      "rejected": 0.00,
+      "count": 3
+    },
+    {
+      "child_id": 1,
+      "child_name": "Hijo Demo",
+      "currency": "USD",
+      "total": 60.00,
+      "paid": 60.00,
+      "pending": 0.00,
+      "rejected": 0.00,
+      "count": 1
+    }
+  ],
+  "by_status": [
+    {
+      "status": "paid",
+      "currency": "NIO",
+      "total": 300.00,
+      "count": 2
+    },
+    {
+      "status": "paid",
+      "currency": "USD",
+      "total": 60.00,
+      "count": 1
+    },
+    {
+      "status": "pending",
+      "currency": "NIO",
+      "total": 50.00,
+      "count": 1
+    }
+  ],
+  "by_month": [
+    {
+      "period": "2026-01",
+      "currency": "NIO",
+      "total": 100.00,
+      "paid": 100.00,
+      "pending": 0.00,
+      "rejected": 0.00,
+      "count": 1
+    },
+    {
+      "period": "2026-02",
+      "currency": "NIO",
+      "total": 50.00,
+      "paid": 0.00,
+      "pending": 50.00,
+      "rejected": 0.00,
+      "count": 1
+    },
+    {
+      "period": "2026-03",
+      "currency": "NIO",
+      "total": 200.00,
+      "paid": 200.00,
+      "pending": 0.00,
+      "rejected": 0.00,
+      "count": 1
+    },
+    {
+      "period": "2026-03",
+      "currency": "USD",
+      "total": 60.00,
+      "paid": 60.00,
+      "pending": 0.00,
+      "rejected": 0.00,
+      "count": 1
+    }
+  ]
+}
+```
+
+### Reglas
+
+- **Todo por moneda**: no hay un total global. Para responder «cuánto se pagó en total» hay que dar una cifra por moneda, nunca la suma de `NIO` + `USD`.
+- `records_count` es la cantidad de registros incluidos en el rango y los filtros; coincide con la suma de `count` de `totals`.
+- `totals` trae una fila por moneda con `total`, `paid`, `pending`, `rejected` y `count`.
+- `by_category`, `by_child` y `by_month` repiten el desglose por estado; `by_status` solo trae `total` y `count` porque el estado ya está en la fila.
+- `by_category` se ordena por `total` descendente; `by_child` por nombre y moneda; `by_status` por `paid`, `pending`, `rejected` y luego moneda; `by_month` por período y moneda; `totals` por moneda.
+- Los montos se redondean a dos decimales. `rejected` suma los registros rechazados y **no** se descuenta de `total`.
+- `filters` refleja solo lo aplicado: `child_id`, `category_id` y `status` quedan en `null` cuando no se filtraron.
+- Con `include_series: false` el campo `by_month` **no aparece** en la respuesta (no se devuelve como `[]`); los demás cortes se calculan igual.
+- Sin registros en el rango, `records_count` es `0` y los arrays son `[]`; no es un error.
+- Los arrays vacíos se devuelven como `[]`, nunca `null`.
+- La tool hace **1 request**; no consulta cierre, salarios ni comprobantes.
+- **Privacidad**: no devuelve `payment_reference`, `notes`, comprobantes ni rutas; solo agregados y los nombres de hijo y categoría necesarios para desambiguar.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `invalid_range` | Se envía solo uno de `from`/`to`, o alguno no tiene formato `YYYY-MM` |
+| `invalid_filter` | `child_id` o `category_id` es `0` o negativo, o `status` está fuera de `pending`, `paid` y `rejected` |
+| `invalid_period` | `from` es posterior a `to` o el rango supera los 60 meses (lo valida el backend) |
+| `auth_failed` | API key inválida, revocada o rotada |
+| `upstream_error` | Error de red, timeout o respuesta no interpretable |
 
 ## `pension_catalogs_list`
 
@@ -453,7 +658,7 @@ Lista los registros de pensión de un período con filtros opcionales por hijo y
 | DTO | Completo (`recordView`) | Proyección reducida |
 | Requests | 1 | 3 |
 
-Usá `pension_records_list` para revisar y elegir registros antes de editar, pagar o borrar; usá `pension_month_summary` para el panorama del mes con salarios y cierre.
+Usá `pension_records_list` para revisar y elegir registros antes de editar, pagar o borrar; usá `pension_month_summary` para el panorama del mes con salarios y cierre. Para **varios meses** o agregados por categoría, hijo o serie mensual, usá `pension_finance_summary`.
 
 ### Errores
 
@@ -990,8 +1195,10 @@ Todas las tools de pensión proyectan una allowlist de campos (`SEC-NO-PII`). No
 
 - `proof_file_name`: el nombre del archivo de comprobante.
 - Rutas de archivo, binarios ni descargas.
-- `payment_reference` de otros registros en las lecturas de resumen: `pension_month_summary` la omite, y `pension_records_list`/`get` la devuelven solo del registro consultado.
+- `payment_reference` de otros registros en las lecturas de resumen: `pension_month_summary` y `pension_finance_summary` la omiten, y `pension_records_list`/`get` la devuelven solo del registro consultado.
 - Campos internos de hijos, categorías, salarios y configuraciones.
+
+`pension_finance_summary` devuelve solo agregados y los nombres de hijo y categoría; no incluye notas, referencias de pago ni comprobantes.
 
 Los hijos devuelven `first_name`, `last_name` y `birth_date`: son datos personales. Usalos solo para desambiguar y no los reproduzcas en respuestas extensas, logs ni capturas.
 
@@ -1025,12 +1232,12 @@ Las cuatro tools de escritura (`create`, `update`, `delete` y `pay`) declaran `d
 }
 ```
 
-En stdio el `hint` omite la variable remota. Las lecturas (`pension_month_summary`, `pension_catalogs_list`, `pension_records_list` y `pension_records_get`) funcionan siempre, con o sin compuerta.
+En stdio el `hint` omite la variable remota. Las lecturas (`pension_month_summary`, `pension_finance_summary`, `pension_catalogs_list`, `pension_records_list` y `pension_records_get`) funcionan siempre, con o sin compuerta.
 
 ## Flujo recomendado para un agente
 
 1. Llamar `pension_catalogs_list` para obtener los IDs de hijo, categoría y moneda, y el enum de `payment_methods`.
-2. Leer el estado actual con `pension_records_list` o `pension_records_get` antes de tocar un registro existente.
+2. Leer el estado actual con `pension_records_list` o `pension_records_get` antes de tocar un registro existente; para tendencias o comparaciones de varios meses, usar `pension_finance_summary`.
 3. Llamar la tool de escritura con `dry_run=true` y mostrar al usuario la vista previa: hijo, categoría, período, monto, moneda y, en el pago, fecha, forma de pago y referencia.
 4. Pedir **confirmación humana** explícita.
 5. Repetir con `dry_run=false` (y la compuerta activa) y reportar el resultado.

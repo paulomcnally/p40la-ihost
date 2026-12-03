@@ -1,4 +1,4 @@
-import type { Home, Currency, Service, ServiceInput, ServiceCycle, Bill, AutoRental, AutoFinanceSummary, AutoFinanceDetail, BillHistoryEntry, Settings, Institution, InstitutionCategory, AnalyzerInfo, Auto, AutoService, AutoFuelLog, AutoFuelLogInput, ServiceAuto, AutoAttachment, AutoMaintenance, AutoMaintenanceInput, AutoMaintenanceItem, AutoMaintenanceItemInput, AutoMaintenanceList, AutoInspection, AutoInspectionList, AutoInspectionAlert, AutoInspectionIgnoreInput, Alert, Notification, Child, Salary, PensionCategory, PensionCategoryKeyword, PensionImportPreview, PensionImportBatch, PensionImportConfirmRow, PensionImportConfirmResult, SupportRecord, SalaryPayment, MonthClosing, ChildSupportConfig, Debt, DebtBill, DebtHistoryResponse, DebtInformationTemplate, DebtInformationField, DebtPaymentInformation, DebtInformationToken, DebtInformationVariable, DebtInformationValue, Bank, BankAccount, BankTransferFormat, BankTransferKind, CategoryGroup, BudgetCategory, Account, Assignment, BudgetTransaction, BudgetMonthView, RecurringRule, SuggestedAssignment, Transfer, AutomationAccount, AutomationAccountOption, AutomationPlugin, AutomationBill, AutomationWebhookLog, AutomationCredentialField, AutomationBillItem, AutomationAccountInput, ServiceBillDetail, ServiceBillSummaryResponse, ServiceProjectionResponse, DocumentRecognition, ConfirmRecognitionInput, AssociationResult } from '../types'
+import type { Home, Currency, Service, ServiceInput, ServiceCycle, Bill, AutoRental, AutoFinanceSummary, AutoFinanceDetail, BillHistoryEntry, Settings, Institution, InstitutionCategory, AnalyzerInfo, Auto, AutoService, AutoFuelLog, AutoFuelLogInput, ServiceAuto, AutoAttachment, AutoMaintenance, AutoMaintenanceInput, AutoMaintenanceItem, AutoMaintenanceItemInput, AutoMaintenanceList, AutoInspection, AutoInspectionList, AutoInspectionAlert, AutoInspectionIgnoreInput, Alert, Notification, Child, Salary, PensionCategory, PensionCategoryKeyword, PensionImportPreview, PensionImportBatch, PensionImportConfirmRow, PensionImportConfirmResult, SupportRecord, SalaryPayment, MonthClosing, ChildSupportConfig, PensionFinanceSummary, Debt, DebtBill, DebtHistoryResponse, DebtInformationTemplate, DebtInformationField, DebtPaymentInformation, DebtInformationToken, DebtInformationVariable, DebtInformationValue, Bank, BankAccount, BankTransferFormat, BankTransferKind, CategoryGroup, BudgetCategory, Account, Assignment, BudgetTransaction, BudgetMonthView, RecurringRule, SuggestedAssignment, Transfer, AutomationAccount, AutomationAccountOption, AutomationPlugin, AutomationBill, AutomationWebhookLog, AutomationCredentialField, AutomationBillItem, AutomationAccountInput, ServiceBillDetail, ServiceBillSummaryResponse, ServiceProjectionResponse, DocumentRecognition, ConfirmRecognitionInput, AssociationResult } from '../types'
 
 import { rentalApi } from './rental'
 import { homeMaintenanceApi } from './homeMaintenance'
@@ -429,6 +429,19 @@ salaries: {
     update: (id: number, body: { pension_category_id: number; amount: number; currency: string; is_active: boolean; auto_generate: boolean }) =>
       put<ChildSupportConfig>(`/api/pension/configs/${id}`, body),
     delete: (id: number) => del(`/api/pension/configs/${id}`),
+  },
+  pensionFinance: {
+    summary: (filters: { from?: string; to?: string; child_id?: number; category_id?: number; status?: string; include_series?: boolean }) => {
+      const params = new URLSearchParams()
+      if (filters.from) params.set('from', filters.from)
+      if (filters.to) params.set('to', filters.to)
+      if (filters.child_id) params.set('child_id', String(filters.child_id))
+      if (filters.category_id) params.set('category_id', String(filters.category_id))
+      if (filters.status) params.set('status', filters.status)
+      if (filters.include_series !== undefined) params.set('include_series', String(filters.include_series))
+      const query = params.toString()
+      return get<PensionFinanceSummary>(`/api/pension/finance/summary${query ? `?${query}` : ''}`)
+    },
   },
   debts: {
     list: () => get<Debt[]>('/api/debts'),

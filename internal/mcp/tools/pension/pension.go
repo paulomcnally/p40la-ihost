@@ -41,7 +41,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "pension_month_summary",
 		Description: "Resume un mes de pensión: registros de manutención, pagos de salario y estado de cierre. " +
-			"Devuelve totales agrupados por moneda y conteos por estado. Solo lectura; no modifica datos.",
+			"Devuelve totales agrupados por moneda y conteos por estado. Solo lectura; no modifica datos. " +
+			"Para rangos de varios meses o desgloses por categoría/hijo usá pension_finance_summary.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, t.monthSummary)
 
@@ -55,6 +56,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 	}, t.catalogs)
 
 	t.registerRecords(server, openWorld)
+	t.registerFinance(server, openWorld)
 }
 
 type monthSummaryInput struct {

@@ -4029,8 +4029,65 @@
       }
     },
     {
+      "name": "pension_finance_summary",
+      "description": "Resume las finanzas de pensión en un rango de meses: totales por moneda, desglose por categoría, por hijo, por estado y serie mensual. Es de solo lectura y no modifica datos. Usala para consultar varios meses o comparar categorías; para un único mes con salarios y cierre usá pension_month_summary.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "description": "Filtra por categoría de pensión (opcional, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "child_id": {
+            "description": "Filtra por hijo (opcional, mayor que cero)",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "from": {
+            "description": "Desde YYYY-MM (default: 11 meses antes del actual)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "include_series": {
+            "description": "Si es false omite la serie mensual (default true)",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "status": {
+            "description": "Filtra por estado: pending, paid o rejected (vacío = todos)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "description": "Hasta YYYY-MM (default: mes actual)",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
       "name": "pension_month_summary",
-      "description": "Resume un mes de pensión: registros de manutención, pagos de salario y estado de cierre. Devuelve totales agrupados por moneda y conteos por estado. Solo lectura; no modifica datos.",
+      "description": "Resume un mes de pensión: registros de manutención, pagos de salario y estado de cierre. Devuelve totales agrupados por moneda y conteos por estado. Solo lectura; no modifica datos. Para rangos de varios meses o desgloses por categoría/hijo usá pension_finance_summary.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -4187,7 +4244,7 @@
     },
     {
       "name": "pension_records_list",
-      "description": "Lista los registros de pensión de un período con filtros opcionales por hijo y estado (pending, paid o rejected), con totales por moneda. Es el listado CRUD filtrable; para el resumen agregado del mes con salarios, cierre y totales usá pension_month_summary. Solo lectura.",
+      "description": "Lista los registros de pensión de un período con filtros opcionales por hijo y estado (pending, paid o rejected), con totales por moneda. Es el listado CRUD filtrable; para el resumen agregado del mes con salarios, cierre y totales usá pension_month_summary. Para un rango de meses o agregados por categoría/hijo usá pension_finance_summary. Solo lectura.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
