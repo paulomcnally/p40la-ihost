@@ -7,6 +7,7 @@ type Service struct {
 	Scope                 string     `json:"scope"`
 	HomeID                *int64     `json:"home_id"`
 	AutoID                *int64     `json:"auto_id,omitempty"`
+	ResidentialID         *int64     `json:"residential_id,omitempty"`
 	Name                  string     `json:"name"`
 	Institution           string     `json:"institution,omitempty"`
 	CurrencyID            int64      `json:"currency_id"`

@@ -22,6 +22,7 @@ import (
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/homemaint"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/pension"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/rental"
+	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/residential"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/settings"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/tools/workrequest"
 )
@@ -84,5 +85,10 @@ func Register(r *registry.Registry, client api.FullAPI, cfg config.Config) {
 	// SPEC-165 — reportes de problemas y mantenimiento por vivienda.
 	r.Add(func(server *mcp.Server) {
 		workrequest.Register(server, client, cfg)
+	})
+
+	// SPEC-180 — residenciales y gastos comunes.
+	r.Add(func(server *mcp.Server) {
+		residential.Register(server, client, cfg)
 	})
 }

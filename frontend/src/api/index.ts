@@ -4,6 +4,7 @@ import { rentalApi } from './rental'
 import { homeMaintenanceApi } from './homeMaintenance'
 import { homeWorkRequestApi } from './homeWorkRequest'
 import { homeDeviceApi } from './homeDevice'
+import { residentialApi } from './residential'
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
   const res = await fetch(path, {
@@ -99,6 +100,7 @@ export const api = {
     photoUrl: (id: number, version?: string | null) =>
       `/api/homes/${id}/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`,
   },
+  residentials: residentialApi,
   services: {
     list: (homeId?: number, scope?: 'home' | 'auto') => {
       const params = new URLSearchParams()

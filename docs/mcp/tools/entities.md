@@ -2,24 +2,26 @@
 title: "Tools de entidades"
 sidebar_label: "Tools de entidades"
 sidebar_position: 3
-description: "Referencia de entities_search, services_get, homes_create, homes_update, institutions_create, institutions_update, institutions_delete, banks_create, services_create, services_update y services_delete"
+description: "Referencia de entities_search, services_get, homes_create, homes_update, homes_get, homes_delete, institutions_create, institutions_update, institutions_delete, banks_create, services_create, services_update y services_delete"
 ---
 
 # Tools de entidades
 
 Las cuatro tools de alta crean entidades base del sistema: hogares, instituciones, bancos y servicios. Todas **escriben**, comprueban duplicados antes del POST y no tienen `dry_run`: se ejecutan en una sola llamada y dependen de la compuerta de escritura.
 
-`homes_update`, `institutions_update` y `services_update` completan el paquete con la **edición** de entidades existentes: hacen merge parcial, conservan lo omitido y dependen de la misma compuerta. `institutions_delete` y `services_delete` agregan el **borrado** con `dry_run=true` por defecto; al confirmar con `false` también exigen la compuerta. Las ediciones de hogares, servicios e instituciones no tienen `dry_run`.
+`homes_update`, `institutions_update` y `services_update` completan el paquete con la **edición** de entidades existentes: hacen merge parcial, conservan lo omitido y dependen de la misma compuerta. `homes_delete`, `institutions_delete` y `services_delete` agregan el **borrado** con `dry_run=true` por defecto; al confirmar con `false` también exigen la compuerta. Las ediciones de hogares, servicios e instituciones no tienen `dry_run`.
 
 `entities_search` es la contraparte de **solo lectura**: busca esas mismas entidades por nombre y devuelve sus IDs para usarlos en las tools de alta, en `homes_update` o en las de facturas.
 
-`services_get` completa esa lectura con el **detalle** de un servicio: configuración de facturación, vigencia, contrato y último estado de factura, sin escribir nada.
+`services_get` completa esa lectura con el **detalle** de un servicio: configuración de facturación, vigencia, contrato y último estado de factura, sin escribir nada. `homes_get` hace lo mismo con una casa: devuelve sus datos y el residencial al que pertenece.
+
+Desde SPEC-180 un hogar puede pertenecer a un **residencial** (agrupación de casas con áreas comunes). El vínculo se asigna con `residential`/`residential_id` en `homes_create`/`homes_update`, se lee en `homes_get` y `entities_search`, y se borra con `homes_delete`. El CRUD de residenciales y sus gastos comunes vive en [residential.md](residential.md).
 
 Un servicio tiene un **único destino**: una casa (`scope=home`, con `home_id`) o un vehículo (`scope=auto`, con `auto_id`). En un servicio de auto, `home_id` es `null`; en uno de casa, `auto_id` no aplica. Las instituciones, en cambio, declaran visibilidad con `scope=home|auto|both`.
 
 ## `entities_search`
 
-Busca servicios, hogares, bancos e instituciones por nombre y devuelve los candidatos con su `id` y el contexto necesario para desambiguarlos. **No distingue mayúsculas ni acentos** y ordena los resultados por calidad de coincidencia.
+Busca servicios, hogares, bancos, instituciones y residenciales por nombre y devuelve los candidatos con su `id` y el contexto necesario para desambiguarlos. **No distingue mayúsculas ni acentos** y ordena los resultados por calidad de coincidencia.
 
 Es una tool de **solo lectura**: no requiere `P40LA_MCP_ALLOW_WRITES` ni `P40LA_MCP_REMOTE_WRITES`, no crea ni modifica nada y está disponible en stdio y HTTP.
 
@@ -27,7 +29,7 @@ Es una tool de **solo lectura**: no requiere `P40LA_MCP_ALLOW_WRITES` ni `P40LA_
 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
-| `entity` | string | Sí | `service`, `home`, `bank` o `institution` |
+| `entity` | string | Sí | `service`, `home`, `bank`, `institution` o `residential` |
 | `query` | string | No | Texto a buscar por nombre, hasta 100 caracteres. Vacío lista las primeras entidades |
 | `home` | string | No | Solo para `service`: nombre del hogar para filtrar |
 | `home_id` | integer | No | Solo para `service`: ID del hogar; gana sobre `home` |
@@ -37,6 +39,8 @@ Es una tool de **solo lectura**: no requiere `P40LA_MCP_ALLOW_WRITES` ni `P40LA_
 `home` y `home_id` solo aplican a `service` y se ignoran en las demás entidades. Si vienen ambos, gana `home_id`. `home` se resuelve por nombre exacto normalizado; si no existe devuelve `not_found` y si hay más de un hogar con ese nombre devuelve `ambiguous_reference` con los candidatos en el `hint`.
 
 `scope` solo se admite con `entity=service` o `entity=institution`; en las demás entidades devuelve `invalid_request`. En servicios el filtro es exacto (`home` o `auto`); en instituciones incluye las visibles para ese ámbito y también las `both`.
+
+Con `entity=residential` se buscan los residenciales por nombre; se devuelven activos e inactivos con su `address` y `active`, y sirve para obtener el `residential_id` que usan `homes_create`/`homes_update`, `services_create`/`services_update` o las tools de [residential.md](residential.md).
 
 ### Coincidencias y orden
 
@@ -59,7 +63,9 @@ Es una tool de **solo lectura**: no requiere `P40LA_MCP_ALLOW_WRITES` ni `P40LA_
       "id": 7,
       "name": "Hogar Demo",
       "address": "Calle Demo 123",
-      "usage": "rental"
+      "usage": "rental",
+      "residential_id": 4,
+      "residential_name": "Residencial Demo"
     }
   ]
 }
@@ -79,12 +85,15 @@ Campos por entidad (los opcionales se omiten cuando están vacíos):
 
 | `entity` | Campos de cada item |
 |---|---|
-| `home` | `id`, `name`, `address`, `usage` |
-| `service` | `id`, `name`, `scope`, `home_id`, `auto_id`, `institution`, `currency_id`, `frequency`, `suggested_amount`, `active` |
+| `home` | `id`, `name`, `address`, `usage`, `residential_id`, `residential_name` |
+| `service` | `id`, `name`, `scope`, `home_id`, `auto_id`, `institution`, `currency_id`, `frequency`, `suggested_amount`, `active`, `residential_id` |
 | `bank` | `id`, `name`, `short_code`, `country`, `active` |
 | `institution` | `id`, `name`, `category_id`, `scope` |
+| `residential` | `id`, `name`, `address`, `active` |
 
 En servicios, `home_id` es **nullable**: un servicio de auto devuelve `home_id: null` y su destino es `auto_id`; un servicio de casa omite `auto_id`. En instituciones, `scope` es `home`, `auto` o `both`.
+
+En hogares, `residential_id` y `residential_name` aparecen solo cuando la casa tiene residencial. En servicios, `residential_id` aparece cuando el servicio recurrente está etiquetado como gasto común del residencial (SPEC-180, P1).
 
 Sin coincidencias **no es un error**: la tool devuelve `count: 0`, `items: []` y un `hint`, con `isError=false`.
 
@@ -198,6 +207,33 @@ El item devuelve `home_id: null` porque el destino es el vehículo `auto_id: 1` 
 
 Con `scope: "auto"` se devuelven las instituciones `auto` y también las `both`; una institución `home` no aparece.
 
+### Ejemplo: residencial
+
+```json
+{
+  "entity": "residential",
+  "query": "demo"
+}
+```
+
+```json
+{
+  "entity": "residential",
+  "query": "demo",
+  "count": 1,
+  "total": 1,
+  "truncated": false,
+  "items": [
+    {
+      "id": 4,
+      "name": "Residencial Demo",
+      "address": "Calle Demo 100",
+      "active": true
+    }
+  ]
+}
+```
+
 ### Ejemplo: banco por código corto
 
 ```json
@@ -251,7 +287,7 @@ Con `scope: "auto"` se devuelven las instituciones `auto` y también las `both`;
 
 | Código | Cuándo |
 |---|---|
-| `invalid_value` | `entity` fuera de `service`, `home`, `bank` o `institution`; `scope` distinto de `home` o `auto`; o `limit` fuera de `1..50` |
+| `invalid_value` | `entity` fuera de `service`, `home`, `bank`, `institution` o `residential`; `scope` distinto de `home` o `auto`; o `limit` fuera de `1..50` |
 | `invalid_request` | `query` supera los 100 caracteres, o se envía `scope` con una entidad distinta de `service` o `institution` |
 | `not_found` | El filtro `home` no coincide con ningún hogar; el `hint` lista hasta 10 opciones `id=nombre` |
 | `ambiguous_reference` | El filtro `home` coincide con más de un hogar; el `hint` trae los candidatos y hay que usar `home_id` |
@@ -270,7 +306,7 @@ Con `scope: "auto"` se devuelven las instituciones `auto` y también las `both`;
 
 ## Requisitos comunes
 
-Estos requisitos aplican a las tools de escritura: las cuatro de alta (`homes_create`, `institutions_create`, `banks_create`, `services_create`), las ediciones (`homes_update`, `institutions_update`, `services_update`) y los borrados (`institutions_delete`, `services_delete`). `entities_search` y `services_get` son de solo lectura y no dependen de ellos.
+Estos requisitos aplican a las tools de escritura: las cuatro de alta (`homes_create`, `institutions_create`, `banks_create`, `services_create`), las ediciones (`homes_update`, `institutions_update`, `services_update`) y los borrados (`homes_delete`, `institutions_delete`, `services_delete`). `entities_search`, `services_get` y `homes_get` son de solo lectura y no dependen de ellos.
 
 ### Compuerta de escritura
 
@@ -286,6 +322,7 @@ La compuerta se evalúa **antes** de validar la entrada. Sin ella, la tool devue
 Las tools de alta y edición aceptan referencias por nombre o por ID donde aplica. La comparación ignora mayúsculas, acentos y espacios sobrantes.
 
 - **Hogar** (`services_create`/`services_update`, solo `scope=home`): en el alta se exige exactamente uno de `home`/`home_id`; en la edición ambos son opcionales, si vienen ambos gana `home_id` y lo omitido conserva el hogar actual.
+- **Residencial** (`homes_create`/`homes_update` y `services_create`/`services_update`): `residential` o `residential_id`; si vienen ambos, gana el ID. En `homes_update`, `clear_residential=true` desasocia. En servicios, solo aplica a `scope=home` y debe coincidir con el residencial de la casa.
 - **Vehículo** (`services_create`/`services_update`, solo `scope=auto`): en el alta se exige exactamente uno de `auto`/`auto_id`; en la edición ambos son opcionales, si vienen ambos gana `auto_id` y lo omitido conserva el vehículo actual. `auto` acepta la placa (`DEMO-001`) o `Marca Modelo` (`Toyota Demo Hilux Demo`).
 - **Moneda** (`services_create`/`services_update`): en el alta se exige exactamente uno de `currency`/`currency_id`; en la edición ambos son opcionales, si vienen ambos gana `currency_id` y lo omitido conserva la moneda actual.
 - **Hogar** (`homes_update`): `home` o `home_id`; si vienen ambos, gana el ID. Sin ninguno de los dos devuelve `invalid_request`.
@@ -298,16 +335,17 @@ Las tools de alta y edición aceptan referencias por nombre o por ID donde aplic
 
 Las tres ediciones hacen merge parcial: la tool obtiene el registro actual y completa con esos valores los campos omitidos antes de enviar el `PUT`, así que el agente solo envía lo que cambia.
 
-- `homes_update` completa `name`, `address` y `usage`.
+- `homes_update` completa `name`, `address`, `usage` y `residential_id`.
 - `institutions_update` completa `name`, `category_id` y `scope`.
-- `services_update` completa el destino, la moneda, la institución y todos los campos de facturación y vigencia.
+- `services_update` completa el destino, el residencial, la moneda, la institución y todos los campos de facturación y vigencia.
 
 Ninguna de las tres tiene `dry_run`: resuelven la entidad, validan la entrada y escriben en una sola llamada después de la compuerta.
 
 ### Borrado con `dry_run`
 
-`services_delete` e `institutions_delete` previsualizan con `dry_run=true` (default), que devuelve `status: "planned"` con el registro completo. Con `dry_run=false` y la compuerta activa ejecutan el borrado y devuelven `status: "deleted"`.
+`homes_delete`, `services_delete` e `institutions_delete` previsualizan con `dry_run=true` (default), que devuelve `status: "planned"` con el registro completo. Con `dry_run=false` y la compuerta activa ejecutan el borrado y devuelven `status: "deleted"`.
 
+- `homes_delete` es un **borrado lógico**: marca la casa como eliminada y no borra sus servicios ni su historial.
 - `services_delete` es un **borrado lógico**: marca el servicio como eliminado y no borra sus facturas.
 - `institutions_delete` es un **borrado físico**: la API lo rechaza si la institución tiene registros asociados (servicios, deudas, etc.). La previsualización permite revisar la institución antes de confirmar.
 
@@ -335,6 +373,10 @@ Crea un hogar.
 | `name` | string | Sí | Nombre del hogar |
 | `address` | string | No | Dirección |
 | `usage` | string | No | `rental` (default), `inhabited` o `unused` |
+| `residential_id` | integer | No | ID del residencial; gana sobre `residential` |
+| `residential` | string | No | Nombre del residencial |
+
+`residential`/`residential_id` son opcionales: sin ellos la casa queda sin residencial. Si el residencial no existe, la tool devuelve `not_found` o `residential_not_found` y no crea la casa.
 
 ### Ejemplo
 
@@ -342,7 +384,8 @@ Crea un hogar.
 {
   "name": "Hogar Demo",
   "address": "Calle Demo 123",
-  "usage": "rental"
+  "usage": "rental",
+  "residential_id": 4
 }
 ```
 
@@ -353,7 +396,9 @@ Crea un hogar.
   "id": 7,
   "name": "Hogar Demo",
   "address": "Calle Demo 123",
-  "usage": "rental"
+  "usage": "rental",
+  "residential_id": 4,
+  "residential_name": "Residencial Demo"
 }
 ```
 
@@ -370,15 +415,19 @@ Edita un hogar existente con **edición parcial**: lo que se omite conserva su v
 | `name` | string | No | Nombre nuevo; si se omite, conserva el actual |
 | `address` | string | No | Dirección nueva; si se omite, conserva la actual y `""` la limpia |
 | `usage` | string | No | `rental`, `inhabited` o `unused`; si se omite, conserva el actual |
+| `residential_id` | integer | No | ID del residencial nuevo; si se omite, conserva el actual |
+| `residential` | string | No | Nombre del residencial nuevo; si se omite, conserva el actual |
+| `clear_residential` | boolean | No | `true` desasocia el residencial |
 
-Hace falta `home_id` o `home`; si vienen ambos, gana `home_id`. Sin ninguno de los dos, la tool devuelve `invalid_request`.
+Hace falta `home_id` o `home`; si vienen ambos, gana `home_id`. Sin ninguno de los dos, la tool devuelve `invalid_request`. Para cambiar el residencial, enviá `residential`/`residential_id` (gana el ID); `clear_residential=true` lo quita y no se combina con los anteriores.
 
 ### Ejemplo
 
 ```json
 {
   "home": "Hogar Demo",
-  "usage": "inhabited"
+  "usage": "inhabited",
+  "residential": "Residencial Demo"
 }
 ```
 
@@ -389,7 +438,9 @@ Hace falta `home_id` o `home`; si vienen ambos, gana `home_id`. Sin ninguno de l
   "id": 7,
   "name": "Hogar Demo",
   "address": "Calle Demo 123",
-  "usage": "inhabited"
+  "usage": "inhabited",
+  "residential_id": 4,
+  "residential_name": "Residencial Demo"
 }
 ```
 
@@ -399,7 +450,8 @@ Hace falta `home_id` o `home`; si vienen ambos, gana `home_id`. Sin ninguno de l
 - `name` vacío o solo espacios devuelve `invalid_request`; para conservar el nombre, omitilo.
 - Si `name` cambia a un nombre que ya pertenece a otro hogar, devuelve `already_exists` con el `id` y `name` del existente y **no** ejecuta el PUT. Cambiar solo mayúsculas o acentos del mismo nombre no se considera duplicado.
 - `address` vacío limpia la dirección; para conservarla, omitila.
-- Si el hogar tiene un contrato o reserva activa, no se puede cambiar el uso a `inhabited` o `unused`: la API responde `409 home_has_active_rental` y la tool lo devuelve con un hint accionable. `name` y `address` sí se pueden editar.
+- `residential`/`residential_id` asignan el residencial; un ID o nombre inexistente devuelve `residential_not_found` o `not_found` sin escribir. `clear_residential=true` lo desasocia.
+- Si el hogar tiene un contrato o reserva activa, no se puede cambiar el uso a `inhabited` o `unused`: la API responde `409 home_has_active_rental` y la tool lo devuelve con un hint accionable. `name`, `address` y el residencial sí se pueden editar.
 - Es idempotente: repetir la misma edición deja el hogar en el mismo estado.
 
 ### Errores propios
@@ -408,8 +460,125 @@ Hace falta `home_id` o `home`; si vienen ambos, gana `home_id`. Sin ninguno de l
 |---|---|
 | `already_exists` | El `name` nuevo ya pertenece a otro hogar (comparación normalizada); el `hint` trae el `id` y el `name` del existente y no se ejecuta el PUT |
 | `home_has_active_rental` | El hogar tiene un contrato o reserva activa y se intentó cambiar el uso fuera de `rental`; el `hint` pide cerrar el contrato o la reserva y aclara que `name`/`address` se pueden editar |
+| `residential_not_found` | El `residential_id` no existe |
+| `not_found` | El `residential` por nombre no existe |
 
 Los errores de resolución (`not_found`, `ambiguous_reference`), de validación (`invalid_request`, `invalid_value`) y de compuerta (`writes_disabled`) están en la tabla general.
+
+## `homes_get`
+
+Devuelve el detalle de una casa, incluido el residencial cuando lo tiene. Es la contraparte de lectura de `homes_create`/`homes_update` y **no escribe nada**.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `home_id` | integer | Selector | ID del hogar |
+| `home` | string | Selector | Nombre del hogar |
+
+Hace falta `home_id` o `home`; si vienen ambos, gana `home_id`.
+
+### Ejemplo
+
+```json
+{
+  "home_id": 7
+}
+```
+
+### Salida
+
+```json
+{
+  "id": 7,
+  "name": "Hogar Demo",
+  "address": "Calle Demo 123",
+  "usage": "rental",
+  "residential_id": 4,
+  "residential_name": "Residencial Demo"
+}
+```
+
+### Reglas
+
+- `residential_id` y `residential_name` se omiten cuando la casa no tiene residencial.
+- Un `home_id` o `home` que no existe devuelve `not_found` con hasta 10 opciones `id=nombre` en el `hint`.
+- Sin selector devuelve `invalid_request`.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `invalid_request` | No se envió `home_id` ni `home` |
+| `not_found` | El hogar no existe o fue eliminado |
+| `auth_failed` | API key inválida, revocada o rotada |
+| `upstream_error` | Error de red o respuesta del servidor no interpretable |
+
+## `homes_delete`
+
+Elimina **lógicamente** una casa. No borra sus servicios, facturas ni historial. Tiene `dry_run=true` por defecto.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `home_id` | integer | Selector | ID del hogar |
+| `home` | string | Selector | Nombre del hogar |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo: previsualizar
+
+```json
+{
+  "home_id": 7
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "home": {
+    "id": 7,
+    "name": "Hogar Demo",
+    "address": "Calle Demo 123",
+    "usage": "rental",
+    "residential_id": 4,
+    "residential_name": "Residencial Demo"
+  },
+  "hint": "Repetí con dry_run=false para eliminar el hogar."
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "home_id": 7
+}
+```
+
+### Reglas
+
+- `dry_run=true` (default) no llama al `DELETE`: devuelve la casa y `status: "planned"`.
+- Con `dry_run=false` y la compuerta activa ejecuta el borrado lógico y devuelve `status: "deleted"`.
+- El borrado también elimina la foto de la casa si existe, pero no toca servicios, facturas, gastos comunes ni contratos.
+- **No es idempotente**: repetir el borrado devuelve `not_found`.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `invalid_request` | No se envió `home_id` ni `home` |
+| `not_found` | El hogar no existe o ya fue eliminado |
+| `writes_disabled` | `dry_run=false` sin la compuerta de escritura |
+| `api_error` | La API rechazó la operación con un error de negocio propio |
+| `auth_failed` | API key inválida, revocada o rotada |
+| `upstream_error` | Error de red o respuesta del servidor no interpretable |
 
 ## `institutions_create`
 
@@ -706,6 +875,8 @@ Crea un servicio asociado a una casa (`scope=home`) o a un vehículo (`scope=aut
 | `is_recurring` | boolean | No | Recurrente; default `false` |
 | `start_date` | string `YYYY-MM-DD` | No | Fecha de inicio |
 | `end_date` | string `YYYY-MM-DD` | No | Fecha de fin |
+| `residential_id` | integer | No | ID del residencial del que es gasto común; solo `scope=home`; gana sobre `residential` |
+| `residential` | string | No | Nombre del residencial del que es gasto común; solo `scope=home` |
 
 `scope` se normaliza a minúsculas. Con `home` se exige **exactamente uno** de `home`/`home_id` y se rechazan `auto`/`auto_id`; con `auto` se exige **exactamente uno** de `auto`/`auto_id` y se rechazan `home`/`home_id`. En ambos ámbitos se exige **exactamente uno** de `currency`/`currency_id`. Una combinación incorrecta devuelve `invalid_request`.
 
@@ -718,6 +889,7 @@ Crea un servicio asociado a una casa (`scope=home`) o a un vehículo (`scope=aut
 - `suggested_amount` negativo, `billing_day` fuera de `1..31` o fechas con formato inválido devuelven `invalid_value`.
 - El nombre es único dentro del destino: si ya existe un servicio con ese nombre en la misma casa o en el mismo vehículo, la tool devuelve `already_exists` y no crea nada.
 - Un servicio de auto no requiere casa: `home_id` queda `null` y el destino es `auto_id`. Un servicio de casa no incluye `auto_id`.
+- `residential`/`residential_id` solo aplican a `scope=home`: etiquetan el servicio como gasto común del residencial (SPEC-180, P1). El residencial debe ser el **mismo de la casa**; si no coincide, la API responde `residential_mismatch` y no crea el servicio. Con `scope=auto` se ignoran.
 - Con `active=true` (default), el backend genera la factura del período actual y la salida informa `current_bill_generated: true`.
 - Con `active=false`, no se genera factura y `current_bill_generated` es `false`.
 
@@ -750,6 +922,7 @@ Crea un servicio asociado a una casa (`scope=home`) o a un vehículo (`scope=aut
   "currency_id": 1,
   "scope": "home",
   "home_id": 7,
+  "residential_id": 4,
   "institution": "Proveedor Demo",
   "icon_key": "other",
   "billing_type": "fixed",
@@ -834,6 +1007,9 @@ Edita un servicio existente con **merge parcial**: lo omitido conserva su valor 
 | `is_recurring` | boolean | No | Recurrente |
 | `start_date` | string `YYYY-MM-DD` | No | Fecha de inicio; `""` la limpia |
 | `end_date` | string `YYYY-MM-DD` | No | Fecha de fin; `""` la limpia |
+| `residential_id` | integer | No | ID del residencial; solo `scope=home`; gana sobre `residential` |
+| `residential` | string | No | Nombre del residencial; solo `scope=home` |
+| `clear_residential` | boolean | No | `true` quita la etiqueta de gasto común del residencial |
 | `confirm_scope_change` | boolean | No | Confirma el cambio de ámbito cuando el servicio tiene facturas |
 
 `policy` acepta los mismos campos que en `services_create`: `coverage_type` (`daños_a_terceros` default o `full_cover`), `policy_number`, `certificate` y `insurer_number`.
@@ -843,6 +1019,7 @@ Edita un servicio existente con **merge parcial**: lo omitido conserva su valor 
 - El destino se resuelve según el `scope` resultante. Si cambiás de `home` a `auto` y el servicio actual no tiene `auto_id`, tenés que enviar `auto` o `auto_id`; si cambiás de `auto` a `home`, tenés que enviar `home` o `home_id`. Sin destino disponible devuelve `invalid_request`.
 - Si `scope` no cambia, los selectores del destino son opcionales y lo omitido conserva el valor actual. Solo se usa el selector del ámbito resultante.
 - `policy` solo se admite con `scope=auto`; con `home` devuelve `invalid_request`. La cobertura fuera de `daños_a_terceros`/`full_cover` devuelve `invalid_value`.
+- `residential`/`residential_id` solo aplican al `scope` resultante `home`: etiquetan el servicio como gasto común del residencial y deben coincidir con el residencial de la casa (`residential_mismatch` si no). `clear_residential=true` quita la etiqueta; si el `scope` resultante es `auto`, la etiqueta se limpia automáticamente.
 - `name` vacío o solo espacios devuelve `invalid_request`; para conservar el nombre, omitilo.
 - `frequency` y `billing_type` se normalizan a minúsculas. Los valores inválidos los rechaza la API con `invalid_request`.
 - `suggested_amount` negativo, `billing_day` fuera de `1..31` o fechas con formato inválido devuelven `invalid_value`.
@@ -935,6 +1112,7 @@ Ejemplo de respuesta:
 | `scope_change_requires_confirmation` | Cambio de ámbito con facturas sin `confirm_scope_change: true` (409) |
 | `service_has_multiple_autos` | Cambio a `auto` con pólizas de varios vehículos (409) |
 | `auto_mismatch` | La póliza pertenece a otro vehículo distinto de `auto_id` (409) |
+| `residential_mismatch` | El residencial enviado no es el de la casa del servicio |
 | `api_error` | La API rechazó la edición con un error de negocio propio |
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | Error de red o respuesta del servidor no interpretable |
@@ -1013,11 +1191,13 @@ Todos los errores devuelven `isError=true` y un objeto `{error, message, hint?}`
 | `invalid_request` | Falta `name` en un alta, falta el destino o la moneda, se enviaron ambos selectores, se combinaron campos de casa y auto, `service_id`/`institution_id` es inválido, `name` queda vacío en una edición, se envió `policy` con `scope=home`, o `homes_update` recibió ningún selector de hogar |
 | `invalid_value` | `scope`, `usage` (en alta o edición), `country`, `coverage_type`, `frequency`, `billing_type`, `billing_day`, `suggested_amount` o fechas fuera de rango |
 | `writes_disabled` | La compuerta de escritura está apagada; se evalúa antes de validar en altas, ediciones y borrados con `dry_run=false` |
-| `not_found` | La referencia por nombre o ID no existe (servicio, hogar, auto, moneda, institución o categoría); el `hint` lista hasta 10 opciones. En `homes_update` aplica tanto a `home_id` como a `home` |
+| `not_found` | La referencia por nombre o ID no existe (servicio, hogar, residencial, auto, moneda, institución o categoría); el `hint` lista hasta 10 opciones. En `homes_update` aplica tanto a `home_id` como a `home` |
 | `ambiguous_reference` | Más de una entidad coincide con el nombre; el `hint` trae los candidatos. Repetir con `home_id`, `auto_id`, `currency_id`, `institution_id` o `category_id` según la tool |
 | `home_has_active_rental` | El hogar tiene un contrato o reserva activa y se intentó cambiar el uso a `inhabited` o `unused` (409); el `hint` aclara que `name` y `address` sí se pueden editar |
 | `already_exists` | Ya existe una entidad con ese nombre; en servicios, dentro del mismo destino (casa o auto). El `hint` trae el `id` existente y su nombre. En `homes_update` aplica cuando el `name` nuevo pertenece a otro hogar |
 | `institution_in_use` | La API rechazó el borrado de una institución porque tiene registros asociados (servicios, deudas o cargas de combustible) |
+| `residential_not_found` | El `residential_id` no existe o fue eliminado |
+| `residential_mismatch` | El residencial de un servicio no coincide con el de su casa |
 | `api_error` | La API rechazó la operación con un error de negocio propio |
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | Error de red o respuesta del servidor no interpretable |
@@ -1069,6 +1249,7 @@ Es de **solo lectura**: no requiere la compuerta de escritura. A diferencia de `
   "id": 12,
   "scope": "home",
   "home_id": 3,
+  "residential_id": 4,
   "name": "Servicio Demo",
   "institution": "Proveedor Demo",
   "institution_id": 7,
@@ -1134,6 +1315,7 @@ Es de **solo lectura**: no requiere la compuerta de escritura. A diferencia de `
 - `latest_bill_status` es `pending`, `paid` o `null` si el servicio no tiene facturas.
 - `has_contract` indica si existe un PDF de contrato en el volumen; no lo descarga.
 - `start_date` y `end_date` aparecen solo si están definidas; `end_date` marca el fin de vigencia.
+- `residential_id` aparece en un servicio de casa etiquetado como gasto común del residencial (SPEC-180); en un servicio de auto no aplica.
 - `automation_account_id` aparece cuando el servicio está vinculado a una cuenta de automatización.
 - Un `service_id` inexistente devuelve `not_found` (la API responde `404`).
 - Un `service_id` menor o igual a `0` devuelve `invalid_request` sin llamar a la API.
@@ -1153,8 +1335,8 @@ La tool omite `webhook_uuid` de la respuesta porque es un secreto (`SEC-NO-PII`)
 
 ## Flujo recomendado para un agente
 
-1. Reunir los datos mínimos con el usuario: nombre y, para servicios, el destino (casa o auto) y la moneda; si es auto, el vehículo y la póliza opcional; para editar o borrar, el `service_id`/`institution_id` y los campos que cambian.
-2. **Buscar antes de crear o editar**: usar `entities_search` para reutilizar hogares, instituciones, bancos o servicios existentes y evitar duplicados; en servicios e instituciones, filtrar con `scope`. Con el `home_id` devuelto, `homes_update` edita el hogar sin reenviar el resto de los campos. Con el `id` del servicio, `services_get` da el detalle antes de crear facturas, editarlo o borrarlo.
+1. Reunir los datos mínimos con el usuario: nombre y, para servicios, el destino (casa o auto) y la moneda; si es auto, el vehículo y la póliza opcional; si la casa pertenece a un residencial, su nombre o ID; para editar o borrar, el `home_id`/`service_id`/`institution_id` y los campos que cambian.
+2. **Buscar antes de crear o editar**: usar `entities_search` para reutilizar hogares, instituciones, bancos, residenciales o servicios existentes y evitar duplicados; en servicios e instituciones, filtrar con `scope`. Con el `home_id` devuelto, `homes_get` da el detalle y `homes_update` edita el hogar sin reenviar el resto de los campos. Con el `id` del servicio, `services_get` da el detalle antes de crear facturas, editarlo o borrarlo.
 3. Respetar las dependencias: hogar o auto → institución o banco → servicio.
 4. Mostrar al usuario lo que se va a crear, editar o borrar y pedir confirmación explícita. Las altas y las ediciones (`homes_update`, `institutions_update`, `services_update`) no tienen `dry_run`; los borrados sí lo tienen activado por defecto.
 5. Ejecutar una llamada por entidad.

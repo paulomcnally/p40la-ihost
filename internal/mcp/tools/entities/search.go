@@ -11,7 +11,7 @@ import (
 
 // EntitiesSearchInput es la entrada de entities_search.
 type EntitiesSearchInput struct {
-	Entity string `json:"entity" jsonschema:"Entidad a buscar: service, home, bank o institution"`
+	Entity string `json:"entity" jsonschema:"Entidad a buscar: service, home, bank, institution o residential"`
 	Query  string `json:"query,omitempty" jsonschema:"Texto a buscar por nombre (sin distinguir mayúsculas ni acentos). Vacío lista las primeras entidades"`
 	Home   string `json:"home,omitempty" jsonschema:"Solo para service: nombre del hogar para filtrar"`
 	HomeID *int64 `json:"home_id,omitempty" jsonschema:"Solo para service: ID del hogar para filtrar (gana sobre home)"`
@@ -36,6 +36,8 @@ type SearchItem struct {
 	ShortCode       string   `json:"short_code,omitempty"`
 	Country         string   `json:"country,omitempty"`
 	CategoryID      *int64   `json:"category_id,omitempty"`
+	ResidentialID   *int64   `json:"residential_id,omitempty"`
+	ResidentialName string   `json:"residential_name,omitempty"`
 }
 
 // EntitiesSearchOutput es el resultado de entities_search.
@@ -64,10 +66,10 @@ type scoredItem struct {
 func (t *Toolset) entitiesSearch(ctx context.Context, _ *mcp.CallToolRequest, in EntitiesSearchInput) (*mcp.CallToolResult, any, error) {
 	entity := strings.ToLower(strings.TrimSpace(in.Entity))
 	switch entity {
-	case "service", "home", "bank", "institution":
+	case "service", "home", "bank", "institution", "residential":
 	default:
-		return toolkit.ToolError("invalid_value", "entity debe ser service, home, bank o institution.",
-			"Valores válidos: service, home, bank, institution.")
+		return toolkit.ToolError("invalid_value", "entity debe ser service, home, bank, institution o residential.",
+			"Valores válidos: service, home, bank, institution, residential.")
 	}
 	query := strings.TrimSpace(in.Query)
 	if len(query) > searchMaxQuery {
@@ -98,10 +100,29 @@ func (t *Toolset) entitiesSearch(ctx context.Context, _ *mcp.CallToolRequest, in
 		}
 		for _, home := range homes {
 			items = append(items, SearchItem{
-				ID:      home.ID,
-				Name:    home.Name,
-				Address: home.Address,
-				Usage:   home.Usage,
+				ID:              home.ID,
+				Name:            home.Name,
+				Address:         home.Address,
+				Usage:           home.Usage,
+				ResidentialID:   home.ResidentialID,
+				ResidentialName: home.ResidentialName,
+			})
+		}
+	case "residential":
+		if t.residentials == nil {
+			return toolkit.ToolError("unsupported", "El cliente MCP no soporta residenciales.", "")
+		}
+		residentials, err := t.residentials.ListResidentials(ctx, false, "")
+		if err != nil {
+			return toolkit.APIError(err)
+		}
+		for _, residential := range residentials {
+			active := residential.Active
+			items = append(items, SearchItem{
+				ID:      residential.ID,
+				Name:    residential.Name,
+				Address: residential.Address,
+				Active:  &active,
 			})
 		}
 	case "institution":
@@ -168,6 +189,7 @@ func (t *Toolset) entitiesSearch(ctx context.Context, _ *mcp.CallToolRequest, in
 				Frequency:       service.Frequency,
 				SuggestedAmount: &amount,
 				Active:          &active,
+				ResidentialID:   service.ResidentialID,
 			})
 		}
 	}

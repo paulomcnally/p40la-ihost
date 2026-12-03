@@ -20,6 +20,9 @@ var ErrHomeHasActiveRental = errors.New("la vivienda tiene un alquiler o reserva
 // ErrInvalidHomeUsage indica un valor de uso no permitido (SPEC-143).
 var ErrInvalidHomeUsage = errors.New("uso inválido")
 
+// ErrResidentialNotFound indica que el residencial asignado no existe (SPEC-180).
+var ErrResidentialNotFound = errors.New("residencial no encontrado")
+
 // HomeRentalGuard consulta el estado de alquiler de una vivienda. Lo implementa
 // el módulo realestate.rental y lo inyecta main.go (SPEC-143).
 type HomeRentalGuard interface {
@@ -123,10 +126,6 @@ func (s *HomeService) Count(ctx context.Context) (int64, error) {
 
 // Create crea un nuevo hogar.
 func (s *HomeService) Create(ctx context.Context, name, address string, usage ...string) (*models.Home, error) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return nil, fmt.Errorf("el nombre del hogar es requerido")
-	}
 	normalized := models.HomeUsageRental
 	if len(usage) > 0 {
 		var err error
@@ -135,11 +134,47 @@ func (s *HomeService) Create(ctx context.Context, name, address string, usage ..
 			return nil, err
 		}
 	}
-	return s.storage.Create(ctx, name, strings.TrimSpace(address), normalized)
+	return s.CreateWithResidential(ctx, name, address, normalized, nil)
 }
 
-// Update actualiza un hogar existente. Si no se indica uso, conserva el actual.
+// CreateWithResidential crea un hogar con su residencial opcional (SPEC-180).
+func (s *HomeService) CreateWithResidential(ctx context.Context, name, address, usage string, residentialID *int64) (*models.Home, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, fmt.Errorf("el nombre del hogar es requerido")
+	}
+	normalized, err := normalizeHomeUsage(usage)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.validateResidential(ctx, residentialID); err != nil {
+		return nil, err
+	}
+	return s.storage.CreateWithResidential(ctx, name, strings.TrimSpace(address), normalized, residentialID)
+}
+
+// Update actualiza un hogar existente conservando su residencial.
 func (s *HomeService) Update(ctx context.Context, id int64, name, address string, usage ...string) (*models.Home, error) {
+	current, err := s.storage.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if current == nil {
+		return nil, nil
+	}
+	normalized := current.Usage
+	if len(usage) > 0 && usage[0] != "" {
+		normalized, err = normalizeHomeUsage(usage[0])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return s.UpdateWithResidential(ctx, id, name, address, normalized, current.ResidentialID)
+}
+
+// UpdateWithResidential actualiza un hogar y su residencial (SPEC-180). Si no
+// se indica uso, conserva el actual.
+func (s *HomeService) UpdateWithResidential(ctx context.Context, id int64, name, address string, usage string, residentialID *int64) (*models.Home, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil, fmt.Errorf("el nombre del hogar es requerido")
@@ -154,11 +189,14 @@ func (s *HomeService) Update(ctx context.Context, id int64, name, address string
 	}
 
 	normalized := current.Usage
-	if len(usage) > 0 {
-		normalized, err = normalizeHomeUsage(usage[0])
+	if usage != "" {
+		normalized, err = normalizeHomeUsage(usage)
 		if err != nil {
 			return nil, err
 		}
+	}
+	if err := s.validateResidential(ctx, residentialID); err != nil {
+		return nil, err
 	}
 
 	// Cambiar el uso fuera de «rental» mientras hay contrato o reserva activa
@@ -173,7 +211,22 @@ func (s *HomeService) Update(ctx context.Context, id int64, name, address string
 		}
 	}
 
-	return s.storage.Update(ctx, id, name, strings.TrimSpace(address), normalized)
+	return s.storage.UpdateWithResidential(ctx, id, name, strings.TrimSpace(address), normalized, residentialID)
+}
+
+// validateResidential verifica que el residencial exista cuando se asigna.
+func (s *HomeService) validateResidential(ctx context.Context, residentialID *int64) error {
+	if residentialID == nil || *residentialID <= 0 {
+		return nil
+	}
+	exists, err := s.storage.ResidentialExists(ctx, *residentialID)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return ErrResidentialNotFound
+	}
+	return nil
 }
 
 // Delete elimina lógicamente un hogar y su foto.

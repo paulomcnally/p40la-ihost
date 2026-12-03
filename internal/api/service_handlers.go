@@ -28,6 +28,7 @@ type serviceRequest struct {
 	Scope                 string                    `json:"scope"`
 	HomeID                *int64                    `json:"home_id"`
 	AutoID                *int64                    `json:"auto_id,omitempty"`
+	ResidentialID         *int64                    `json:"residential_id,omitempty"`
 	Name                  string                    `json:"name"`
 	Institution           string                    `json:"institution"`
 	CurrencyID            int64                     `json:"currency_id"`
@@ -53,6 +54,7 @@ func (h *ServiceHandlers) toModel(req serviceRequest) *models.Service {
 		Scope:                 req.Scope,
 		HomeID:                req.HomeID,
 		AutoID:                req.AutoID,
+		ResidentialID:         req.ResidentialID,
 		Name:                  req.Name,
 		Institution:           req.Institution,
 		CurrencyID:            req.CurrencyID,

@@ -10,9 +10,10 @@ import (
 )
 
 type homeRequest struct {
-	Name    string `json:"name"`
-	Address string `json:"address"`
-	Usage   string `json:"usage"`
+	Name          string `json:"name"`
+	Address       string `json:"address"`
+	Usage         string `json:"usage"`
+	ResidentialID *int64 `json:"residential_id"`
 }
 
 type homeReorderRequest struct {
@@ -65,7 +66,7 @@ func (h *HomeHandlers) CreateHome(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
 		return
 	}
-	home, err := h.service.Create(r.Context(), req.Name, req.Address, req.Usage)
+	home, err := h.service.CreateWithResidential(r.Context(), req.Name, req.Address, req.Usage, req.ResidentialID)
 	if err != nil {
 		respondHomeError(w, err)
 		return
@@ -85,7 +86,7 @@ func (h *HomeHandlers) UpdateHome(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
 		return
 	}
-	home, err := h.service.Update(r.Context(), id, req.Name, req.Address, req.Usage)
+	home, err := h.service.UpdateWithResidential(r.Context(), id, req.Name, req.Address, req.Usage, req.ResidentialID)
 	if err != nil {
 		respondHomeError(w, err)
 		return
@@ -105,6 +106,8 @@ func respondHomeError(w http.ResponseWriter, err error) {
 			"Cerrá el contrato o la reserva antes de cambiar el uso")
 	case errors.Is(err, services.ErrInvalidHomeUsage):
 		respondError(w, http.StatusBadRequest, "invalid_usage", "Uso inválido")
+	case errors.Is(err, services.ErrResidentialNotFound):
+		respondError(w, http.StatusUnprocessableEntity, "residential_not_found", "El residencial seleccionado no existe")
 	default:
 		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
 	}

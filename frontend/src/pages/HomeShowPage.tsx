@@ -5,7 +5,7 @@ import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import LoadingSpinner from '../components/LoadingSpinner'
 import CardMenu from '../components/CardMenu'
-import Tabs from '../components/Tabs'
+import Tabs, { type TabItem } from '../components/Tabs'
 import { Icon } from '../components/Icons'
 import EntityPhoto from '../components/EntityPhoto'
 import { Badge, Money, PrimaryButton, SectionCard } from '../components/rental/RentalUI'
@@ -13,11 +13,12 @@ import HomeMaintenanceTab from '../components/home/HomeMaintenanceTab'
 import HomeWorkRequestTab from '../components/home/HomeWorkRequestTab'
 import HomeDeviceTab from '../components/home/HomeDeviceTab'
 import HomeFinancesTab from '../components/home/HomeFinancesTab'
+import HomeResidentialTab from '../components/home/HomeResidentialTab'
 import HomeStateBadge from '../components/home/HomeStateBadge'
 import type { Home } from '../types'
 import type { HomeRentalStatus, Lease } from '../types/rental'
 
-type Tab = 'maintenance' | 'rental' | 'finances' | 'reports' | 'devices'
+type Tab = 'maintenance' | 'rental' | 'finances' | 'reports' | 'devices' | 'common'
 
 export default function HomeShowPage() {
   const navigate = useNavigate()
@@ -29,9 +30,10 @@ export default function HomeShowPage() {
   const tab: Tab = rawTab === 'rental' ? 'rental'
     : rawTab === 'maintenance' ? 'maintenance'
       : rawTab === 'finances' ? 'finances'
-        : rawTab === 'reports' ? 'reports'
-          : rawTab === 'devices' ? 'devices'
-            : 'finances'
+        : rawTab === 'common' ? 'common'
+          : rawTab === 'reports' ? 'reports'
+            : rawTab === 'devices' ? 'devices'
+              : 'finances'
   const [home, setHome] = useState<Home | null>(null)
   const [status, setStatus] = useState<HomeRentalStatus | null>(null)
   const [draftLease, setDraftLease] = useState<Lease | null>(null)
@@ -82,6 +84,17 @@ export default function HomeShowPage() {
     )
   }
 
+  const tabItems: TabItem<Tab>[] = [
+    { key: 'finances', label: t('home.finances.tab'), icon: 'chart' },
+    ...(home.residential_id
+      ? [{ key: 'common' as Tab, label: t('residential.tab'), icon: 'building' }]
+      : []),
+    { key: 'rental', label: t('rental.tab_rental'), icon: 'key' },
+    { key: 'maintenance', label: t('homeMaintenance.tab'), icon: 'wrench' },
+    { key: 'reports', label: t('homeWorkRequest.tab'), icon: 'newspaper' },
+    { key: 'devices', label: t('homeDevice.tab'), icon: 'monitor' },
+  ]
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <div className="relative bg-card rounded-ios shadow-ios overflow-hidden">
@@ -104,6 +117,12 @@ export default function HomeShowPage() {
           <div className="min-w-0 p-4 sm:p-6 sm:pr-14">
             <h2 className="text-xl font-bold truncate">{home.name}</h2>
             {home.address && <p className="text-sm text-text-secondary mt-0.5">{home.address}</p>}
+            {home.residential_id && home.residential_name && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                <Icon name="building" className="w-3.5 h-3.5" />
+                {home.residential_name}
+              </p>
+            )}
             {status && (
               <div className="mt-2">
                 <HomeStateBadge state={status.listing_status} />
@@ -117,16 +136,16 @@ export default function HomeShowPage() {
         id="home-tabs"
         value={tab}
         onChange={setTab}
-        items={[
-          { key: 'finances', label: t('home.finances.tab'), icon: 'chart' },
-          { key: 'rental', label: t('rental.tab_rental'), icon: 'key' },
-          { key: 'maintenance', label: t('homeMaintenance.tab'), icon: 'wrench' },
-          { key: 'reports', label: t('homeWorkRequest.tab'), icon: 'newspaper' },
-          { key: 'devices', label: t('homeDevice.tab'), icon: 'monitor' },
-        ]}
+        items={tabItems}
       />
 
-      {tab === 'maintenance' ? (
+      {tab === 'common' ? (
+        home.residential_id ? (
+          <HomeResidentialTab homeId={home.id} residentialId={home.residential_id} />
+        ) : (
+          <HomeFinancesTab homeId={homeId} />
+        )
+      ) : tab === 'maintenance' ? (
         <HomeMaintenanceTab homeId={homeId} />
       ) : tab === 'reports' ? (
         <HomeWorkRequestTab homeId={homeId} />

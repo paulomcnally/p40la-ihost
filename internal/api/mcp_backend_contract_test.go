@@ -22,6 +22,7 @@ import (
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/modules"
 	homemaintenance "github.com/paulomcnally/p40la-ihost/internal/modules/home/maintenance"
+	"github.com/paulomcnally/p40la-ihost/internal/modules/home/residential"
 	homeworkrequest "github.com/paulomcnally/p40la-ihost/internal/modules/home/workrequest"
 	"github.com/paulomcnally/p40la-ihost/internal/services"
 	"github.com/paulomcnally/p40la-ihost/internal/storage"
@@ -113,6 +114,7 @@ func TestMCPBackendContract(t *testing.T) {
 	maintenanceModule := homemaintenance.New(database)
 	moduleRegistry.Register(maintenanceModule)
 	moduleRegistry.Register(homeworkrequest.New(database, maintenanceModule.Service(), t.TempDir(), homeworkrequest.UploadConfig{Secret: "demo-secret-demo-secret-demo-secret", TTL: homeworkrequest.DefaultUploadTTL}))
+	moduleRegistry.Register(residential.New(database))
 
 	autoInsuranceService := services.NewAutoServiceService(storage.NewAutoServiceStorage(database))
 	autoInsuranceService.SetServiceStorage(serviceStorage)
@@ -300,6 +302,109 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 	if home.ID != 1 || home.Name != "Casa Demo" || home.Address != "Calle Demo 123" || home.Usage != "inhabited" {
 		t.Fatalf("hogar inesperado: %+v", home)
+	}
+
+	// Residenciales y gastos comunes (SPEC-180): cadena real por MCP.
+	name := "Residencial Demo"
+	createdResidential, err := client.CreateResidential(requestCtx, mcpapi.ResidentialRequest{Name: &name})
+	if err != nil {
+		t.Fatalf("CreateResidential: %v", err)
+	}
+	residentials, err := client.ListResidentials(requestCtx, true, "demo")
+	if err != nil || len(residentials) != 1 || residentials[0].ID != createdResidential.ID {
+		t.Fatalf("ListResidentials: %v %+v", err, residentials)
+	}
+	homeWithResidential, err := client.UpdateHome(requestCtx, 1, mcpapi.HomeUpdateRequest{
+		Name:          "Casa Demo",
+		Address:       "Calle Demo 123",
+		Usage:         "inhabited",
+		ResidentialID: &createdResidential.ID,
+	})
+	if err != nil || homeWithResidential.ResidentialID == nil || *homeWithResidential.ResidentialID != createdResidential.ID {
+		t.Fatalf("UpdateHome con residencial: %v %+v", err, homeWithResidential)
+	}
+	readHome, err := client.GetHome(requestCtx, 1)
+	if err != nil || readHome.ResidentialName != "Residencial Demo" {
+		t.Fatalf("GetHome con residencial: %v %+v", err, readHome)
+	}
+
+	concept := "Reparación de portón demo"
+	kind := "maintenance"
+	amount := 1000.0
+	currencyID := int64(1)
+	expenseDate := "2026-11-15"
+	expensePaid := true
+	createdExpense, err := client.CreateResidentialExpense(requestCtx, mcpapi.ResidentialExpenseRequest{
+		ResidentialID: &createdResidential.ID,
+		HomeID:        &homeIDValue,
+		Concept:       &concept,
+		Kind:          &kind,
+		Amount:        &amount,
+		CurrencyID:    &currencyID,
+		ExpenseDate:   &expenseDate,
+		Paid:          &expensePaid,
+	})
+	if err != nil {
+		t.Fatalf("CreateResidentialExpense: %v", err)
+	}
+	if !createdExpense.Paid || createdExpense.PaidAt == "" || createdExpense.HomeName != "Casa Demo" {
+		t.Fatalf("gasto común inesperado: %+v", createdExpense)
+	}
+
+	expenseList, err := client.ListResidentialExpenses(requestCtx, mcpapi.ResidentialExpenseFilter{
+		ResidentialID: &createdResidential.ID,
+		Year:          2026,
+	})
+	if err != nil || len(expenseList.Items) != 1 || len(expenseList.Totals.Paid) != 1 {
+		t.Fatalf("ListResidentialExpenses: %v %+v", err, expenseList)
+	}
+
+	expenseUnpaid := false
+	updatedExpense, err := client.UpdateResidentialExpense(requestCtx, createdExpense.ID, mcpapi.ResidentialExpenseRequest{Paid: &expenseUnpaid})
+	if err != nil || updatedExpense.Paid {
+		t.Fatalf("UpdateResidentialExpense: %v %+v", err, updatedExpense)
+	}
+
+	serviceWithResidential, err := client.CreateService(requestCtx, mcpapi.ServiceCreateRequest{
+		Scope:         "home",
+		HomeID:        &homeIDValue,
+		ResidentialID: &createdResidential.ID,
+		Name:          "Seguridad Demo",
+		CurrencyID:    1,
+		Frequency:     "monthly",
+		Active:        false,
+		IconKey:       "other",
+		BillingType:   "variable",
+	})
+	if err != nil || serviceWithResidential.ResidentialID == nil {
+		t.Fatalf("CreateService con residencial: %v %+v", err, serviceWithResidential)
+	}
+	if err := client.DeleteResidential(requestCtx, createdResidential.ID); err == nil {
+		t.Fatal("DeleteResidential en uso debía fallar")
+	}
+	if err := client.DeleteResidentialExpense(requestCtx, createdExpense.ID); err != nil {
+		t.Fatalf("DeleteResidentialExpense: %v", err)
+	}
+	if err := client.DeleteService(requestCtx, serviceWithResidential.ID); err != nil {
+		t.Fatalf("DeleteService con residencial: %v", err)
+	}
+	tempHome, err := client.CreateHome(requestCtx, mcpapi.HomeCreateRequest{Name: "Casa Temporal Demo", Usage: "unused"})
+	if err != nil {
+		t.Fatalf("CreateHome temporal: %v", err)
+	}
+	if err := client.DeleteHome(requestCtx, tempHome.ID); err != nil {
+		t.Fatalf("DeleteHome: %v", err)
+	}
+	noResidential, err := client.UpdateHome(requestCtx, 1, mcpapi.HomeUpdateRequest{
+		Name:    "Casa Demo",
+		Address: "Calle Demo 123",
+		Usage:   "inhabited",
+	})
+	if err != nil || noResidential.ResidentialID != nil {
+		t.Fatalf("UpdateHome sin residencial: %v %+v", err, noResidential)
+	}
+	if err := client.DeleteResidential(requestCtx, createdResidential.ID); err != nil {
+		t.Fatalf("DeleteResidential: %v", err)
 	}
 
 	// Reportes de vivienda (SPEC-164/165): cadena real de las tools MCP.

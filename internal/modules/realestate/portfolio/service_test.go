@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/paulomcnally/p40la-ihost/internal/db"
+	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/modules"
 )
 
@@ -383,5 +384,67 @@ func TestHomeFinancesHomeNotFound(t *testing.T) {
 	svc.now = func() time.Time { return time.Date(2026, 11, 23, 12, 0, 0, 0, time.UTC) }
 	if _, err := svc.HomeFinances(context.Background(), 999, 2026, 11); err != ErrHomeNotFound {
 		t.Fatalf("error = %v, esperaba ErrHomeNotFound", err)
+	}
+}
+
+type fakeResidentialExpenses []models.ResidentialExpense
+
+func (f fakeResidentialExpenses) ExpensesByHome(context.Context, int64, string, string) ([]models.ResidentialExpense, error) {
+	return f, nil
+}
+
+func TestHomeFinancesIncludesResidentialExpenses(t *testing.T) {
+	database := newTestDB(t)
+	ctx := context.Background()
+	nioID := 0
+	if err := database.QueryRow(`SELECT id FROM currencies WHERE code = 'NIO'`).Scan(&nioID); err != nil {
+		t.Fatalf("moneda NIO: %v", err)
+	}
+	homeID := mustExec(t, database, `INSERT INTO homes (name, address, usage) VALUES (?, ?, ?)`,
+		"Casa Residencial Demo", "Calle Demo 300", "inhabited")
+
+	svc := NewService(NewStorage(database), fakeStates{
+		{HomeID: homeID, Name: "Casa Residencial Demo", Address: "Calle Demo 300", Usage: "inhabited", State: "inhabited"},
+	})
+	svc.now = func() time.Time { return time.Date(2026, 11, 23, 12, 0, 0, 0, time.UTC) }
+	svc.SetResidentialExpenseSource(fakeResidentialExpenses{
+		{
+			ID: 1, ResidentialID: 1, HomeID: &homeID, Concept: "Reparación de portón demo",
+			Kind: "maintenance", Amount: 1000, CurrencyCode: "NIO", ExpenseDate: "2026-11-15", Paid: true,
+		},
+		{
+			ID: 2, ResidentialID: 1, HomeID: &homeID, Concept: "Cuota general demo",
+			Kind: "fee", Amount: 500, CurrencyCode: "NIO", ExpenseDate: "2026-11-20", Paid: false,
+		},
+	})
+
+	finances, err := svc.HomeFinances(ctx, homeID, 2026, 11)
+	if err != nil {
+		t.Fatalf("finanzas: %v", err)
+	}
+	nov := findMonth(t, finances.Months, 2026, 11)
+	if got := money(nov.Expenses, "NIO"); got != 1500 {
+		t.Fatalf("gasto NIO noviembre = %v, esperaba 1500", got)
+	}
+	if got := money(finances.PendingExpenses, "NIO"); got != 500 {
+		t.Fatalf("pendiente NIO = %v, esperaba 500", got)
+	}
+	found := false
+	for _, item := range finances.Breakdown {
+		if item.Kind == "residential" && money(item.Amounts, "NIO") == 1500 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("falta el breakdown residential: %+v", finances.Breakdown)
+	}
+	items := 0
+	for _, item := range finances.Items {
+		if item.Type == "residential" {
+			items++
+		}
+	}
+	if items != 2 {
+		t.Fatalf("items residential = %d, esperaba 2", items)
 	}
 }

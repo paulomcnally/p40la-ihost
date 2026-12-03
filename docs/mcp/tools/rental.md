@@ -363,6 +363,12 @@ Resume el portafolio de alquileres de un mes: ingresos, gastos, neto y pendiente
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | Error de red, timeout o respuesta del servidor no interpretable |
 
+## Gastos comunes del residencial en las finanzas de la casa
+
+Desde SPEC-180 el tab Finanzas de la casa incluye los **gastos comunes imputados a esa casa**: el endpoint `GET /api/rental/portfolio/homes/{id}/finances` suma esos gastos al breakdown con `kind: "residential"` y los items `type: "residential"`. Los gastos «Generales del residencial» (sin casa) no se suman a ninguna vivienda para evitar el doble conteo.
+
+Ese endpoint **no está expuesto por MCP**: el detalle financiero por casa se consulta en la UI o con la API HTTP. `rental_portfolio_summary` **no cambia de contrato**: su resumen de ingresos, gastos, neto y pendientes sigue calculándose sin gastos comunes en esta fase, así que no lo uses para verificar esa categoría. El CRUD de residenciales y gastos comunes está en [residential.md](residential.md).
+
 ## Privacidad y datos ocultos
 
 Las tools de alquileres eliminan estas claves de **primer nivel** en cada objeto que devuelven (`SEC-NO-PII`):

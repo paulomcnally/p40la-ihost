@@ -5,10 +5,12 @@ import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
-import Select from '../components/Select'
+import Select, { ADD_OPTION_VALUE, addOption } from '../components/Select'
 import PhotoField from '../components/PhotoField'
+import ResidentialFormModal from '../components/home/ResidentialFormModal'
 import { useToast } from '../components/Toast'
 import type { Home, HomeUsage } from '../types'
+import type { Residential } from '../types/residential'
 
 export default function HomeFormPage() {
   const navigate = useNavigate()
@@ -20,6 +22,9 @@ export default function HomeFormPage() {
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
   const [usage, setUsage] = useState<HomeUsage>('rental')
+  const [residentials, setResidentials] = useState<Residential[]>([])
+  const [residentialId, setResidentialId] = useState<number | ''>('')
+  const [residentialModal, setResidentialModal] = useState(false)
   const [usageError, setUsageError] = useState('')
   const [saveError, setSaveError] = useState('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
@@ -36,6 +41,7 @@ export default function HomeFormPage() {
       setName(home.name)
       setAddress(home.address)
       setUsage(home.usage || 'rental')
+      setResidentialId(home.residential_id ?? '')
       if (home.photo_updated_at) {
         setPhotoPreview(api.homes.photoUrl(home.id, home.photo_updated_at))
       }
@@ -49,6 +55,10 @@ export default function HomeFormPage() {
       if (home) applyHome(home)
     })
   }, [id, homes, isEdit])
+
+  useEffect(() => {
+    api.residentials.list().then((items) => setResidentials(items ?? [])).catch(() => setResidentials([]))
+  }, [])
 
   useEffect(() => {
     photoPreviewRef.current = photoPreview
@@ -91,7 +101,12 @@ export default function HomeFormPage() {
     setUsageError('')
     setSaveError('')
     try {
-      const data: Partial<Home> = { name, address, usage }
+      const data: Partial<Home> = {
+        name,
+        address,
+        usage,
+        residential_id: residentialId === '' ? null : Number(residentialId),
+      }
       let saved: Home | null = null
       if (isEdit) {
         saved = await api.homes.update(Number(id), data)
@@ -157,6 +172,28 @@ export default function HomeFormPage() {
           />
         </div>
         <div>
+          <label className="block text-sm font-medium mb-1">{t('residential.select')}</label>
+          <Select
+            options={[
+              { value: '', label: t('residential.none') },
+              ...residentials.map((item) => ({ value: item.id, label: item.name })),
+              addOption(t('app.add')),
+            ]}
+            value={residentialId}
+            onChange={(value) => {
+              if (value === ADD_OPTION_VALUE) {
+                setResidentialModal(true)
+                return
+              }
+              setResidentialId(value === '' ? '' : Number(value))
+            }}
+            searchable
+            placeholder={t('residential.select')}
+            emptyLabel={t('app.no_results')}
+          />
+          <p className="text-xs text-text-secondary mt-1">{t('residential.help')}</p>
+        </div>
+        <div>
           <label className="block text-sm font-medium mb-1">{t('home.usage_label')}</label>
           <Select
             options={usageOptions}
@@ -186,6 +223,16 @@ export default function HomeFormPage() {
           </button>
         </div>
       </form>
+      {residentialModal && (
+        <ResidentialFormModal
+          onSaved={(saved) => {
+            setResidentials((items) => [...items.filter((item) => item.id !== saved.id), saved])
+            setResidentialId(saved.id)
+            setResidentialModal(false)
+          }}
+          onCancel={() => setResidentialModal(false)}
+        />
+      )}
     </div>
   )
 }
