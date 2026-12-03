@@ -6,7 +6,7 @@ author: "opencode"
 created: "2026-12-02"
 updated: "2026-12-02"
 github_issue: 185
-release: "2026-12-02 — release manual (sin release.sh), merge 8b9c19ab, sin bump ni tags"
+release: "2026-12-02 — app v0.5.37, MCP mcp-v0.6.13"
 ---
 
 # Finanzas de pensión: dashboard de gastos por categoría, mes e hijo
@@ -16,7 +16,7 @@ release: "2026-12-02 — release manual (sin release.sh), merge 8b9c19ab, sin bu
 **Autor**: opencode<br>
 **Creado**: 2026-12-02<br>
 **Actualizado**: 2026-12-02<br>
-**Release**: 2026-12-02 — release manual sin `release.sh` por instrucción del usuario; merge `8b9c19ab`; sin bump ni tags; issue #185 cerrado
+**Release**: 2026-12-02 — app `v0.5.37` (workflow `47042307137`), MCP `mcp-v0.6.13` (workflow `47042310578`), merge `8b9c19ab`, bump `899bd253`, issue #185 cerrado
 
 ---
 
@@ -491,4 +491,4 @@ Validación subagente: `general` — sesión `ses_dc5e01be5ffe6heP0vLwoXUVKu` �
 | 2026-12-02 | opencode | Creación inicial de la especificación |
 | 2026-12-02 | opencode | Inicio de implementación (in_progress) |
 | 2026-12-02 | opencode | Implementados endpoint, tool MCP y página; `go test ./...`, checks de frontend y gates MCP verdes. QA/aprobación del usuario: criterios verificados; estado `pending_release` |
-| 2026-12-02 | opencode | **Released** manual (sin `release.sh`, sin bump ni tags): merge `8b9c19ab` en `main`, catálogo MCP 91 → 92 tools, issue #185 cerrado, worktree y rama `feature/SPEC-182` limpiados |
+| 2026-12-02 | opencode | **Released** `v0.5.37` / `mcp-v0.6.13`: merge `8b9c19ab`, bump `899bd253`; app workflow `47042307137` y MCP workflow `47042310578` concluidos con éxito; catálogo MCP 91 → 92 tools; issue #185 cerrado; worktree y rama `feature/SPEC-182` limpiados |
