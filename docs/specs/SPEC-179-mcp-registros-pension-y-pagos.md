@@ -804,43 +804,43 @@ Validación subagente: `explore` — sesión `ses_dc6ce6781ffeBel9XPXIdIBXcK` �
 
 ### 7.1 Funcionales
 
-- [ ] **CA-001**: `tools/list` incluye las seis tools nuevas con las anotaciones de la sección 6.1 y `pension_catalogs_list` devuelve `payment_methods` y `description` en categorías.
-- [ ] **CA-002**: `pension_records_create` sin `dry_run` no escribe y devuelve `created=false` con `status="pending"`.
-- [ ] **CA-003**: `pension_records_create` con `dry_run=false` y compuerta habilitada crea el registro y devuelve `created=true` con `id`, `child_name`, `category_name` y `status="pending"`.
-- [ ] **CA-004**: `pension_records_create` con la compuerta apagada devuelve `writes_disabled` y no llama al `POST`.
-- [ ] **CA-005**: `pension_records_create` sobre un mes cerrado devuelve `month_closed` en `dry_run=true` y en `dry_run=false`, sin escribir.
-- [ ] **CA-006**: `pension_records_create` duplicado (mismo hijo, categoría y período) devuelve `duplicate_record` con el `id` existente en el `hint`.
-- [ ] **CA-007**: `pension_records_create` con `child_id` o `pension_category_id` inexistentes devuelve `invalid_child` / `invalid_category`.
-- [ ] **CA-008**: `period` inválido (`2026-13`, `2026-1`, `1999-01`, `foo`) devuelve `invalid_period`; `amount <= 0` y IDs `<= 0` devuelven `invalid_request`; moneda distinta de 3 letras devuelve `invalid_currency`.
-- [ ] **CA-009**: `pension_records_list` filtra por período, hijo y estado; sin coincidencias devuelve `records=[]` y `count=0` sin error.
-- [ ] **CA-010**: `pension_records_get` devuelve el registro con `child_name`, `category_name` y `has_proof`; un ID inexistente devuelve `not_found`.
-- [ ] **CA-011**: `pension_records_update` con merge parcial conserva `notes` cuando no se envían y conserva `amount`/categoría cuando no se envían; sin campos editables devuelve `invalid_request`; sobre `paid` o `rejected` devuelve `invalid_status`.
-- [ ] **CA-012**: `pension_records_update` que cambia la categoría a una ya usada en el período devuelve `duplicate_record` (no un error crudo de SQLite).
-- [ ] **CA-013**: `pension_records_delete` borra solo registros `pending` de meses abiertos; `paid` y `rejected` devuelven `invalid_status`; mes cerrado devuelve `month_closed`; el registro desaparece de `list`.
-- [ ] **CA-014**: `pension_records_pay` con `dry_run=false` y compuerta habilitada marca el registro `paid`, guarda `paid_at`, `payment_method`, `payment_reference` y `evidence_notes`, y devuelve `paid=true`.
-- [ ] **CA-015**: `pension_records_pay` sobre un registro ya pagado devuelve `status="already_paid"`, `paid=false` y la fecha/referencia existentes, sin escribir.
-- [ ] **CA-016**: `pension_records_pay` con `paid_at` futuro o formato inválido devuelve `invalid_paid_at` con la fecha de hoy en el `hint`; con `payment_method` fuera del enum devuelve `invalid_payment_method`.
-- [ ] **CA-017**: `pension_records_pay` con `payment_reference` > 255 o `evidence_notes` > 1000 devuelve `invalid_request`.
-- [ ] **CA-018**: `pension_records_pay` con `original_amount` sin `original_currency` devuelve `invalid_request`; con `original_currency="NIO"` el resultado no persiste conversión.
-- [ ] **CA-019**: `pension_records_pay` sobre un registro `rejected` devuelve `invalid_status` con hint a la web.
-- [ ] **CA-020**: El cliente envía `X-P40LA-Source: mcp` en `POST`, `PUT` y `DELETE`, y el test del cliente lo verifica.
-- [ ] **CA-021**: `TestMCPBackendContract` recorre create → list → get → update → pay → delete con datos sintéticos y `source=mcp`.
-- [ ] **CA-DATA-MIGRATIONS**: no se agregan migraciones ni se altera el esquema.
-- [ ] **CA-SEC-SYNTHETIC**: todos los ejemplos y pruebas usan datos `demo-*`.
-- [ ] **CA-SEC-NO-PII**: ningún ejemplo, test, log o captura contiene datos personales o financieros reales.
-- [ ] **CA-DELIV-MCP-CRUD**: `crud-coverage.json` declara `support_records` con las cinco operaciones y `./scripts/check-mcp-crud-coverage.sh --staged` pasa.
-- [ ] **CA-DELIV-MCP-IMPACT**: `./scripts/check-mcp-impact.sh --staged --gate` pasa con las 91 tools declaradas.
-- [ ] **CA-ARCH-STACK**: `go.mod` sin dependencias nuevas.
-- [ ] **CA-ARCH-MCP-TOOLS-MAP**: cada tool registrada con nombre literal tiene entrada en `impact.json` y `--check-map` pasa.
-- [ ] **CA-ARCH-LAYERS**: ningún SQL ni acceso a SQLite desde `internal/mcp/`.
-- [ ] **CA-ARCH-IHOST**: cada llamada hace ≤ 3 requests y devuelve ≤ 1 MiB.
+- [x] **CA-001**: `tools/list` incluye las seis tools nuevas con las anotaciones de la sección 6.1 y `pension_catalogs_list` devuelve `payment_methods` y `description` en categorías.
+- [x] **CA-002**: `pension_records_create` sin `dry_run` no escribe y devuelve `created=false` con `status="pending"`.
+- [x] **CA-003**: `pension_records_create` con `dry_run=false` y compuerta habilitada crea el registro y devuelve `created=true` con `id`, `child_name`, `category_name` y `status="pending"`.
+- [x] **CA-004**: `pension_records_create` con la compuerta apagada devuelve `writes_disabled` y no llama al `POST`.
+- [x] **CA-005**: `pension_records_create` sobre un mes cerrado devuelve `month_closed` en `dry_run=true` y en `dry_run=false`, sin escribir.
+- [x] **CA-006**: `pension_records_create` duplicado (mismo hijo, categoría y período) devuelve `duplicate_record` con el `id` existente en el `hint`.
+- [x] **CA-007**: `pension_records_create` con `child_id` o `pension_category_id` inexistentes devuelve `invalid_child` / `invalid_category`.
+- [x] **CA-008**: `period` inválido (`2026-13`, `2026-1`, `1999-01`, `foo`) devuelve `invalid_period`; `amount <= 0` y IDs `<= 0` devuelven `invalid_request`; moneda distinta de 3 letras devuelve `invalid_currency`.
+- [x] **CA-009**: `pension_records_list` filtra por período, hijo y estado; sin coincidencias devuelve `records=[]` y `count=0` sin error.
+- [x] **CA-010**: `pension_records_get` devuelve el registro con `child_name`, `category_name` y `has_proof`; un ID inexistente devuelve `not_found`.
+- [x] **CA-011**: `pension_records_update` con merge parcial conserva `notes` cuando no se envían y conserva `amount`/categoría cuando no se envían; sin campos editables devuelve `invalid_request`; sobre `paid` o `rejected` devuelve `invalid_status`.
+- [x] **CA-012**: `pension_records_update` que cambia la categoría a una ya usada en el período devuelve `duplicate_record` (no un error crudo de SQLite).
+- [x] **CA-013**: `pension_records_delete` borra solo registros `pending` de meses abiertos; `paid` y `rejected` devuelven `invalid_status`; mes cerrado devuelve `month_closed`; el registro desaparece de `list`.
+- [x] **CA-014**: `pension_records_pay` con `dry_run=false` y compuerta habilitada marca el registro `paid`, guarda `paid_at`, `payment_method`, `payment_reference` y `evidence_notes`, y devuelve `paid=true`.
+- [x] **CA-015**: `pension_records_pay` sobre un registro ya pagado devuelve `status="already_paid"`, `paid=false` y la fecha/referencia existentes, sin escribir.
+- [x] **CA-016**: `pension_records_pay` con `paid_at` futuro o formato inválido devuelve `invalid_paid_at` con la fecha de hoy en el `hint`; con `payment_method` fuera del enum devuelve `invalid_payment_method`.
+- [x] **CA-017**: `pension_records_pay` con `payment_reference` > 255 o `evidence_notes` > 1000 devuelve `invalid_request`.
+- [x] **CA-018**: `pension_records_pay` con `original_amount` sin `original_currency` devuelve `invalid_request`; con `original_currency="NIO"` el resultado no persiste conversión.
+- [x] **CA-019**: `pension_records_pay` sobre un registro `rejected` devuelve `invalid_status` con hint a la web.
+- [x] **CA-020**: El cliente envía `X-P40LA-Source: mcp` en `POST`, `PUT` y `DELETE`, y el test del cliente lo verifica.
+- [x] **CA-021**: `TestMCPBackendContract` recorre create → list → get → update → pay → delete con datos sintéticos y `source=mcp`.
+- [x] **CA-DATA-MIGRATIONS**: no se agregan migraciones ni se altera el esquema.
+- [x] **CA-SEC-SYNTHETIC**: todos los ejemplos y pruebas usan datos `demo-*`.
+- [x] **CA-SEC-NO-PII**: ningún ejemplo, test, log o captura contiene datos personales o financieros reales.
+- [x] **CA-DELIV-MCP-CRUD**: `crud-coverage.json` declara `support_records` con las cinco operaciones y `./scripts/check-mcp-crud-coverage.sh --staged` pasa.
+- [x] **CA-DELIV-MCP-IMPACT**: `./scripts/check-mcp-impact.sh --staged --gate` pasa con las 91 tools declaradas.
+- [x] **CA-ARCH-STACK**: `go.mod` sin dependencias nuevas.
+- [x] **CA-ARCH-MCP-TOOLS-MAP**: cada tool registrada con nombre literal tiene entrada en `impact.json` y `--check-map` pasa.
+- [x] **CA-ARCH-LAYERS**: ningún SQL ni acceso a SQLite desde `internal/mcp/`.
+- [x] **CA-ARCH-IHOST**: cada llamada hace ≤ 3 requests y devuelve ≤ 1 MiB.
 
 ### 7.2 No funcionales
 
-- [ ] **CA-NF-001**: `go build ./...`, `go test ./...`, `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan.
-- [ ] **CA-NF-002**: `TestToolContracts` pasa con el golden regenerado.
-- [ ] **CA-NF-003**: Las tools no devuelven `proof_file_name`, rutas de archivo ni binarios.
-- [ ] **CA-NF-004**: `./scripts/check-server.sh` responde `{"status":"ok"}` antes de la prueba manual.
+- [x] **CA-NF-001**: `go build ./...`, `go test ./...`, `go test ./internal/mcp/...` y `go test ./internal/api -run TestMCPBackendContract` pasan.
+- [x] **CA-NF-002**: `TestToolContracts` pasa con el golden regenerado.
+- [x] **CA-NF-003**: Las tools no devuelven `proof_file_name`, rutas de archivo ni binarios.
+- [x] **CA-NF-004**: `./scripts/check-server.sh` responde `{"status":"ok"}` antes de la prueba manual.
 
 ### 7.3 Testing
 
