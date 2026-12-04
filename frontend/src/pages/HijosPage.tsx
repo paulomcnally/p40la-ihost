@@ -1,9 +1,13 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
+import { filterBySearch } from '../utils/search'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
@@ -18,6 +22,8 @@ export default function HijosPage() {
   const [children, setChildren] = useState<Child[]>([])
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   const loadChildren = useCallback(async () => {
     const data = await api.children.list()
@@ -34,6 +40,15 @@ export default function HijosPage() {
     setDeleteTarget(null)
     loadChildren()
   }, [deleteTarget])
+
+  const searchedChildren = useMemo(
+    () => filterBySearch(
+      children,
+      deferredQuery,
+      (child) => [child.first_name, child.last_name, child.notes, `${child.first_name} ${child.last_name}`],
+    ),
+    [children, deferredQuery],
+  )
 
   if (loading) {
     return <LoadingSpinner />
@@ -61,8 +76,13 @@ export default function HijosPage() {
         <h2 className="text-xl sm:text-2xl font-bold">{t('hijos.title')}</h2>
         <CreateMenu options={createOptions} />
       </div>
+      <ListSearch value={query} onChange={setQuery} resultCount={searchedChildren.length} />
+
+      {searchedChildren.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {children.map((child) => {
+        {searchedChildren.map((child) => {
           const age = calcularEdad(child.birth_date)
           return (
             <div
@@ -90,6 +110,7 @@ export default function HijosPage() {
           )
         })}
       </div>
+      )}
       {deleteTarget && (
         <DeleteModal
           title={t('app.confirm')}

@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { useToast } from '../components/Toast'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
+import { filterBySearch } from '../utils/search'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
@@ -18,6 +22,8 @@ export default function BanksPage() {
   const { showToast } = useToast()
   const [banks, setBanks] = useState<Bank[]>([])
   const [deleteTarget, setDeleteTarget] = useState<Bank | null>(null)
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +54,21 @@ export default function BanksPage() {
     }
   }, [deleteTarget, load, showToast, t])
 
+  const searchedBanks = useMemo(
+    () => filterBySearch(
+      banks,
+      deferredQuery,
+      (bank) => [
+        bank.name,
+        bank.short_code,
+        bank.notes,
+        bank.country ? countryName(bank.country, lang) : '',
+        bank.country,
+      ],
+    ),
+    [banks, deferredQuery, lang],
+  )
+
   if (banks.length === 0) {
     return (
       <EmptyCard
@@ -74,8 +95,13 @@ export default function BanksPage() {
         />
       </div>
 
+      <ListSearch value={query} onChange={setQuery} resultCount={searchedBanks.length} />
+
+      {searchedBanks.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {banks.map((bank) => (
+        {searchedBanks.map((bank) => (
           <div
             key={bank.id}
             onClick={() => navigate(`/bancos/${bank.id}`)}
@@ -112,6 +138,7 @@ export default function BanksPage() {
           </div>
         ))}
       </div>
+      )}
 
       {deleteTarget && (
         <DeleteModal

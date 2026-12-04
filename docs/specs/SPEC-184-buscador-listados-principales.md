@@ -1,7 +1,7 @@
 ---
 title: "Buscador de texto en las páginas principales de listados"
 id: "SPEC-184"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-04"
 updated: "2026-12-04"
@@ -11,7 +11,7 @@ github_issue: 187
 # Buscador de texto en las páginas principales de listados
 
 **ID**: SPEC-184<br>
-**Estado**: pending_execution<br>
+**Estado**: in_progress<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-04<br>
 **Actualizado**: 2026-12-04<br>
@@ -551,6 +551,23 @@ Fundamento: el cambio no toca backend, esquema, migraciones ni `contracts.json`;
 1. **MVP**: utilidad + componente + hook + las 4 páginas explícitas (casas, servicios, instituciones, autos) con `?q=`, sin resultados y limpiar.
 2. **V1.0**: las 14 páginas, composición con filtros, secciones auxiliares, accesibilidad, i18n y darkmode verificados.
 
+### 8.3 Notas de implementación
+
+| Requerimiento | Estado | Detalle |
+|---|---|---|
+| REQ-001 a REQ-014 | Implementados | 14 páginas con `ListSearch`, `?q=`, `SearchNoResults`, limpiar con botón y Escape, conteo en `role="status"`, composición con filtros/tabs y secciones auxiliares ocultas al buscar. |
+| REQ-015 | Implementado | En `/services` y `/deudas` el buscador vive dentro del tab de listado; `q` se conserva al cambiar de tab. |
+| REQ-016 | No aplicado | No se precalcula `searchText`: las listas reales del producto están muy por debajo de 500 ítems y `useDeferredValue` + `useMemo` alcanzan sin jank en la prueba local. |
+| REQ-017 | No implementado | No se resalta el término: hacerlo exigía reescribir el render de cada card y se priorizó no tocar el marcado existente. |
+| REQ-018 | Implementado | Búsqueda por varias palabras: todas deben aparecer, en cualquier orden. |
+| REQ-019 | No implementado | Placeholder genérico `app.search` en todas las páginas (P2). |
+| REQ-020 | No implementado | Sin `localStorage`; el término vive solo en `?q=` (P2). |
+| REQ-021 | No aplicado | Las otras copias de normalización quedan como deuda P2. |
+
+- En `/budget` el conteo de resultados es la cantidad de **categorías visibles**; buscar un grupo muestra todas sus categorías.
+- En `/budget/transacciones` el mismo array filtrado alimenta las cards móviles y la tabla de escritorio.
+- En `/pension/registros` el cambio de mes ahora actualiza `year` y `month` preservando el resto de los parámetros (incluido `q`), para no perder la búsqueda al navegar el período.
+
 ---
 
 ## 9. Riesgos y Mitigaciones
@@ -585,3 +602,4 @@ Fundamento: el cambio no toca backend, esquema, migraciones ni `contracts.json`;
 |-------|-------|-------------|
 | 2026-12-04 | opencode | Creación inicial de la especificación |
 | 2026-12-04 | opencode | Issue #187 creado; spec lista para implementar (`pending_execution`) |
+| 2026-12-04 | opencode | Implementación completa en `feature/SPEC-184` (`in_progress`): utilidad, hook, componentes, 14 páginas, i18n y tests |

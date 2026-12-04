@@ -1,13 +1,17 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
+import { filterBySearch } from '../utils/search'
 import type { Notification } from '../types'
 
 export default function NotificationsPage() {
@@ -17,6 +21,8 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   const loadNotifications = useCallback(async () => {
     const data = await api.notifications.list()
@@ -33,6 +39,12 @@ export default function NotificationsPage() {
     setDeleteTarget(null)
     loadNotifications()
   }, [deleteTarget])
+
+  const searchedNotifications = useMemo(
+    () => filterBySearch(notifications, deferredQuery, (item) => [item.name, item.email]),
+    [notifications, deferredQuery],
+  )
+  const searching = query.trim() !== ''
 
   if (loading) {
     return <LoadingSpinner />
@@ -61,8 +73,12 @@ export default function NotificationsPage() {
           <h2 className="text-xl sm:text-2xl font-bold">{t('pension.notifications')}</h2>
           <CreateMenu options={createOptions} />
         </div>
+        <ListSearch value={query} onChange={setQuery} resultCount={searchedNotifications.length} />
+        {searchedNotifications.length === 0 ? (
+          <SearchNoResults onClear={() => setQuery('')} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {notifications.map((notification) => (
+          {searchedNotifications.map((notification) => (
             <div
               key={notification.id}
               className={`bg-card rounded-ios shadow-ios p-4 relative transition-shadow ${notification.active ? '' : 'opacity-70'}`}
@@ -92,8 +108,10 @@ export default function NotificationsPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
 
+      {!searching && (
       <div className="bg-card rounded-ios shadow-ios p-6 sm:p-8">
         <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
           <Icon name="mail" className="w-5 h-5 text-primary" />
@@ -101,6 +119,7 @@ export default function NotificationsPage() {
         </h3>
         <p className="text-text-secondary text-sm">{t('notifications.history_placeholder')}</p>
       </div>
+      )}
 
       {deleteTarget && (
         <DeleteModal

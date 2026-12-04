@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icons'
+import { foldText } from '../utils/search'
 
 export interface SelectOption {
   value: string | number
@@ -29,10 +30,9 @@ export interface SelectProps {
 }
 
 // normalizeText quita acentos y mayúsculas para que el buscador encuentre
-// "marron" al escribir sobre "Marrón" (SPEC-118).
-function normalizeText(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
+// "marron" al escribir sobre "Marrón" (SPEC-118). La regla vive en foldText
+// para que toda la app use la misma normalización (SPEC-184 ADR-005).
+const normalizeText = foldText
 
 export default function Select({
   options,

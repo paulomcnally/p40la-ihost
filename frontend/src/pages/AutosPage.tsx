@@ -1,9 +1,12 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
@@ -12,7 +15,8 @@ import InspectionStatusBadge from '../components/InspectionStatusBadge'
 import EntityPhoto from '../components/EntityPhoto'
 import AutoFinanceSummary from '../components/auto/AutoFinanceSummary'
 import { Money } from '../components/rental/RentalUI'
-import { autoSubtitle } from '../utils/auto'
+import { autoColorLabel, autoSubtitle } from '../utils/auto'
+import { filterBySearch } from '../utils/search'
 import type { Auto, AutoInspectionAlert, AutoFinanceRow, AutoFinanceSummary as AutoFinanceSummaryData } from '../types'
 
 export default function AutosPage() {
@@ -29,6 +33,8 @@ export default function AutosPage() {
     const now = new Date()
     return { year: now.getFullYear(), month: now.getMonth() + 1 }
   })
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   usePageTitle(t('autos.title'))
 
@@ -81,6 +87,15 @@ export default function AutosPage() {
     loadAutos()
   }, [deleteTarget])
 
+  const searchedAutos = useMemo(
+    () => filterBySearch(
+      autos,
+      deferredQuery,
+      (auto) => [auto.brand, auto.model, auto.year, auto.placa, auto.vin, autoColorLabel(t, auto.color)],
+    ),
+    [autos, deferredQuery, t],
+  )
+
   if (loading) {
     return <LoadingSpinner />
   }
@@ -122,8 +137,13 @@ export default function AutosPage() {
           onNext={() => shiftMonth(1)}
         />
       </div>
+      <ListSearch value={query} onChange={setQuery} resultCount={searchedAutos.length} />
+
+      {searchedAutos.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {autos.map((auto) => (
+        {searchedAutos.map((auto) => (
           <div
             key={auto.id}
             onClick={() => navigate(`/autos/${auto.id}`)}
@@ -173,6 +193,7 @@ export default function AutosPage() {
           </div>
         ))}
       </div>
+      )}
       {deleteTarget && (
         <DeleteModal
           title="Confirmar eliminación"

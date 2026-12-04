@@ -1,16 +1,20 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useDeferredValue, useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useI18nStore } from '../stores/i18nStore'
 import { useCurrencyFormatStore } from '../stores/currencyFormatStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useConfirmWordInput } from '../hooks/useConfirmWordInput'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
 import CreateMenu from '../components/CreateMenu'
 import Select, { ADD_OPTION_VALUE, addOption } from '../components/Select'
 import AddPensionCategoryModal from '../components/pension/AddPensionCategoryModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { useToast } from '../components/Toast'
+import { filterBySearch } from '../utils/search'
 import type { SupportRecord, SalaryPayment, Child, PensionCategory } from '../types'
 
 const PAYMENT_METHODS = ['bank_transfer', 'cash', 'check', 'mobile', 'other']
@@ -110,6 +114,8 @@ export default function RegistrosPage() {
   const formatMoney = useCurrencyFormatStore(s => s.formatMoney)
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
   const now = new Date()
   const initialYear = searchParams.get('year') ? parseInt(searchParams.get('year')!, 10) : now.getFullYear()
   const initialMonth = searchParams.get('month') ? parseInt(searchParams.get('month')!, 10) : now.getMonth() + 1
@@ -209,7 +215,12 @@ export default function RegistrosPage() {
   const updateMonthYear = (m: number, y: number) => {
     setMonth(m)
     setYear(y)
-    setSearchParams({ year: String(y), month: String(m) }, { replace: true })
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.set('year', String(y))
+      next.set('month', String(m))
+      return next
+    }, { replace: true })
   }
   const prevMonth = () => (month === 1 ? updateMonthYear(12, year - 1) : updateMonthYear(month - 1, year))
   const nextMonth = () => (month === 12 ? updateMonthYear(1, year + 1) : updateMonthYear(month + 1, year))
@@ -487,6 +498,17 @@ export default function RegistrosPage() {
       : []),
   ]
 
+  // Búsqueda local sobre los registros del mes (SPEC-184)
+  const searching = query.trim() !== ''
+  const searchedRecords = useMemo(
+    () => filterBySearch(
+      records,
+      deferredQuery,
+      (record) => [record.child_name, record.category_name, record.notes, record.evidence_notes],
+    ),
+    [records, deferredQuery],
+  )
+
   return (
     <div>
       {/* Header con selector de mes y menú de acciones */}
@@ -552,7 +574,7 @@ export default function RegistrosPage() {
       )}
 
       {/* Sección de salarios del mes */}
-      {salaryPayments.length > 0 && (
+      {!searching && salaryPayments.length > 0 && (
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wide mb-2">{t('salaryPayments.title')}</h3>
           <div className="space-y-2">
@@ -581,6 +603,9 @@ export default function RegistrosPage() {
       )}
 
       {/* Listado de registros */}
+      {!loading && records.length > 0 && (
+        <ListSearch value={query} onChange={setQuery} resultCount={searchedRecords.length} />
+      )}
       {loading ? (
         <LoadingSpinner text={t('app.loading')} />
       ) : records.length === 0 ? (
@@ -590,9 +615,11 @@ export default function RegistrosPage() {
           actionLabel={t('registros.create')}
           onAction={openCreateForm}
         />
+      ) : searchedRecords.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
       ) : (
         <div className="space-y-2 sm:space-y-3">
-          {records.map((record) => (
+          {searchedRecords.map((record) => (
             <div key={record.id} className="bg-card rounded-ios shadow-ios p-4">
               {editingId === record.id ? (
                 <div className="space-y-3">

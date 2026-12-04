@@ -1,10 +1,14 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useDeferredValue, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { useToast } from '../components/Toast'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
+import { filterBySearch } from '../utils/search'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
@@ -25,6 +29,8 @@ export default function InstitutionsPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
   const [showCategoriesModal, setShowCategoriesModal] = useState(false)
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   const loadData = useCallback(async () => {
     try {
@@ -65,23 +71,6 @@ export default function InstitutionsPage() {
     }
   }, [deleteTarget, loadData])
 
-  if (institutions.length === 0) {
-    return (
-      <EmptyCard
-        icon="building"
-        title={t('institutions.empty_title')}
-        subtitle={t('institutions.empty_subtitle')}
-        actionLabel={t('institutions.new')}
-        onAction={() => navigate('/institutions/new')}
-      />
-    )
-  }
-
-  const createOptions = [
-    { label: t('institutions.new'), icon: 'plus', onClick: () => navigate('/institutions/new') },
-    { label: t('institutions.categories'), icon: 'tag', onClick: () => setShowCategoriesModal(true) },
-  ]
-
   const getCategoryName = (categoryId?: number) => {
     if (!categoryId) return null
     return categories.find(c => c.id === categoryId)?.name || null
@@ -98,9 +87,36 @@ export default function InstitutionsPage() {
     return t('institutions.scope_both')
   }
 
-  const visibleInstitutions = scopeFilter === 'all'
-    ? institutions
-    : institutions.filter((inst) => inst.scope === scopeFilter)
+  const visibleInstitutions = useMemo(
+    () => (scopeFilter === 'all' ? institutions : institutions.filter((inst) => inst.scope === scopeFilter)),
+    [institutions, scopeFilter],
+  )
+
+  const searchedInstitutions = useMemo(
+    () => filterBySearch(
+      visibleInstitutions,
+      deferredQuery,
+      (inst) => [inst.name, getCategoryName(inst.category_id), scopeLabel(inst.scope)],
+    ),
+    [visibleInstitutions, deferredQuery, categories, t],
+  )
+
+  if (institutions.length === 0) {
+    return (
+      <EmptyCard
+        icon="building"
+        title={t('institutions.empty_title')}
+        subtitle={t('institutions.empty_subtitle')}
+        actionLabel={t('institutions.new')}
+        onAction={() => navigate('/institutions/new')}
+      />
+    )
+  }
+
+  const createOptions = [
+    { label: t('institutions.new'), icon: 'plus', onClick: () => navigate('/institutions/new') },
+    { label: t('institutions.categories'), icon: 'tag', onClick: () => setShowCategoriesModal(true) },
+  ]
 
   return (
     <div>
@@ -122,13 +138,18 @@ export default function InstitutionsPage() {
           <CreateMenu options={createOptions} />
         </div>
       </div>
+
+      <ListSearch value={query} onChange={setQuery} resultCount={searchedInstitutions.length} />
+
       {visibleInstitutions.length === 0 ? (
         <div className="bg-card rounded-ios shadow-ios p-8 text-center text-text-secondary">
           {t('app.no_results')}
         </div>
+      ) : searchedInstitutions.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
       ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {visibleInstitutions.map((inst) => {
+        {searchedInstitutions.map((inst) => {
           const count = analyzerCounts[inst.id] || 0
           const catName = getCategoryName(inst.category_id)
           const catIcon = getCategoryIcon(inst.category_id)
