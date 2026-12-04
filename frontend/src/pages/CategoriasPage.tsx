@@ -1,9 +1,13 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
+import { filterBySearch } from '../utils/search'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
@@ -17,6 +21,8 @@ export default function CategoriasPage() {
   const [categories, setCategories] = useState<PensionCategory[]>([])
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   const loadCategories = useCallback(async () => {
     const data = await api.pensionCategories.list()
@@ -33,6 +39,11 @@ export default function CategoriasPage() {
     setDeleteTarget(null)
     loadCategories()
   }, [deleteTarget])
+
+  const searchedCategories = useMemo(
+    () => filterBySearch(categories, deferredQuery, (category) => [category.name, category.description]),
+    [categories, deferredQuery],
+  )
 
   if (loading) {
     return <LoadingSpinner />
@@ -60,8 +71,13 @@ export default function CategoriasPage() {
         <h2 className="text-xl sm:text-2xl font-bold">{t('categorias.title')}</h2>
         <CreateMenu options={createOptions} />
       </div>
+      <ListSearch value={query} onChange={setQuery} resultCount={searchedCategories.length} />
+
+      {searchedCategories.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {categories.map((category) => (
+        {searchedCategories.map((category) => (
           <div
             key={category.id}
             onClick={() => {}}
@@ -93,6 +109,7 @@ export default function CategoriasPage() {
           </div>
         ))}
       </div>
+      )}
       {deleteTarget && (
         <DeleteModal
           title={t('app.confirm')}

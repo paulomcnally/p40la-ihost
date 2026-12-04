@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { useToast } from '../components/Toast'
+import { filterBySearch } from '../utils/search'
 import type { AutomationAccount } from '../types'
 
 export default function AutomationPage() {
@@ -19,6 +23,8 @@ export default function AutomationPage() {
   const [accounts, setAccounts] = useState<AutomationAccount[]>([])
   const [loading, setLoading] = useState(true)
   const [deleteTarget, setDeleteTarget] = useState<AutomationAccount | null>(null)
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   const load = async () => {
     const data = await api.automation.accounts()
@@ -41,6 +47,15 @@ export default function AutomationPage() {
       showToast(/vinculad/i.test(message) ? t('automation.delete_in_use') : message || t('errors.generic'), 'error')
     }
   }
+
+  const searchedAccounts = useMemo(
+    () => filterBySearch(
+      accounts,
+      deferredQuery,
+      (account) => [account.label, account.identifier, account.institution_name, account.plugin_name],
+    ),
+    [accounts, deferredQuery],
+  )
 
   if (loading) return <LoadingSpinner />
 
@@ -66,8 +81,13 @@ export default function AutomationPage() {
         <h2 className="text-xl sm:text-2xl font-bold">{t('automation.title')}</h2>
         <CreateMenu options={createOptions} />
       </div>
+      <ListSearch value={query} onChange={setQuery} resultCount={searchedAccounts.length} />
+
+      {searchedAccounts.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {accounts.map((account) => (
+        {searchedAccounts.map((account) => (
           <div
             key={account.id}
             className="relative bg-card rounded-ios shadow-ios p-4 cursor-pointer hover:shadow-ios-lg transition-shadow"
@@ -101,6 +121,7 @@ export default function AutomationPage() {
           </div>
         ))}
       </div>
+      )}
       {deleteTarget && (
         <DeleteModal
           title={t('app.confirm')}

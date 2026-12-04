@@ -1,11 +1,14 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback, useDeferredValue, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppStore } from '../stores/appStore'
 import { useCurrencyFormatStore } from '../stores/currencyFormatStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import Tabs from '../components/Tabs'
@@ -16,6 +19,7 @@ import DebtCalendar from '../components/DebtCalendar'
 import DebtAnalysis from '../components/DebtAnalysis'
 import DebtChart from '../components/DebtChart'
 import { debtClosedDate, isDebtPaid, isDebtPayable } from '../utils/debtMonthlyAggregation'
+import { filterBySearch } from '../utils/search'
 import type { Debt, Institution } from '../types'
 
 type TabKey = 'calendario' | 'deudas' | 'analisis' | 'grafica'
@@ -36,6 +40,8 @@ export default function DeudasPage() {
   const { currencies, loadAll } = useAppStore()
   const formatMoney = useCurrencyFormatStore(s => s.formatMoney)
   const [searchParams, setSearchParams] = useSearchParams()
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
   const tab = (searchParams.get('tab') as TabKey | null) ?? 'analisis'
   const rawFilter = searchParams.get('status')
   const debtView: DebtView = VIEWS.includes(rawFilter as DebtView)
@@ -114,17 +120,26 @@ export default function DeudasPage() {
   }, [debts, debtView])
 
   // Historial agrupado por año de cierre (SPEC-104 REQ-004).
+  const searchedDebts = useMemo(
+    () => filterBySearch(
+      filteredDebts,
+      deferredQuery,
+      (debt) => [debt.description, debt.institution_name, debt.identifier],
+    ),
+    [filteredDebts, deferredQuery],
+  )
+
   const paidGroups = useMemo(() => {
     if (debtView !== 'paid') return []
     const map = new Map<string, Debt[]>()
-    for (const debt of filteredDebts) {
+    for (const debt of searchedDebts) {
       const year = debtClosedDate(debt).slice(0, 4) || '—'
       const group = map.get(year) ?? []
       group.push(debt)
       map.set(year, group)
     }
     return [...map.entries()]
-  }, [filteredDebts, debtView])
+  }, [searchedDebts, debtView])
 
   if (loading) return <LoadingSpinner />
 
@@ -341,6 +356,8 @@ export default function DeudasPage() {
             ))}
           </div>
 
+          <ListSearch value={query} onChange={setQuery} resultCount={searchedDebts.length} />
+
           {filteredDebts.length === 0 ? (
             <div className="bg-card rounded-ios shadow-ios p-8 sm:p-12 text-center max-w-md mx-auto">
               <div className="w-16 h-16 mx-auto mb-5 text-primary opacity-80">
@@ -356,6 +373,8 @@ export default function DeudasPage() {
                 {t('deudas.create')}
               </button>
             </div>
+          ) : searchedDebts.length === 0 ? (
+            <SearchNoResults onClear={() => setQuery('')} />
           ) : debtView === 'paid' ? (
             <div className="space-y-6">
               {paidGroups.map(([year, group]) => (
@@ -371,7 +390,7 @@ export default function DeudasPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {filteredDebts.map(renderCard)}
+              {searchedDebts.map(renderCard)}
             </div>
           )}
         </>

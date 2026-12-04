@@ -1,10 +1,14 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useDeferredValue, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../stores/appStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
+import { filterBySearch } from '../utils/search'
 import { Money } from '../components/rental/RentalUI'
 import HomeStateBadge from '../components/home/HomeStateBadge'
 import HomeStateFilterModal from '../components/home/HomeStateFilterModal'
@@ -36,6 +40,8 @@ export default function HomesPage() {
   const [summaryError, setSummaryError] = useState<string | null>(null)
   const [filterOpen, setFilterOpen] = useState(false)
   const [stateFilter, setStateFilter] = useState<HomeState[]>(ALL_STATES)
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
   const [period, setPeriod] = useState(() => {
     const now = new Date()
     return { year: now.getFullYear(), month: now.getMonth() + 1 }
@@ -86,6 +92,26 @@ export default function HomesPage() {
     loadHomes()
   }, [deleteTarget])
 
+  const summaries = useMemo(
+    () => new Map<number, PortfolioHomeSummary>((summary?.homes ?? []).map((item) => [item.home_id, item])),
+    [summary],
+  )
+  const filterActive = stateFilter.length !== ALL_STATES.length
+  const visibleHomes = useMemo(
+    () => (filterActive && summary
+      ? homes.filter((home) => {
+          const state = summaries.get(home.id)?.state
+          return state ? stateFilter.includes(state) : false
+        })
+      : homes),
+    [filterActive, summary, summaries, homes, stateFilter],
+  )
+  const queryActive = query.trim() !== ''
+  const searchedHomes = useMemo(
+    () => filterBySearch(visibleHomes, deferredQuery, (home) => [home.name, home.address]),
+    [visibleHomes, deferredQuery],
+  )
+
   if (loading) {
     return <LoadingSpinner />
   }
@@ -106,16 +132,6 @@ export default function HomesPage() {
     { label: t('home.create'), icon: 'plus', onClick: () => navigate('/home/new') },
   ]
 
-  const summaries = new Map<number, PortfolioHomeSummary>(
-    (summary?.homes ?? []).map((item) => [item.home_id, item]),
-  )
-  const filterActive = stateFilter.length !== ALL_STATES.length
-  const visibleHomes = filterActive && summary
-    ? homes.filter((home) => {
-        const state = summaries.get(home.id)?.state
-        return state ? stateFilter.includes(state) : false
-      })
-    : homes
 
   const cardBody = (home: Home, contentClass = 'p-4') => {
     const cardSummary = summaries.get(home.id)
@@ -212,6 +228,8 @@ export default function HomesPage() {
         />
       </div>
 
+      <ListSearch value={query} onChange={setQuery} resultCount={searchedHomes.length} />
+
       {visibleHomes.length === 0 ? (
         <div className="bg-card rounded-ios shadow-ios p-8 text-center">
           <p className="font-medium">{t('home.filter.no_matches')}</p>
@@ -224,9 +242,11 @@ export default function HomesPage() {
             {t('home.filter.clear')}
           </button>
         </div>
-      ) : filterActive ? (
+      ) : searchedHomes.length === 0 ? (
+        <SearchNoResults onClear={() => setQuery('')} />
+      ) : filterActive || queryActive ? (
         <div className={gridClass}>
-          {visibleHomes.map((home) => (
+          {searchedHomes.map((home) => (
             <div key={home.id} className="relative bg-card rounded-ios shadow-ios overflow-hidden">
               {cardBody(home)}
             </div>

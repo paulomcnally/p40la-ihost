@@ -1,10 +1,14 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, useCallback } from 'react'
 import { useAppStore } from '../stores/appStore'
 import { useCurrencyFormatStore } from '../stores/currencyFormatStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
+import { filterBySearch } from '../utils/search'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
@@ -36,6 +40,8 @@ export default function BudgetTransactionsPage() {
   const [editTransfer, setEditTransfer] = useState<Transfer | null>(null)
   const [deleteTransfer, setDeleteTransfer] = useState<Transfer | null>(null)
   const [accountsOpen, setAccountsOpen] = useState(false)
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -98,6 +104,16 @@ export default function BudgetTransactionsPage() {
     { label: t('budget.create_transfer'), icon: 'send', onClick: () => { setEditTransfer(null); setTransferFormOpen(true) } },
     { label: t('budget.accounts'), icon: 'bank', onClick: () => setAccountsOpen(true) },
   ]
+
+  const searching = query.trim() !== ''
+  const visibleTransactions = useMemo(
+    () => filterBySearch(
+      transactions,
+      deferredQuery,
+      (tx) => [tx.payee, tx.memo, tx.category_name, tx.account_name],
+    ),
+    [transactions, deferredQuery],
+  )
 
   if (loading) return <LoadingSpinner />
 
@@ -171,9 +187,14 @@ export default function BudgetTransactionsPage() {
         </div>
       ) : (
         <>
+          <ListSearch value={query} onChange={setQuery} resultCount={visibleTransactions.length} />
+          {searching && visibleTransactions.length === 0 ? (
+            <SearchNoResults onClear={() => setQuery('')} />
+          ) : (
+          <>
           {/* Mobile: cards */}
           <div className="sm:hidden space-y-3">
-            {transactions.map((tx) => (
+            {visibleTransactions.map((tx) => (
               <div key={tx.id} className="bg-card rounded-ios shadow-ios p-4 relative">
                 <CardMenu
                   options={[
@@ -216,7 +237,7 @@ export default function BudgetTransactionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((tx) => (
+                {visibleTransactions.map((tx) => (
                   <tr key={tx.id} className="border-b border-border last:border-b-0 hover:bg-bg/50">
                     <td className="px-4 py-3 text-sm whitespace-nowrap">{tx.date}</td>
                     <td className="px-4 py-3 text-sm font-medium">{tx.payee || '-'}</td>
@@ -245,7 +266,7 @@ export default function BudgetTransactionsPage() {
         </div>
 
         {/* Transferencias: cards (mobile) */}
-        {transfers.length > 0 && (
+        {!searching && transfers.length > 0 && (
           <div className="sm:hidden space-y-3 mt-6">
             <h3 className="text-sm font-semibold text-text-secondary uppercase px-1 flex items-center gap-2">
               <Icon name="send" className="w-4 h-4" />
@@ -280,7 +301,7 @@ export default function BudgetTransactionsPage() {
         )}
 
         {/* Transferencias: tabla (desktop) */}
-        {transfers.length > 0 && (
+        {!searching && transfers.length > 0 && (
           <div className="hidden sm:block bg-card rounded-ios shadow-ios overflow-x-auto mt-6">
             <table className="w-full min-w-[720px]">
               <thead>
@@ -320,6 +341,8 @@ export default function BudgetTransactionsPage() {
             </table>
           </div>
         )}
+          </>
+          )}
       </>
     )}
 

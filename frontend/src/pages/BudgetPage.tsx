@@ -1,11 +1,14 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../stores/appStore'
 import { useCurrencyFormatStore } from '../stores/currencyFormatStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import DeleteModal from '../components/DeleteModal'
@@ -18,6 +21,7 @@ import { SortableGrid } from '../components/sortable/SortableGrid'
 import { SortableCard } from '../components/sortable/SortableCard'
 import { useSortableOrder } from '../hooks/useSortableOrder'
 import { useToast } from '../components/Toast'
+import { matchesSearch } from '../utils/search'
 import type { BudgetMonthView, BudgetCategoryRow, BudgetMonthGroup, Currency, CategoryGroup, BudgetCategory, RecurringRule, Account, Service, SuggestedAssignment } from '../types'
 
 interface CategoryAmount {
@@ -47,6 +51,8 @@ export default function BudgetPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ kind: 'group' | 'category'; id: number; name: string } | null>(null)
   const [services, setServices] = useState<Service[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
 
   usePageTitle(t('budget.title'))
 
@@ -151,6 +157,27 @@ export default function BudgetPage() {
     }
   }
 
+  const visibleGroups = useMemo(() => {
+    const groups = view?.groups ?? []
+    if (deferredQuery.trim() === '') return groups
+    return groups
+      .map((group) => {
+        const groupMatches = matchesSearch(deferredQuery, [group.name])
+        const categories = group.categories || []
+        const matchingCategories = groupMatches
+          ? categories
+          : categories.filter((cat) => matchesSearch(deferredQuery, [cat.name, ...(cat.service_names || [])]))
+        return { ...group, categories: matchingCategories }
+      })
+      .filter((group) => matchesSearch(deferredQuery, [group.name]) || group.categories.length > 0)
+  }, [view, deferredQuery])
+
+  const visibleCategoryCount = useMemo(
+    () => visibleGroups.reduce((total, group) => total + (group.categories?.length ?? 0), 0),
+    [visibleGroups],
+  )
+  const queryActive = query.trim() !== ''
+
   if (loading && !view) return <LoadingSpinner />
 
   if (currencies.length === 0) {
@@ -250,46 +277,78 @@ export default function BudgetPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <SortableGrid
-            items={view.groups || []}
-            onReorder={handleReorderGroups}
-            layout="vertical"
-            className="space-y-4"
-          >
-            {(group) => (
-              <SortableCard
-                key={group.id}
-                id={group.id}
-                handle={<Icon name="gripVertical" className="w-4 h-4" />}
-                handleAriaLabel={t('budget.reorder')}
-                className="relative"
+          <ListSearch value={query} onChange={setQuery} resultCount={visibleCategoryCount} />
+          {queryActive ? (
+            visibleGroups.length === 0 ? (
+              <SearchNoResults onClear={() => setQuery('')} />
+            ) : (
+              <div className="space-y-4">
+                {visibleGroups.map((group) => (
+                  <BudgetGroupTable
+                    key={group.id}
+                    group={group}
+                    indent={false}
+                    currencies={currencies}
+                    formatMoney={formatMoney}
+                    symbolOf={symbolOf}
+                    year={year}
+                    month={month}
+                    services={services}
+                    accounts={accounts}
+                    onAssigned={() => loadView(year, month)}
+                    onAddCategory={(groupId) => setCatForm({ groupId, name: '', icon: 'tag', target: '', serviceIds: [], accountId: null })}
+                    onEditGroup={(g) => setGroupForm({ id: g.id, name: g.name, icon: g.icon })}
+                    onDeleteGroup={(g) => setDeleteTarget({ kind: 'group', id: g.id, name: g.name })}
+                    onEditCategory={(cat) => setCatForm({ id: cat.id, groupId: cat.category_group_id, name: cat.name, icon: cat.icon, target: cat.target_amount != null ? String(cat.target_amount) : '', serviceIds: cat.service_ids || [], accountId: cat.account_id || null })}
+                    onDeleteCategory={(cat) => setDeleteTarget({ kind: 'category', id: cat.id, name: cat.name })}
+                  />
+                ))}
+              </div>
+            )
+          ) : (
+            <>
+              <SortableGrid
+                items={view.groups || []}
+                onReorder={handleReorderGroups}
+                layout="vertical"
+                className="space-y-4"
               >
-                <BudgetGroupTable
-                  group={group}
-                  currencies={currencies}
-                  formatMoney={formatMoney}
-                  symbolOf={symbolOf}
-                  year={year}
-                  month={month}
-                  services={services}
-                  accounts={accounts}
-                  onAssigned={() => loadView(year, month)}
-                  onAddCategory={(groupId) => setCatForm({ groupId, name: '', icon: 'tag', target: '', serviceIds: [], accountId: null })}
-                  onEditGroup={(g) => setGroupForm({ id: g.id, name: g.name, icon: g.icon })}
-                  onDeleteGroup={(g) => setDeleteTarget({ kind: 'group', id: g.id, name: g.name })}
-                  onEditCategory={(cat) => setCatForm({ id: cat.id, groupId: cat.category_group_id, name: cat.name, icon: cat.icon, target: cat.target_amount != null ? String(cat.target_amount) : '', serviceIds: cat.service_ids || [], accountId: cat.account_id || null })}
-                  onDeleteCategory={(cat) => setDeleteTarget({ kind: 'category', id: cat.id, name: cat.name })}
-                />
-              </SortableCard>
-            )}
-          </SortableGrid>
-          <button
-            onClick={() => setGroupForm({ name: '', icon: 'tag' })}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-card border-2 border-dashed border-border rounded-ios text-primary font-semibold hover:border-primary hover:bg-primary/5 transition-colors min-h-[44px]"
-          >
-            <Icon name="plus" className="w-5 h-5" />
-            {t('budget.create_group')}
-          </button>
+                {(group) => (
+                  <SortableCard
+                    key={group.id}
+                    id={group.id}
+                    handle={<Icon name="gripVertical" className="w-4 h-4" />}
+                    handleAriaLabel={t('budget.reorder')}
+                    className="relative"
+                  >
+                    <BudgetGroupTable
+                      group={group}
+                      currencies={currencies}
+                      formatMoney={formatMoney}
+                      symbolOf={symbolOf}
+                      year={year}
+                      month={month}
+                      services={services}
+                      accounts={accounts}
+                      onAssigned={() => loadView(year, month)}
+                      onAddCategory={(groupId) => setCatForm({ groupId, name: '', icon: 'tag', target: '', serviceIds: [], accountId: null })}
+                      onEditGroup={(g) => setGroupForm({ id: g.id, name: g.name, icon: g.icon })}
+                      onDeleteGroup={(g) => setDeleteTarget({ kind: 'group', id: g.id, name: g.name })}
+                      onEditCategory={(cat) => setCatForm({ id: cat.id, groupId: cat.category_group_id, name: cat.name, icon: cat.icon, target: cat.target_amount != null ? String(cat.target_amount) : '', serviceIds: cat.service_ids || [], accountId: cat.account_id || null })}
+                      onDeleteCategory={(cat) => setDeleteTarget({ kind: 'category', id: cat.id, name: cat.name })}
+                    />
+                  </SortableCard>
+                )}
+              </SortableGrid>
+              <button
+                onClick={() => setGroupForm({ name: '', icon: 'tag' })}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-card border-2 border-dashed border-border rounded-ios text-primary font-semibold hover:border-primary hover:bg-primary/5 transition-colors min-h-[44px]"
+              >
+                <Icon name="plus" className="w-5 h-5" />
+                {t('budget.create_group')}
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -364,7 +423,7 @@ function categoryAmounts(row: BudgetCategoryRow, symbolOf: (id: number) => strin
   }))
 }
 
-function BudgetGroupTable({ group, currencies, formatMoney, symbolOf, year, month, services, accounts, onAssigned, onAddCategory, onEditGroup, onDeleteGroup, onEditCategory, onDeleteCategory }: {
+function BudgetGroupTable({ group, currencies, formatMoney, symbolOf, year, month, services, accounts, indent = true, onAssigned, onAddCategory, onEditGroup, onDeleteGroup, onEditCategory, onDeleteCategory }: {
   group: BudgetMonthGroup
   currencies: Currency[]
   formatMoney: (n: number, s?: string) => string
@@ -373,6 +432,7 @@ function BudgetGroupTable({ group, currencies, formatMoney, symbolOf, year, mont
   month: number
   services: Service[]
   accounts: Account[]
+  indent?: boolean
   onAssigned: () => void
   onAddCategory: (groupId: number) => void
   onEditGroup: (g: BudgetMonthGroup) => void
@@ -384,7 +444,7 @@ function BudgetGroupTable({ group, currencies, formatMoney, symbolOf, year, mont
   const [assignTarget, setAssignTarget] = useState<BudgetCategoryRow | null>(null)
 
   return (
-    <div className="bg-card rounded-ios shadow-ios overflow-hidden pl-10">
+    <div className={`bg-card rounded-ios shadow-ios overflow-hidden ${indent ? 'pl-10' : ''}`}>
       <div className="relative flex items-center gap-2 px-4 py-3 border-b border-border">
         <Icon name={group.icon || 'tag'} className="w-4 h-4 text-primary" />
         <h3 className="font-semibold flex-1">{group.name}</h3>

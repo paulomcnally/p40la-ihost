@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppStore } from '../stores/appStore'
 import { useCurrencyFormatStore } from '../stores/currencyFormatStore'
 import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useListSearch } from '../hooks/useListSearch'
 import { api } from '../api'
 import { Icon } from '../components/Icons'
+import ListSearch from '../components/ListSearch'
+import SearchNoResults from '../components/SearchNoResults'
 import CreateMenu from '../components/CreateMenu'
 import CardMenu from '../components/CardMenu'
 import Tabs from '../components/Tabs'
@@ -19,6 +22,7 @@ import ServiceCalendar from '../components/ServiceCalendar'
 import ServiceChart from '../components/ServiceChart'
 import { useToast } from '../components/Toast'
 import { resolveCurrency } from '../utils/currency'
+import { filterBySearch } from '../utils/search'
 import { formatRelativeTime } from '../utils/relativeTime'
 import type { Auto, Service } from '../types'
 
@@ -37,6 +41,8 @@ export default function ServicesPage() {
   const lang = useI18nStore((s) => s.lang)
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
+  const [query, setQuery] = useListSearch()
+  const deferredQuery = useDeferredValue(query)
   const now = useMemo(() => new Date(), [])
 
   const rawTab = searchParams.get('tab')
@@ -152,6 +158,24 @@ export default function ServicesPage() {
         return sorted
     }
   }, [services, status])
+
+  const serviceTargetLabel = (svc: Service) => {
+    if (svc.scope === 'auto') {
+      const auto = svc.auto_id ? autos.find((a) => a.id === svc.auto_id) : undefined
+      return auto ? `${auto.brand} ${auto.model} (${auto.placa})` : ''
+    }
+    const home = svc.home_id ? homes.find((h) => h.id === svc.home_id) : undefined
+    return home?.name || ''
+  }
+
+  const searchedServices = useMemo(
+    () => filterBySearch(
+      filteredServices,
+      deferredQuery,
+      (svc) => [svc.name, svc.institution, serviceTargetLabel(svc)],
+    ),
+    [filteredServices, deferredQuery, homes, autos],
+  )
 
   if (loading) return <LoadingSpinner />
 
@@ -387,6 +411,8 @@ export default function ServicesPage() {
             ))}
           </div>
 
+          <ListSearch value={query} onChange={setQuery} resultCount={searchedServices.length} />
+
           {filteredServices.length === 0 ? (
             <div className="bg-card rounded-ios shadow-ios p-8 sm:p-12 text-center max-w-md mx-auto">
               <div className="w-16 h-16 mx-auto mb-5 text-primary opacity-80">
@@ -402,9 +428,11 @@ export default function ServicesPage() {
                 {t('services.create')}
               </button>
             </div>
+          ) : searchedServices.length === 0 ? (
+            <SearchNoResults onClear={() => setQuery('')} />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {filteredServices.map(renderServiceCard)}
+              {searchedServices.map(renderServiceCard)}
             </div>
           )}
         </>
