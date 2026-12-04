@@ -54,7 +54,7 @@ Reglas del proyecto aplicables (índice: `docs/rules/00-index.md`). Las reglas n
 | `UI-EDIT-LABEL` | **N/A**: no se agregan ni renombran acciones de edición | — |
 | `UI-TABS` | **N/A**: no se agregan tabs; en páginas con tabs el buscador vive dentro del tab de listado | `CA-UI-TABS` |
 | `UI-I18N` | Se agregan 3 claves a `frontend/public/i18n/{es,en}.json` (`app.clear_search`, `app.search_results`, `app.search_no_results_hint`) y se reutilizan `app.search`/`app.no_results`; paridad es/en con `check:i18n` | `CA-UI-I18N` |
-| `UI-STYLE` | Barra con `rounded-ios`, `min-h-[44px]`, ícono `search` y botón de limpiar de 40 px | `CA-UI-STYLE` |
+| `UI-STYLE` | Barra con `rounded-ios`, `min-h-[44px]`, ícono `search` y botón de limpiar con área táctil de 44 px | `CA-UI-STYLE` |
 | `UI-GUARDRAIL` | `npm run check:ui` verde; no se introducen `<select>` ni checkboxes nativos | `CA-UI-GUARDRAIL` |
 | `UX-BACK` | **N/A**: no se agregan rutas ni páginas de detalle | — |
 | `UX-MODAL` | **N/A**: no se agregan modales | — |
@@ -123,7 +123,7 @@ Reglas del proyecto aplicables (índice: `docs/rules/00-index.md`). Las reglas n
 8. **REQ-008**: Se distingue:
    - **Sin datos**: el listado base está vacío → se mantiene el `EmptyCard`/estado vacío existente con la acción de alta.
    - **Sin resultados**: hay datos pero ninguno coincide → se reemplaza el listado por `SearchNoResults` con el texto `app.no_results`, una ayuda y un botón «Limpiar búsqueda» (`app.clear_search`).
-9. **REQ-009**: El buscador incluye un botón visible para limpiar (ícono `cancel`, 40×40 px, `aria-label` `app.clear_search`), visible solo con texto, y la tecla **Escape** limpia el término dejando el foco en el input.
+9. **REQ-009**: El buscador incluye un botón visible para limpiar (ícono `cancel` de 16 px dentro de un área táctil de 44×44 px, `aria-label` `app.clear_search`), visible solo con texto, y la tecla **Escape** limpia el término dejando el foco en el input.
 10. **REQ-010**: El conteo de resultados se anuncia a lectores de pantalla en una región `role="status"` persistente: `«N resultados»` con texto `app.search_results`, o `app.no_results` si no hay coincidencias. Con `q` vacío la región queda vacía (sin anuncio).
 11. **REQ-011**: En las páginas con secciones auxiliares (`RegistrosPage`, `BudgetTransactionsPage`, `NotificationsPage`), cuando `q` no está vacío se muestra **solo** la sección principal filtrada y se ocultan las secciones auxiliares que no participan de la búsqueda; con `q` vacío se muestra todo como hoy.
 12. **REQ-012**: `BudgetPage` filtra por nombre de grupo, nombre de categoría y nombres de servicios asociados: si el grupo coincide se muestran todas sus categorías; si solo coincide una categoría se muestra esa categoría con su grupo; los grupos sin coincidencias se ocultan.
@@ -289,7 +289,7 @@ export function filterBySearch<T>(
   - Ícono `search` envuelto en un `<span aria-hidden="true">` (el componente `Icon` no acepta `aria-hidden`).
   - `<input type="search" value={value} onChange={...} maxLength={100} autoComplete="off" spellCheck={false} placeholder={t('app.search')} aria-label={t('app.search')} />`.
   - `onKeyDown`: `Escape` → `onChange('')`.
-  - Botón de limpiar (ícono `cancel`, `aria-label={t('app.clear_search')}`) visible solo con `value !== ''`; al limpiar devuelve el foco al input.
+  - Botón de limpiar (ícono `cancel` de 16 px en un área táctil de `w-11 h-11` = 44×44 px, `aria-label={t('app.clear_search')}`) visible solo con `value !== ''`; al limpiar devuelve el foco al input. El input reserva `pr-14` para que el texto no quede debajo del botón.
   - `<span role="status" aria-live="polite" className="sr-only">` con `''` si `value.trim() === ''`, `t('app.no_results')` si `resultCount === 0`, o `` `${resultCount} ${t('app.search_results')}` ``.
 - **Estilos**: `min-h-[44px]`, `bg-card`, `text-text`, `placeholder:text-text-secondary`, `border-border`, `rounded-ios`, foco visible. Se oculta el botón nativo de `type="search"` con `[&::-webkit-search-cancel-button]:hidden` para no duplicar la X.
 
@@ -470,7 +470,7 @@ Fundamento: el cambio no toca backend, esquema, migraciones ni `contracts.json`;
 - [ ] `CA-SEARCH-NO-AUTOFOCUS`: Al cargar cualquiera de las páginas, el buscador no roba el foco.
 - [ ] `CA-SEARCH-MOBILE`: A 360 px de ancho el input y el botón de limpiar no se solapan y el área táctil es de al menos 44 px.
 - [ ] `CA-UI-INPUT-TOKENS`: El input y el estado sin resultados usan `bg-card`, `text-text`, `text-text-secondary` y `border-border`; no hay `bg-white`, `text-black` ni colores hardcodeados.
-- [ ] `CA-UI-STYLE`: La barra usa `rounded-ios`, `min-h-[44px]`, ícono `search` y botón de limpiar de 40 px; el foco es visible en ambos temas.
+- [ ] `CA-UI-STYLE`: La barra usa `rounded-ios`, `min-h-[44px]`, ícono `search` y botón de limpiar con área táctil de 44 px; el foco es visible en ambos temas.
 - [ ] `CA-UI-DARKMODE`: Buscador, placeholder, botón de limpiar, conteo y estado sin resultados son legibles en light y darkmode.
 - [ ] `CA-UI-I18N`: Las 3 claves nuevas existen como string en `es.json` y `en.json`; `npm run check:i18n` pasa; no se editó `public/i18n/` a mano.
 - [ ] `CA-UI-LIST-PATTERN`: No se agregaron formularios inline; las cards, el `CreateMenu` y los `EmptyCard` se mantienen.

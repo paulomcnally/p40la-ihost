@@ -51,14 +51,14 @@ export default function ListSearch({ value, onChange, resultCount }: ListSearchP
           spellCheck={false}
           placeholder={t('app.search')}
           aria-label={t('app.search')}
-          className="w-full pl-10 pr-12 py-2 min-h-[44px] bg-card text-text placeholder:text-text-secondary border border-border rounded-ios focus:outline-none focus:border-primary [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className="w-full pl-10 pr-14 py-2 min-h-[44px] bg-card text-text placeholder:text-text-secondary border border-border rounded-ios focus:outline-none focus:border-primary [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
         {value !== '' && (
           <button
             type="button"
             onClick={clear}
             aria-label={t('app.clear_search')}
-            className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-text-secondary hover:bg-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-text-secondary hover:bg-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Icon name="cancel" className="w-4 h-4" />
           </button>
