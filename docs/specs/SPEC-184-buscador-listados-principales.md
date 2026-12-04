@@ -1,20 +1,22 @@
 ---
 title: "Buscador de texto en las páginas principales de listados"
 id: "SPEC-184"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-04"
 updated: "2026-12-04"
 github_issue: 187
+release: "2026-12-04 — app v0.5.39, commit 6242872e, workflow https://github.com/paulomcnally/p40la-ihost/actions/runs/47410686100 (MCP y Tailscale sin cambios)"
 ---
 
 # Buscador de texto en las páginas principales de listados
 
 **ID**: SPEC-184<br>
-**Estado**: pending_release<br>
+**Estado**: released<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-04<br>
 **Actualizado**: 2026-12-04<br>
+**Release**: app `v0.5.39` — 2026-12-04, commit `6242872e`, [workflow 47410686100](https://github.com/paulomcnally/p40la-ihost/actions/runs/47410686100); MCP y Tailscale sin cambios<br>
 
 ---
 
@@ -605,3 +607,4 @@ Fundamento: el cambio no toca backend, esquema, migraciones ni `contracts.json`;
 | 2026-12-04 | opencode | Implementación completa en `feature/SPEC-184` (`in_progress`): utilidad, hook, componentes, 14 páginas, i18n y tests |
 | 2026-12-04 | opencode | Fix QA `CA-SEARCH-MOBILE` (área táctil de 44 px) en `c5f8814f` |
 | 2026-12-04 | devops | QA aprobado (AGE-102/AGE-103) y Security aprobado sin hallazgos (AGE-104); spec preparada para release (`pending_release`) |
+| 2026-12-04 | devops | Release `v0.5.39` publicado (workflow `47410686100`, multi-arch); merge `abbdafd6`, bump `6242872e`; spec `released` e issue #187 cerrado |
