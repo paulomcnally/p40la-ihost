@@ -1,7 +1,7 @@
 ---
 title: "Buscador de texto en las páginas principales de listados"
 id: "SPEC-184"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-04"
 updated: "2026-12-04"
@@ -11,7 +11,7 @@ github_issue: 187
 # Buscador de texto en las páginas principales de listados
 
 **ID**: SPEC-184<br>
-**Estado**: in_progress<br>
+**Estado**: pending_release<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-04<br>
 **Actualizado**: 2026-12-04<br>
@@ -603,3 +603,5 @@ Fundamento: el cambio no toca backend, esquema, migraciones ni `contracts.json`;
 | 2026-12-04 | opencode | Creación inicial de la especificación |
 | 2026-12-04 | opencode | Issue #187 creado; spec lista para implementar (`pending_execution`) |
 | 2026-12-04 | opencode | Implementación completa en `feature/SPEC-184` (`in_progress`): utilidad, hook, componentes, 14 páginas, i18n y tests |
+| 2026-12-04 | opencode | Fix QA `CA-SEARCH-MOBILE` (área táctil de 44 px) en `c5f8814f` |
+| 2026-12-04 | devops | QA aprobado (AGE-102/AGE-103) y Security aprobado sin hallazgos (AGE-104); spec preparada para release (`pending_release`) |
