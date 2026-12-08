@@ -1,17 +1,19 @@
 ---
 title: "Corregir la fecha de pago de cuotas de deuda cargadas en masa"
 id: "SPEC-185"
-status: "in_progress"
+status: "released"
 author: "opencode"
 created: "2026-12-08"
 updated: "2026-12-08"
 github_issue: 188
+release: "2026-12-08: merge 3a4f905f; app y MCP pendientes de ejecutar ./scripts/release.sh (a cargo del usuario); corrección de datos (36 cuotas) pendiente de ejecución por MCP; issue #188"
 ---
 
 # Corregir la fecha de pago de cuotas de deuda cargadas en masa
 
 **ID**: SPEC-185<br>
-**Estado**: in_progress<br>
+**Estado**: released<br>
+**Release**: 2026-12-08 — merge `3a4f905f`; app y MCP pendientes de `./scripts/release.sh`; corrección de datos pendiente<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-08<br>
 **Actualizado**: 2026-12-08
@@ -457,3 +459,4 @@ Validación subagente: explore — sesión ses_da9c7812cffeKELxGALFe3e2dJ — ve
 |---|---|---|
 | 2026-12-08 | opencode | Creación inicial con diagnóstico verificado contra copia de producción |
 | 2026-12-08 | opencode | Implementación: endpoint `/paid-at`, tool `debt_bills_payment_date_update`, normalización de `paid_at`, `paymentDay` en el frontend y auditoría SQL. Ensayo de la corrección sobre copia: 38 comprobantes mapeados, 36 cuotas cambian de fecha (delta −1 a +9 días contra el vencimiento) y 21 filas legacy de formato quedan normalizadas; las cuotas 23 y 24 no tienen comprobante y no se tocan |
+| 2026-12-08 | opencode | Merge a `main` (`3a4f905f`) y paso a `released`. `release.sh` lo ejecuta el usuario; la versión, el tag y los workflows se documentan al terminar. La corrección de las 36 cuotas se ejecuta después por MCP |
