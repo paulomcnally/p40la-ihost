@@ -62,6 +62,10 @@ func (contractAPI) UpdateDebtBillPaymentReference(context.Context, int64, api.De
 	return &api.DebtBillPayResult{}, nil
 }
 
+func (contractAPI) UpdateDebtBillPaidAt(context.Context, int64, api.DebtBillPaidAtRequest) (*api.DebtBillPayResult, error) {
+	return &api.DebtBillPayResult{}, nil
+}
+
 func (contractAPI) CreateSupportRecord(context.Context, api.SupportRecordCreateRequest) (*api.SupportRecord, error) {
 	return &api.SupportRecord{}, nil
 }

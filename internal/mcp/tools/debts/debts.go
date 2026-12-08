@@ -1,6 +1,6 @@
 // Package debts implementa las tools MCP de cuotas de deuda: listado
-// (SPEC-154), registro de pago (SPEC-177) y edición de la referencia de una
-// cuota pagada (SPEC-178).
+// (SPEC-154), registro de pago (SPEC-177), edición de la referencia de una
+// cuota pagada (SPEC-178) y corrección de la fecha de pago (SPEC-185).
 package debts
 
 import (
@@ -51,7 +51,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Description: "Registra el pago de UNA cuota de deuda (debt_bills) identificada por debt_id + bill_id, " +
 			"por el monto completo de la cuota. NO paga facturas de servicios: para facturas usá bills_pay. " +
 			"Verifica que la cuota pertenezca a la deuda y que paid_at (YYYY-MM-DD, default hoy) no sea futuro. " +
-			"Si la cuota ya está pagada y solo querés corregir su referencia usá debt_bills_payment_reference_update. " +
+			"Si la cuota ya está pagada y solo querés corregir su referencia usá debt_bills_payment_reference_update; " +
+			"si necesitás corregir la fecha de pago de una cuota pagada usá debt_bills_payment_date_update. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
 			"Mostrá la vista previa al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &openWorld},
@@ -68,6 +69,18 @@ func (t *Toolset) Register(server *mcp.Server) {
 			"Mostrá la vista previa con la referencia anterior y la nueva, y pedí confirmación antes de ejecutar con dry_run=false.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &openWorld},
 	}, t.paymentReferenceUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "debt_bills_payment_date_update",
+		Description: "Corrige SOLO la fecha de pago (paid_at) de UNA cuota de deuda ya pagada, identificada por " +
+			"bill_id y opcionalmente debt_id. NO registra un pago: la cuota debe estar pagada y para pagar se usa " +
+			"debt_bills_pay. Usala cuando la fecha de pago quedó mal cargada (por ejemplo, una carga masiva que " +
+			"grabó la fecha de la carga en todas las cuotas). paid_at es la fecha real de la transacción " +
+			"(YYYY-MM-DD, no futura). Si enviás expected_paid_at, el UPDATE falla cuando la fecha cambió. " +
+			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
+			"Mostrá la vista previa y pedí confirmación antes de ejecutar con dry_run=false.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &openWorld},
+	}, t.paymentDateUpdate)
 }
 
 type billsListInput struct {

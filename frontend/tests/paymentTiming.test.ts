@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   getPaymentTiming,
   paymentDateInTimeZone,
+  paymentDay,
   paymentTiming,
   PAYMENT_TIMING_WARNING_MAX_DAYS,
 } from '../src/utils/paymentTiming.ts'
@@ -161,4 +162,38 @@ test('due_date ausente o inválida → null', () => {
 test('zona horaria inválida → null en vez de excepción', () => {
   assert.equal(paymentDateInTimeZone('2026-03-10T15:00:00Z', 'Not/AZone'), null)
   assert.equal(getPaymentTiming('2026-03-10T15:00:00Z', '2026-03-10', 'Not/AZone'), null)
+})
+
+// SPEC-185: paid_at a medianoche UTC es una fecha de calendario y no se corre
+// un día en zonas con offset negativo.
+test('medianoche UTC se interpreta como el mismo día de calendario', () => {
+  assert.equal(paymentDay('2026-03-10T00:00:00Z', TZ), '2026-03-10')
+  assert.equal(paymentDay('2026-03-10T00:00:00.000Z', TZ), '2026-03-10')
+  assert.deepEqual(getPaymentTiming('2026-03-10T00:00:00Z', '2026-03-10', TZ), {
+    days: 0,
+    status: 'on_time',
+    tone: 'success',
+  })
+})
+
+test('medianoche UTC del día anterior al vencimiento no se adelanta', () => {
+  assert.deepEqual(getPaymentTiming('2026-03-09T00:00:00Z', '2026-03-10', TZ), {
+    days: -1,
+    status: 'early',
+    tone: 'success',
+  })
+})
+
+test('un timestamp con hora real sigue convirtiéndose a la zona del sistema', () => {
+  assert.equal(paymentDay('2026-03-11T05:30:00Z', TZ), '2026-03-10')
+  assert.equal(paymentDay('2026-03-10T15:00:00Z', TZ), '2026-03-10')
+})
+
+test('paymentDay devuelve null con valores ausentes o inválidos', () => {
+  assert.equal(paymentDay(null, TZ), null)
+  assert.equal(paymentDay(undefined, TZ), null)
+  assert.equal(paymentDay('', TZ), null)
+  assert.equal(paymentDay('2026-02-30', TZ), null)
+  assert.equal(paymentDay('2026-02-30T00:00:00Z', TZ), null)
+  assert.equal(paymentDay('not-a-date', TZ), null)
 })

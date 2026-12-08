@@ -94,6 +94,45 @@
       ]
     },
     {
+      "name": "debt_bills_payment_date_update",
+      "docs": [
+        "docs/mcp/tools/debts.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/debts/payment_date.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/debts/debts.go",
+        "internal/mcp/tools/debts/pay.go",
+        "internal/mcp/api/debts.go",
+        "internal/mcp/api/reads.go",
+        "internal/mcp/api/autos.go",
+        "internal/mcp/api/client.go",
+        "internal/mcp/config/config.go",
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/tools/toolkit/read.go",
+        "internal/api/debt_handlers.go",
+        "internal/api/routes.go",
+        "internal/services/debt.go",
+        "internal/storage/debt_bill.go",
+        "internal/models/debt_bill.go"
+      ],
+      "endpoints": [
+        "PUT /api/debt-bills/{id}/paid-at",
+        "GET /api/debts/{id}/bills"
+      ],
+      "tests": [
+        "internal/mcp/tools/debts/payment_date_test.go",
+        "internal/mcp/tools/debts/debts_test.go",
+        "internal/mcp/api/debts_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/storage/debt_bill_test.go",
+        "internal/services/debt_paid_at_test.go",
+        "internal/api/debt_paid_at_test.go"
+      ]
+    },
+    {
       "name": "homes_create",
       "docs": [
         "docs/mcp/tools/entities.md"
@@ -1072,7 +1111,8 @@
         "internal/storage/debt_bill.go",
         "internal/mcp/api/reads.go",
         "internal/mcp/tools/toolkit/read.go",
-        "internal/mcp/tools/toolkit/toolkit.go"
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/mcp/api/debts.go"
       ],
       "endpoints": [
         "GET /api/debts/{id}/bills",

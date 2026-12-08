@@ -21,7 +21,7 @@ import PaymentPunctualityBadge from '../components/PaymentPunctualityBadge'
 import PaymentReferenceBadge from '../components/PaymentReferenceBadge'
 import { isPaidAhead } from '../utils/debtMonthlyAggregation'
 import { getSystemTimeZone } from '../utils/date'
-import { paymentDateInTimeZone } from '../utils/paymentTiming'
+import { paymentDay } from '../utils/paymentTiming'
 import type { Debt, DebtBill, DebtPaymentInformation } from '../types'
 
 type BillFilter = 'all' | 'pending' | 'paid'
@@ -206,7 +206,7 @@ export default function DebtBillsPage() {
                 <p className="text-sm text-text-secondary">{bill.due_date}</p>
                 {bill.status === 'paid' && bill.paid_at && (
                   <p className="text-xs text-text-secondary mt-0.5">
-                    {t('deudas.pay_date')}: {paymentDateInTimeZone(bill.paid_at, timeZone) ?? '—'}
+                    {t('deudas.pay_date')}: {paymentDay(bill.paid_at, timeZone) ?? '—'}
                   </p>
                 )}
                 {bill.status === 'paid' && (

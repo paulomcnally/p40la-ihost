@@ -255,6 +255,10 @@ func (f *raceFake) UpdateDebtBillPaymentReference(context.Context, int64, api.De
 	return nil, fmt.Errorf("no usado en las pruebas de pago")
 }
 
+func (f *raceFake) UpdateDebtBillPaidAt(context.Context, int64, api.DebtBillPaidAtRequest) (*api.DebtBillPayResult, error) {
+	return nil, fmt.Errorf("no usado en las pruebas de pago")
+}
+
 func TestDebtBillsPayRaceAlreadyPaidIsNotAnError(t *testing.T) {
 	paid := pendingBill()
 	paid["status"] = "paid"

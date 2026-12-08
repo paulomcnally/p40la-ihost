@@ -321,6 +321,68 @@ func (h *DebtHandlers) UpdateDebtBillPaymentReference(w http.ResponseWriter, r *
 	respondJSON(w, http.StatusOK, bill)
 }
 
+// updateDebtBillPaidAtRequest es el cuerpo de
+// PUT /api/debt-bills/{id}/paid-at (SPEC-185).
+type updateDebtBillPaidAtRequest struct {
+	PaidAt         string  `json:"paid_at"`
+	ExpectedPaidAt *string `json:"expected_paid_at"`
+}
+
+// UpdateDebtBillPaidAt corrige solo la fecha de pago de una cuota ya pagada
+// (SPEC-185). No cambia estado, monto, referencia ni documentos.
+func (h *DebtHandlers) UpdateDebtBillPaidAt(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+
+	var req updateDebtBillPaidAtRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
+		return
+	}
+
+	paidAt, err := time.Parse("2006-01-02", strings.TrimSpace(req.PaidAt))
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_paid_at",
+			"La fecha de pago es obligatoria (formato YYYY-MM-DD)")
+		return
+	}
+
+	var expected *string
+	if req.ExpectedPaidAt != nil {
+		value := strings.TrimSpace(*req.ExpectedPaidAt)
+		if value != "" {
+			if _, parseErr := time.Parse("2006-01-02", value); parseErr != nil {
+				respondError(w, http.StatusBadRequest, "invalid_paid_at",
+					"La fecha esperada debe tener formato YYYY-MM-DD")
+				return
+			}
+		}
+		expected = &value
+	}
+
+	bill, err := h.service.UpdateBillPaidAt(r.Context(), id, paidAt, expected)
+	if err != nil {
+		switch {
+		case errors.Is(err, services.ErrDebtBillNotFound):
+			respondError(w, http.StatusNotFound, "not_found", err.Error())
+		case errors.Is(err, services.ErrDebtBillNotPaid):
+			respondError(w, http.StatusConflict, "bill_not_paid", err.Error())
+		case errors.Is(err, services.ErrPaidAtInvalid):
+			respondError(w, http.StatusBadRequest, "invalid_paid_at",
+				"La fecha de pago debe tener formato YYYY-MM-DD y no puede ser futura")
+		case errors.Is(err, services.ErrPaidAtConflict):
+			respondError(w, http.StatusConflict, "paid_at_conflict", err.Error())
+		default:
+			respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
+		}
+		return
+	}
+	respondJSON(w, http.StatusOK, bill)
+}
+
 func formFileUpload(r *http.Request, field string) (*services.PDFUpload, io.Closer, error) {
 	file, header, err := r.FormFile(field)
 	if err != nil {

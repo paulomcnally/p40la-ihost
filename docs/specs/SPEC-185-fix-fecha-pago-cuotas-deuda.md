@@ -1,7 +1,7 @@
 ---
 title: "Corregir la fecha de pago de cuotas de deuda cargadas en masa"
 id: "SPEC-185"
-status: "draft"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-08"
 updated: "2026-12-08"
@@ -11,7 +11,7 @@ github_issue: 188
 # Corregir la fecha de pago de cuotas de deuda cargadas en masa
 
 **ID**: SPEC-185<br>
-**Estado**: draft<br>
+**Estado**: in_progress<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-08<br>
 **Actualizado**: 2026-12-08
@@ -78,7 +78,7 @@ La spec corrige los datos con evidencia, agrega una tool MCP + endpoint para cor
 2. **REQ-002 — Endpoint de corrección.** `PUT /api/debt-bills/{id}/paid-at` edita solo `paid_at` de una cuota **pagada**, valida formato `YYYY-MM-DD`, rechaza fechas futuras y admite `expected_paid_at` como control de concurrencia (CAS).
 3. **REQ-003 — Tool MCP de corrección.** `debt_bills_payment_date_update` expone el endpoint con `dry_run=true` por defecto, compuerta `P40LA_MCP_ALLOW_WRITES`, validación de pertenencia deuda↔cuota y salida con la diferencia de días contra el vencimiento.
 4. **REQ-004 — Normalizar el formato de `paid_at`.** Al escribir (pago y corrección) `paid_at` se persiste como texto `YYYY-MM-DD`; se normalizan las filas legacy con sufijo ` +0000 UTC` para que `date(paid_at)` funcione en SQLite.
-5. **REQ-005 — Fecha de calendario sin corrimiento.** La fecha de pago se interpreta como día de calendario en todo el flujo: el frontend toma la porción `YYYY-MM-DD` del valor recibido en lugar de reinterpretarla en la zona del sistema. Hoy una fecha `2026-05-06` se muestra como `2026-05-05` en zonas con offset negativo y el badge queda desfasado un día.
+5. **REQ-005 — Fecha de calendario sin corrimiento.** La fecha de pago se interpreta como día de calendario cuando el backend la serializa a medianoche UTC (`YYYY-MM-DDT00:00:00Z`) o sin hora; solo los timestamps con hora real se convierten a la zona del sistema. Hoy una fecha `2026-05-06` se muestra como `2026-05-05` en zonas con offset negativo y el badge queda desfasado un día.
 6. **REQ-006 — Verificación post-corrección.** Ejecutar la auditoría de la sección 5.6 y demostrar que los grupos anómalos con evidencia quedan en 0; reportar los que no tienen comprobante.
 
 ### 3.2 Requerimientos Funcionales (P1 - Importantes)
@@ -151,8 +151,8 @@ Los tres formatos **se escanean bien a `time.Time`** (probado con modernc: la AP
 
 **ADR-002: La fecha de pago se lee como día de calendario, no como instante.**
 - **Contexto**: serializar medianoche UTC y reinterpretarla en la zona del sistema corre la fecha un día en offset negativo.
-- **Decisión**: en el frontend, `getPaymentTiming` y la etiqueta «Fecha de pago» usan la porción `YYYY-MM-DD` del valor recibido; no se aplica conversión de zona a `paid_at`.
-- **Consecuencias**: la fecha mostrada coincide con la que el usuario cargó, en cualquier zona; `due_date` ya era fecha sola y no cambia.
+- **Decisión**: en el frontend, `paymentDay` usa la porción `YYYY-MM-DD` cuando el valor viene sin hora o a medianoche UTC; un timestamp con hora real sigue convirtiéndose a la zona del sistema (SPEC-128), porque en la base hay 76 filas legacy con hora distinta de cero.
+- **Consecuencias**: la fecha mostrada coincide con la que el usuario cargó en cualquier zona, sin romper el comportamiento de los timestamps reales; `due_date` ya era fecha sola y no cambia.
 
 **ADR-003: La corrección es un `UPDATE` acotado, no un re-pago.**
 - **Contexto**: reutilizar `PUT /pay` cambiaría estado y podría disparar documentos o emails.
@@ -212,8 +212,8 @@ Los tres formatos **se escanean bien a `time.Time`** (probado con modernc: la AP
 - **Ubicación**: `internal/mcp/tools/debts/payment_date.go`, registro en `internal/mcp/tools/debts/debts.go`.
 
 #### 5.2.6 Frontend
-- **Responsabilidad**: tratar `paid_at` como día de calendario y mostrar la fecha y el badge sin corrimiento.
-- **Ubicación**: `frontend/src/utils/paymentTiming.ts`, `frontend/src/pages/DebtBillsPage.tsx`, `frontend/src/components/PaymentPunctualityBadge.tsx`.
+- **Responsabilidad**: tratar `paid_at` como día de calendario cuando viene a medianoche UTC y mostrar la fecha y el badge sin corrimiento.
+- **Ubicación**: `frontend/src/utils/paymentTiming.ts` (nueva función `paymentDay`), `frontend/src/pages/DebtBillsPage.tsx`, `frontend/src/components/PaymentPunctualityBadge.tsx`.
 
 #### 5.2.7 Auditoría
 - **Responsabilidad**: detectar grupos sospechosos y verificar la corrección.
@@ -255,8 +255,8 @@ Entidad: debt_bills (sin cambios de esquema)
 | Código | HTTP | Cuándo |
 |---|---|---|
 | `invalid_id` | 400 | `id` no numérico o ≤ 0 |
-| `invalid_request` | 400 | JSON inválido o `paid_at` ausente |
-| `invalid_paid_at` | 400 | Formato distinto de `YYYY-MM-DD` o fecha futura |
+| `invalid_request` | 400 | JSON inválido |
+| `invalid_paid_at` | 400 | `paid_at` ausente, formato distinto de `YYYY-MM-DD` o fecha futura |
 | `paid_at_conflict` | 409 | `expected_paid_at` no coincide con la fecha actual |
 | `bill_not_paid` | 409 | La cuota no está pagada |
 | `not_found` | 404 | Cuota inexistente o eliminada |
@@ -310,9 +310,9 @@ Anotaciones: `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=true`
 
 | Tool | ¿Afectada? | Motivo / ruta de dependencia | Contrato |
 |---|---|---|---|
-| `debt_bills_list` | Sí (datos) | tool `debts.go` → cliente `internal/mcp/api/reads.go` → `GET /api/debts/{id}/bills` y `GET /api/debt-bills` → `debt_handlers.go` → `services/debt.go` → `storage/debt_bill.go` → tabla `debt_bills`. Devuelve `paid_at` normalizado | Mismo esquema; cambia el valor de `paid_at` |
+| `debt_bills_list` | Sí (datos) | tool `debts.go` → cliente `internal/mcp/api/reads.go` → `GET /api/debts/{id}/bills` y `GET /api/debt-bills` → `debt_handlers.go` → `services/debt.go` → `storage/debt_bill.go` → tabla `debt_bills`. Devuelve `paid_at` con la fecha corregida (la API serializa `time.Time` en RFC3339 a medianoche) | Mismo esquema; cambia el valor de `paid_at` |
 | `debt_bills_pay` | Sí (descripción) | tool `pay.go` → cliente `internal/mcp/api/debts.go` → `PUT /api/debt-bills/{id}/pay` → `debt_handlers.go` → `services/debt.go` → `storage/debt_bill.go` → `debt_bills`. Se aclara que `paid_at` es la fecha de la transacción y se remite a la tool nueva | Cambia solo la descripción |
-| `debt_bills_payment_reference_update` | Sí (descripción y salida) | tool `payment_reference.go` → cliente `internal/mcp/api/debts.go` → `PUT /api/debt-bills/{id}/payment-reference` → `debt_handlers.go` → `services/debt.go` → `storage/debt_bill.go` → `debt_bills`. Su salida incluye `paid_at` normalizado | Cambia solo la descripción; el esquema no cambia |
+| `debt_bills_payment_reference_update` | Sí (descripción y salida) | tool `payment_reference.go` → cliente `internal/mcp/api/debts.go` → `PUT /api/debt-bills/{id}/payment-reference` → `debt_handlers.go` → `services/debt.go` → `storage/debt_bill.go` → `debt_bills`. Su salida incluye `paid_at` (RFC3339 a medianoche tras la normalización) | Cambia solo la descripción; el esquema no cambia |
 | `debt_bills_payment_date_update` | Nueva | Ver 6.1 | Nueva |
 
 ### 6.3 Ruta compartida y tools reportadas por `shared.affects_all`
@@ -456,3 +456,4 @@ Validación subagente: explore — sesión ses_da9c7812cffeKELxGALFe3e2dJ — ve
 | Fecha | Autor | Descripción |
 |---|---|---|
 | 2026-12-08 | opencode | Creación inicial con diagnóstico verificado contra copia de producción |
+| 2026-12-08 | opencode | Implementación: endpoint `/paid-at`, tool `debt_bills_payment_date_update`, normalización de `paid_at`, `paymentDay` en el frontend y auditoría SQL. Ensayo de la corrección sobre copia: 38 comprobantes mapeados, 36 cuotas cambian de fecha (delta −1 a +9 días contra el vencimiento) y 21 filas legacy de formato quedan normalizadas; las cuotas 23 y 24 no tienen comprobante y no se tocan |
