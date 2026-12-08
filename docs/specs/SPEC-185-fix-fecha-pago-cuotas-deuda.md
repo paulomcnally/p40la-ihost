@@ -6,14 +6,14 @@ author: "opencode"
 created: "2026-12-08"
 updated: "2026-12-08"
 github_issue: 188
-release: "2026-12-08: app v0.5.40 (workflow 48099198736); MCP mcp-v0.6.15 (workflow 48099204453); merge 3a4f905f; bump dc70f2fc; issue #188 cerrado; corrección de datos (36 cuotas) pendiente de ejecución por MCP"
+release: "2026-12-08: app v0.5.40 (workflow 48099198736); MCP mcp-v0.6.15 (workflow 48099204453); merge 3a4f905f; bump dc70f2fc; issue #188 cerrado; corrección de datos ejecutada por MCP: 36 cuotas corregidas con comprobante, 2 sin comprobante (23 y 24)"
 ---
 
 # Corregir la fecha de pago de cuotas de deuda cargadas en masa
 
 **ID**: SPEC-185<br>
 **Estado**: released<br>
-**Release**: 2026-12-08 — app `v0.5.40` (workflow [48099198736](https://github.com/paulomcnally/p40la-ihost/actions/runs/48099198736)); MCP `mcp-v0.6.15` (workflow [48099204453](https://github.com/paulomcnally/p40la-ihost/actions/runs/48099204453)); merge `3a4f905f`; bump `dc70f2fc`; issue #188 cerrado; corrección de datos pendiente<br>
+**Release**: 2026-12-08 — app `v0.5.40` (workflow [48099198736](https://github.com/paulomcnally/p40la-ihost/actions/runs/48099198736)); MCP `mcp-v0.6.15` (workflow [48099204453](https://github.com/paulomcnally/p40la-ihost/actions/runs/48099204453)); merge `3a4f905f`; bump `dc70f2fc`; issue #188 cerrado; corrección de datos ejecutada por MCP: 36 cuotas corregidas, 2 sin comprobante<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-08<br>
 **Actualizado**: 2026-12-08
@@ -460,3 +460,4 @@ Validación subagente: explore — sesión ses_da9c7812cffeKELxGALFe3e2dJ — ve
 | 2026-12-08 | opencode | Creación inicial con diagnóstico verificado contra copia de producción |
 | 2026-12-08 | opencode | Implementación: endpoint `/paid-at`, tool `debt_bills_payment_date_update`, normalización de `paid_at`, `paymentDay` en el frontend y auditoría SQL. Ensayo de la corrección sobre copia: 38 comprobantes mapeados, 36 cuotas cambian de fecha (delta −1 a +9 días contra el vencimiento) y 21 filas legacy de formato quedan normalizadas; las cuotas 23 y 24 no tienen comprobante y no se tocan |
 | 2026-12-08 | opencode | Merge a `main` (`3a4f905f`), paso a `released` y `release.sh` ejecutado: app `v0.5.40` y MCP `mcp-v0.6.15` publicados; bump `dc70f2fc`. La corrección de las 36 cuotas se ejecuta después por MCP |
+| 2026-12-08 | opencode | Corrección ejecutada por MCP con `debt_bills_payment_date_update` (`dry_run` previo + `expected_paid_at`): 36 cuotas corregidas, 2 sin comprobante (23 y 24) sin tocar. Auditoría post-corrección: la diferencia contra el vencimiento queda entre −1 y +9 días en las cuotas con evidencia; quedan 37 filas legacy con formato ` +0000 UTC` en otras deudas, pendiente de normalización con la DB detenida |
