@@ -181,3 +181,77 @@ func TestClientPayDebtBillMapsAlreadyPaid(t *testing.T) {
 		t.Fatalf("error inesperado: %+v", apiErr)
 	}
 }
+
+func TestClientUpdateDebtBillPaidAt(t *testing.T) {
+	var (
+		method string
+		source string
+		body   DebtBillPaidAtRequest
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/debt-bills/10/paid-at" {
+			t.Errorf("ruta = %s", r.URL.Path)
+		}
+		method = r.Method
+		source = r.Header.Get(sourceHeader)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, DebtBillPayResult{
+			ID:                10,
+			DebtID:            4,
+			DebtDescription:   "Deuda Demo",
+			InstitutionName:   "Banco Demo",
+			CurrencyCode:      "NIO",
+			InstallmentNumber: 1,
+			DueDate:           "2026-11-15",
+			Amount:            1000,
+			Status:            "paid",
+			PaymentReference:  "demo-reference-001",
+		})
+	}))
+	defer server.Close()
+
+	client := newTestClient(t, server.URL)
+	expected := "2026-11-20"
+	result, err := client.UpdateDebtBillPaidAt(context.Background(), 10, DebtBillPaidAtRequest{
+		PaidAt:         "2026-11-19",
+		ExpectedPaidAt: &expected,
+	})
+	if err != nil {
+		t.Fatalf("UpdateDebtBillPaidAt: %v", err)
+	}
+	if method != http.MethodPut {
+		t.Fatalf("método = %s, quiero PUT", method)
+	}
+	if source != sourceMCP {
+		t.Fatalf("header %s = %q, quiero %q", sourceHeader, source, sourceMCP)
+	}
+	if body.PaidAt != "2026-11-19" || body.ExpectedPaidAt == nil || *body.ExpectedPaidAt != expected {
+		t.Fatalf("body inesperado: %+v", body)
+	}
+	if result.ID != 10 || result.DebtID != 4 || result.Status != "paid" {
+		t.Fatalf("resultado inesperado: %+v", result)
+	}
+}
+
+func TestClientUpdateDebtBillPaidAtOmitsExpected(t *testing.T) {
+	var raw map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, DebtBillPayResult{ID: 10, Status: "paid"})
+	}))
+	defer server.Close()
+
+	client := newTestClient(t, server.URL)
+	if _, err := client.UpdateDebtBillPaidAt(context.Background(), 10, DebtBillPaidAtRequest{PaidAt: "2026-11-19"}); err != nil {
+		t.Fatalf("UpdateDebtBillPaidAt: %v", err)
+	}
+	if _, ok := raw["expected_paid_at"]; ok {
+		t.Fatalf("expected_paid_at no debería viajar vacío: %v", raw)
+	}
+}

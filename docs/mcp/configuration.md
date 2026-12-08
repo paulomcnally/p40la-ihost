@@ -15,7 +15,7 @@ description: "Variables de entorno y configuración de clientes MCP"
 | `P40LA_BASE_URL` | No | `http://ihost.local:8088` | URL base del servidor; admite un path (ej. detrás de proxy) |
 | `P40LA_API_KEY` | Sí | — | API key global `p40la_...` (ver [api-key.md](api-key.md)) |
 | `P40LA_MCP_TRANSPORT` | No | `stdio` | `stdio` o `http` |
-| `P40LA_MCP_ALLOW_WRITES` | No | `false` | Compuerta principal de escritura: aplica a toda tool que escribe (`bills_*`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `home_device_*`, `pension_records_create`/`update`/`delete`/`pay`, `homes_update` y las `*_create` de entidades) |
+| `P40LA_MCP_ALLOW_WRITES` | No | `false` | Compuerta principal de escritura: aplica a toda tool que escribe (`bills_*`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `debt_bills_payment_date_update`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `home_device_*`, `pension_records_create`/`update`/`delete`/`pay`, `homes_update` y las `*_create` de entidades) |
 | `P40LA_UPLOAD_PUBLIC_URL` | No | — | Origen público opcional del backend para los links de carga de evidencia. Si se define, `upload_url` lo usa y la tool clasifica `reachability=public`; si se omite, usa `P40LA_BASE_URL` y clasifica `private`. Debe ser `https` (http solo loopback), sin query ni fragment, y admite un prefijo de proxy |
 | `P40LA_TIMEOUT` | No | `15s` | Timeout HTTP por llamada (1s a 60s) |
 | `P40LA_TIMEZONE` | No | `America/Managua` | Zona para “mes actual” y “hoy” |
@@ -182,9 +182,9 @@ Reemplazá el valor por tu key real solo en tu configuración local (nunca en el
 
 ## dry_run y compuerta de escritura
 
-`P40LA_MCP_ALLOW_WRITES` es la compuerta principal y aplica a **toda** tool de escritura: `bills_*`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `home_device_*`, `pension_records_create`/`update`/`delete`/`pay`, `homes_update` y las `*_create` de entidades. En modo HTTP se suma `P40LA_MCP_REMOTE_WRITES=true`; **ambas** deben estar encendidas.
+`P40LA_MCP_ALLOW_WRITES` es la compuerta principal y aplica a **toda** tool de escritura: `bills_*`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `debt_bills_payment_date_update`, `autos_*`, `bank_accounts_*`, `credit_cards_*`, `home_maintenance_*`, `home_work_request_*`, `home_device_*`, `pension_records_create`/`update`/`delete`/`pay`, `homes_update` y las `*_create` de entidades. En modo HTTP se suma `P40LA_MCP_REMOTE_WRITES=true`; **ambas** deben estar encendidas.
 
-`dry_run` aplica a facturas, autos, deudas, presupuesto, reparaciones del hogar, reportes de vivienda, dispositivos y pensión: `bills_generate`, `bills_pay`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `autos_create`, `autos_update`, `autos_maintenance_register`, `autos_inspection_register`, `autos_insurance_register`, `home_maintenance_create`, `home_maintenance_update`, `home_maintenance_labor_register`, `home_maintenance_supplies_register`, `home_maintenance_item_update`, `home_maintenance_item_delete`, `home_maintenance_item_move`, `budget_transactions_create`, `home_work_request_create`, `home_work_request_update`, `home_work_request_convert`, `home_work_request_status`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add`, `home_work_request_attachment_delete`, `pension_records_create`, `pension_records_update`, `pension_records_delete`, `pension_records_pay`, `home_device_create`, `home_device_update`, `home_device_delete`, `home_device_status` y `home_device_type_create`.
+`dry_run` aplica a facturas, autos, deudas, presupuesto, reparaciones del hogar, reportes de vivienda, dispositivos y pensión: `bills_generate`, `bills_pay`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `debt_bills_payment_date_update`, `autos_create`, `autos_update`, `autos_maintenance_register`, `autos_inspection_register`, `autos_insurance_register`, `home_maintenance_create`, `home_maintenance_update`, `home_maintenance_labor_register`, `home_maintenance_supplies_register`, `home_maintenance_item_update`, `home_maintenance_item_delete`, `home_maintenance_item_move`, `budget_transactions_create`, `home_work_request_create`, `home_work_request_update`, `home_work_request_convert`, `home_work_request_status`, `home_work_request_attachment_upload_link`, `home_work_request_attachment_add`, `home_work_request_attachment_delete`, `pension_records_create`, `pension_records_update`, `pension_records_delete`, `pension_records_pay`, `home_device_create`, `home_device_update`, `home_device_delete`, `home_device_status` y `home_device_type_create`.
 
 - Vienen con `dry_run=true` por defecto en el MCP.
 - Un `dry_run=true` funciona aunque las escrituras estén deshabilitadas.
@@ -199,7 +199,7 @@ Las cuatro tools de escritura de pensión (`pension_records_create`, `pension_re
 
 Las cinco tools de escritura de dispositivos (`home_device_create`, `home_device_update`, `home_device_delete`, `home_device_status` y `home_device_type_create`) declaran `dry_run=true` por defecto y respetan la compuerta. El listado y el detalle del tipo y del dispositivo son de lectura y no la necesitan. `home_device_delete` y `home_device_status` muestran en la vista previa la identificación y los conteos antes de escribir; `home_device_update` devuelve `changed_fields` y `unchanged` cuando no hay diferencias.
 
-Sin la compuerta, `bills_generate`, `bills_pay`, `debt_bills_pay`, `debt_bills_payment_reference_update`, las tools de escritura de pensión y las de dispositivos devuelven:
+Sin la compuerta, `bills_generate`, `bills_pay`, `debt_bills_pay`, `debt_bills_payment_reference_update`, `debt_bills_payment_date_update`, las tools de escritura de pensión y las de dispositivos devuelven:
 
 ```json
 {
@@ -223,7 +223,7 @@ En modo HTTP ambos `hint` mencionan las dos variables (`P40LA_MCP_ALLOW_WRITES=t
 
 ## Zona horaria
 
-`P40LA_TIMEZONE` define el “mes actual” cuando `bills_generate` no recibe `to`, la fecha por defecto de `bills_pay`, de `debt_bills_pay` y de `pension_records_pay`, y el “hoy” con el que se valida que `performed_at` de mantenimientos e inspecciones no sea futura y que `paid_at` de pensión no sea futuro. El servidor usa su propia zona para validar; para evitar ambigüedad, el MCP envía `to`, `paid_at` y las fechas de deudas y de pensión explícitos calculados en esta zona y valida las fechas de autos con el mismo criterio.
+`P40LA_TIMEZONE` define el “mes actual” cuando `bills_generate` no recibe `to`, la fecha por defecto de `bills_pay`, de `debt_bills_pay` y de `pension_records_pay`, y el “hoy” con el que se valida que `performed_at` de mantenimientos e inspecciones no sea futura, que `paid_at` de pensión no sea futuro y que `paid_at` de la corrección de la fecha de una cuota de deuda (`debt_bills_payment_date_update`) no sea futuro. El servidor usa su propia zona para validar; para evitar ambigüedad, el MCP envía `to`, `paid_at` y las fechas de deudas y de pensión explícitos calculados en esta zona y valida las fechas de autos con el mismo criterio. `paid_at` de deudas es un día de calendario: no se convierte a la zona del sistema.
 
 ## Verificación
 

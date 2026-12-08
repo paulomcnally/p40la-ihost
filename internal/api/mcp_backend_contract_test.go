@@ -191,6 +191,7 @@ func TestMCPBackendContract(t *testing.T) {
 	var sourceSeen atomic.Bool
 	var debtPaySource atomic.Value
 	var debtReferenceSource atomic.Value
+	var debtPaidAtSource atomic.Value
 	var transactionSource atomic.Value
 	var pensionSource atomic.Value
 	router := BuildRouter(handler, nil, t.TempDir())
@@ -208,6 +209,8 @@ func TestMCPBackendContract(t *testing.T) {
 		if r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/api/debt-bills/") {
 			if strings.HasSuffix(r.URL.Path, "/payment-reference") {
 				debtReferenceSource.Store(r.Header.Get("X-P40LA-Source"))
+			} else if strings.HasSuffix(r.URL.Path, "/paid-at") {
+				debtPaidAtSource.Store(r.Header.Get("X-P40LA-Source"))
 			} else if strings.HasSuffix(r.URL.Path, "/pay") {
 				debtPaySource.Store(r.Header.Get("X-P40LA-Source"))
 			}
@@ -1219,6 +1222,43 @@ func TestMCPBackendContract(t *testing.T) {
 	if _, err := client.UpdateDebtBillPaymentReference(requestCtx, debtBills[1].ID,
 		mcpapi.DebtBillPaymentReferenceRequest{PaymentReference: "demo-reference-003"}); !errors.As(err, &debtErr) || debtErr.Code != "bill_not_paid" {
 		t.Fatalf("editar cuota pendiente = %v, quiero bill_not_paid", err)
+	}
+
+	// Corrección de la fecha de pago de la cuota pagada (SPEC-185), por la misma
+	// cadena real API key → router → handler → servicio → storage → JSON.
+	paidAtBill, err := client.UpdateDebtBillPaidAt(requestCtx, firstBill.ID,
+		mcpapi.DebtBillPaidAtRequest{PaidAt: "2025-01-10"})
+	if err != nil {
+		t.Fatalf("UpdateDebtBillPaidAt: %v", err)
+	}
+	if paidAtBill.ID != firstBill.ID || paidAtBill.DebtID != debt.ID || paidAtBill.Status != "paid" {
+		t.Fatalf("corrección de fecha inesperada: %+v", paidAtBill)
+	}
+	if paidAtBill.PaidAt == nil || paidAtBill.PaidAt.Format("2006-01-02") != "2025-01-10" {
+		t.Fatalf("paid_at = %v, quiero 2025-01-10", paidAtBill.PaidAt)
+	}
+	if paidAtBill.PaymentReference != "demo-reference-002" {
+		t.Fatalf("la referencia cambió al corregir la fecha: %q", paidAtBill.PaymentReference)
+	}
+	if paidAtBill.Amount != paidDebtBill.Amount || paidAtBill.DueDate != paidDebtBill.DueDate {
+		t.Fatalf("monto o vencimiento cambiaron: antes %+v, después %+v", paidDebtBill, paidAtBill)
+	}
+	if paidAtSource, _ := debtPaidAtSource.Load().(string); paidAtSource != "mcp" {
+		t.Fatalf("PUT de fecha sin X-P40LA-Source=mcp: %q", paidAtSource)
+	}
+
+	var storedPaidAtDate string
+	if err := database.QueryRowContext(ctx,
+		"SELECT substr(paid_at, 1, 10) FROM debt_bills WHERE id = ?", firstBill.ID,
+	).Scan(&storedPaidAtDate); err != nil {
+		t.Fatalf("leer fecha de pago persistida: %v", err)
+	}
+	if storedPaidAtDate != "2025-01-10" {
+		t.Fatalf("fecha persistida = %q, quiero 2025-01-10", storedPaidAtDate)
+	}
+	if _, err := client.UpdateDebtBillPaidAt(requestCtx, debtBills[1].ID,
+		mcpapi.DebtBillPaidAtRequest{PaidAt: "2025-01-10"}); !errors.As(err, &debtErr) || debtErr.Code != "bill_not_paid" {
+		t.Fatalf("corregir fecha de cuota pendiente = %v, quiero bill_not_paid", err)
 	}
 
 	// Presupuesto (SPEC-163): categorías, cuentas, transacciones y vista mensual.

@@ -199,13 +199,14 @@ func (s *DebtBillStorage) Create(ctx context.Context, bill *models.DebtBill) (*m
 }
 
 // Pay marca una cuota como pagada persistiendo fecha de pago y referencia.
+// La fecha se guarda como día de calendario YYYY-MM-DD (SPEC-185).
 func (s *DebtBillStorage) Pay(ctx context.Context, id int64, paidAt time.Time, paymentReference string) (*models.DebtBill, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE debt_bills
 		SET status = 'paid', paid_at = ?, payment_reference = ?,
 		    updated_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND deleted_at IS NULL
-	`, paidAt, paymentReference, id)
+	`, paidAt.Format("2006-01-02"), paymentReference, id)
 	if err != nil {
 		return nil, fmt.Errorf("marcar cuota como pagada: %w", err)
 	}
@@ -233,6 +234,35 @@ func (s *DebtBillStorage) UpdatePaymentReference(ctx context.Context, id int64, 
 	affected, err := result.RowsAffected()
 	if err != nil {
 		return nil, fmt.Errorf("verificar actualización de la referencia: %w", err)
+	}
+	if affected == 0 {
+		return nil, ErrDebtBillNotPayable
+	}
+	return s.GetByID(ctx, id)
+}
+
+// UpdatePaidAt corrige solo la fecha de pago de una cuota pagada (SPEC-185).
+// paidAt se persiste como fecha de calendario YYYY-MM-DD. Cuando expected no es
+// nil el UPDATE es condicional (CAS) y compara la porción de fecha, porque en la
+// base conviven filas legacy con hora y con sufijo de zona. Si no afecta filas
+// devuelve ErrDebtBillNotPayable para que el servicio reclasifique el motivo.
+func (s *DebtBillStorage) UpdatePaidAt(ctx context.Context, id int64, paidAt string, expected *string) (*models.DebtBill, error) {
+	var expectedValue any
+	if expected != nil {
+		expectedValue = *expected
+	}
+	result, err := s.db.ExecContext(ctx, `
+		UPDATE debt_bills
+		SET paid_at = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ? AND status = 'paid' AND deleted_at IS NULL
+		  AND (? IS NULL OR substr(paid_at, 1, 10) = ?)
+	`, paidAt, id, expectedValue, expectedValue)
+	if err != nil {
+		return nil, fmt.Errorf("actualizar la fecha de pago de la cuota: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return nil, fmt.Errorf("verificar actualización de la fecha de pago: %w", err)
 	}
 	if affected == 0 {
 		return nil, ErrDebtBillNotPayable

@@ -49,6 +49,11 @@ var (
 	// ErrPaymentReferenceConflict indica que la referencia cambió desde la
 	// vista previa (CAS con expected_reference, SPEC-178).
 	ErrPaymentReferenceConflict = errors.New("la referencia de pago cambió desde la vista previa")
+	// ErrPaidAtInvalid indica una fecha de pago vacía o futura (SPEC-185).
+	ErrPaidAtInvalid = errors.New("la fecha de pago es inválida")
+	// ErrPaidAtConflict indica que la fecha de pago cambió desde la vista
+	// previa (CAS con expected_paid_at, SPEC-185).
+	ErrPaidAtConflict = errors.New("la fecha de pago cambió desde la vista previa")
 )
 
 // maxPaymentReferenceLength es el máximo de caracteres de una referencia de
@@ -459,6 +464,69 @@ func (s *DebtService) classifyReferenceUpdateFailure(ctx context.Context, id int
 		return ErrDebtBillNotPaid
 	default:
 		return ErrPaymentReferenceConflict
+	}
+}
+
+// UpdateBillPaidAt corrige solo la fecha de pago de una cuota ya pagada
+// (SPEC-185). No cambia status, monto, referencia ni documentos. paidAt debe ser
+// un día de calendario no futuro. Con expected no nil el UPDATE es condicional y,
+// si la fecha cambió desde la lectura, devuelve ErrPaidAtConflict.
+func (s *DebtService) UpdateBillPaidAt(ctx context.Context, id int64, paidAt time.Time, expected *string) (*models.DebtBill, error) {
+	if paidAt.IsZero() {
+		return nil, ErrPaidAtInvalid
+	}
+	today := time.Now().UTC()
+	todayDate := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
+	date := time.Date(paidAt.Year(), paidAt.Month(), paidAt.Day(), 0, 0, 0, 0, time.UTC)
+	if date.After(todayDate) {
+		return nil, ErrPaidAtInvalid
+	}
+
+	bill, err := s.debtBills.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if bill == nil {
+		return nil, ErrDebtBillNotFound
+	}
+	if bill.Status != "paid" {
+		return nil, ErrDebtBillNotPaid
+	}
+
+	var expectedValue *string
+	if expected != nil {
+		trimmed := strings.TrimSpace(*expected)
+		expectedValue = &trimmed
+	}
+
+	updated, err := s.debtBills.UpdatePaidAt(ctx, id, date.Format("2006-01-02"), expectedValue)
+	if err != nil {
+		if errors.Is(err, storage.ErrDebtBillNotPayable) {
+			return nil, s.classifyPaidAtUpdateFailure(ctx, id, expectedValue)
+		}
+		return nil, err
+	}
+	if updated != nil {
+		s.attachDocumentFlags(updated)
+	}
+	return updated, nil
+}
+
+// classifyPaidAtUpdateFailure explica por qué el UPDATE condicional no afectó
+// filas: la cuota desapareció, dejó de estar pagada o su fecha cambió desde la
+// vista previa (SPEC-185).
+func (s *DebtService) classifyPaidAtUpdateFailure(ctx context.Context, id int64, _ *string) error {
+	current, err := s.debtBills.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	switch {
+	case current == nil:
+		return ErrDebtBillNotFound
+	case current.Status != "paid":
+		return ErrDebtBillNotPaid
+	default:
+		return ErrPaidAtConflict
 	}
 }
 

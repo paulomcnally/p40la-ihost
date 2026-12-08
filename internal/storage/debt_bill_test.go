@@ -117,3 +117,83 @@ func TestDebtBillUpdatePaymentReferenceRejectsMissing(t *testing.T) {
 		t.Fatalf("error = %v, quiero ErrDebtBillNotPayable", err)
 	}
 }
+
+func TestDebtBillUpdatePaidAt(t *testing.T) {
+	store := newDebtBillReferenceTestDB(t)
+	ctx := context.Background()
+
+	updated, err := store.UpdatePaidAt(ctx, 1, "2026-02-10", nil)
+	if err != nil {
+		t.Fatalf("UpdatePaidAt: %v", err)
+	}
+	if updated == nil || updated.PaidAt == nil {
+		t.Fatalf("cuota sin fecha de pago: %+v", updated)
+	}
+	if got := updated.PaidAt.Format("2006-01-02"); got != "2026-02-10" {
+		t.Fatalf("paid_at = %q, quiero 2026-02-10", got)
+	}
+	if updated.Status != "paid" || updated.Amount != 100 || updated.DueDate != "2026-02-05" {
+		t.Fatalf("estado, monto o vencimiento cambiaron: %+v", updated)
+	}
+	if updated.PaymentReference != "demo-reference-001" {
+		t.Fatalf("la referencia cambió: %q", updated.PaymentReference)
+	}
+}
+
+func TestDebtBillUpdatePaidAtWithExpected(t *testing.T) {
+	store := newDebtBillReferenceTestDB(t)
+	ctx := context.Background()
+
+	expected := "2026-02-06"
+	updated, err := store.UpdatePaidAt(ctx, 1, "2026-02-10", &expected)
+	if err != nil {
+		t.Fatalf("UpdatePaidAt con CAS: %v", err)
+	}
+	if updated == nil || updated.PaidAt.Format("2006-01-02") != "2026-02-10" {
+		t.Fatalf("cuota actualizada inesperada: %+v", updated)
+	}
+}
+
+func TestDebtBillUpdatePaidAtConflict(t *testing.T) {
+	store := newDebtBillReferenceTestDB(t)
+	ctx := context.Background()
+
+	expected := "2026-02-07"
+	if _, err := store.UpdatePaidAt(ctx, 1, "2026-02-10", &expected); !errors.Is(err, ErrDebtBillNotPayable) {
+		t.Fatalf("error = %v, quiero ErrDebtBillNotPayable", err)
+	}
+	current, err := store.GetByID(ctx, 1)
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	if got := current.PaidAt.Format("2006-01-02"); got != "2026-02-06" {
+		t.Fatalf("la fecha cambió con CAS fallido: %q", got)
+	}
+}
+
+func TestDebtBillUpdatePaidAtRejectsUnpaid(t *testing.T) {
+	store := newDebtBillReferenceTestDB(t)
+	ctx := context.Background()
+
+	if _, err := store.UpdatePaidAt(ctx, 2, "2026-02-10", nil); !errors.Is(err, ErrDebtBillNotPayable) {
+		t.Fatalf("error = %v, quiero ErrDebtBillNotPayable", err)
+	}
+}
+
+func TestDebtBillUpdatePaidAtRejectsDeleted(t *testing.T) {
+	store := newDebtBillReferenceTestDB(t)
+	ctx := context.Background()
+
+	if _, err := store.UpdatePaidAt(ctx, 3, "2026-02-10", nil); !errors.Is(err, ErrDebtBillNotPayable) {
+		t.Fatalf("error = %v, quiero ErrDebtBillNotPayable", err)
+	}
+}
+
+func TestDebtBillUpdatePaidAtRejectsMissing(t *testing.T) {
+	store := newDebtBillReferenceTestDB(t)
+	ctx := context.Background()
+
+	if _, err := store.UpdatePaidAt(ctx, 99, "2026-02-10", nil); !errors.Is(err, ErrDebtBillNotPayable) {
+		t.Fatalf("error = %v, quiero ErrDebtBillNotPayable", err)
+	}
+}

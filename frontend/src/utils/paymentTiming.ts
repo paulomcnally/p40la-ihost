@@ -93,6 +93,38 @@ export function paymentDateInTimeZone(
 }
 
 /**
+ * Devuelve el día de calendario del pago.
+ *
+ * - Una fecha sin hora (`YYYY-MM-DD`) se usa tal cual.
+ * - Un timestamp a medianoche UTC (`YYYY-MM-DDT00:00:00Z`) es la forma en que
+ *   el backend persiste una fecha de calendario, así que se toma la porción
+ *   `YYYY-MM-DD` sin convertir de zona (SPEC-185).
+ * - Un timestamp con hora real se convierte a la zona del sistema (SPEC-128).
+ *
+ * Devuelve `null` si falta o no se puede interpretar.
+ */
+export function paymentDay(
+  paidAt?: string | null,
+  timeZone?: string,
+): string | null {
+  if (!paidAt) return null
+
+  const value = paidAt.trim()
+  if (!value) return null
+
+  if (DATE_ONLY_RE.test(value)) {
+    return parseDateOnlyStrict(value) !== null ? value : null
+  }
+
+  const midnight = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.\d+)?Z$/.exec(value)
+  if (midnight) {
+    return parseDateOnlyStrict(midnight[1]) !== null ? midnight[1] : null
+  }
+
+  return paymentDateInTimeZone(value, timeZone)
+}
+
+/**
  * Calcula la diferencia de días de calendario entre el pago y el vencimiento,
  * con el tono del semáforo (verde/amarillo/rojo). Devuelve `null` si falta
  * alguna fecha o si no se pueden interpretar.
@@ -104,7 +136,7 @@ export function getPaymentTiming(
 ): PaymentPunctuality | null {
   if (!dueDate) return null
 
-  const paidDate = paymentDateInTimeZone(paidAt, timeZone)
+  const paidDate = paymentDay(paidAt, timeZone)
   if (!paidDate) return null
 
   const paidDay = parseDateOnlyStrict(paidDate)

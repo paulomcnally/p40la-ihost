@@ -31,6 +31,10 @@ type Fake struct {
 	ReferenceCalls     []int64
 	ReferenceRequests  []api.DebtBillPaymentReferenceRequest
 
+	PaidAtResponses map[int64]Response
+	PaidAtCalls     []int64
+	PaidAtRequests  []api.DebtBillPaidAtRequest
+
 	SupportCreateResponse  Response
 	SupportCreateRequests  []api.SupportRecordCreateRequest
 	SupportUpdateResponses map[int64]Response
@@ -85,6 +89,29 @@ func (f *Fake) UpdateDebtBillPaymentReference(_ context.Context, billID int64, r
 	f.ReferenceCalls = append(f.ReferenceCalls, billID)
 	f.ReferenceRequests = append(f.ReferenceRequests, request)
 	response, ok := f.ReferenceResponses[billID]
+	if !ok {
+		return nil, fmt.Errorf("cuota no esperada: %d", billID)
+	}
+	if response.Err != nil {
+		return nil, response.Err
+	}
+	var result api.DebtBillPayResult
+	encoded, err := json.Marshal(response.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(encoded, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateDebtBillPaidAt devuelve la respuesta registrada para la corrección de
+// la fecha de pago.
+func (f *Fake) UpdateDebtBillPaidAt(_ context.Context, billID int64, request api.DebtBillPaidAtRequest) (*api.DebtBillPayResult, error) {
+	f.PaidAtCalls = append(f.PaidAtCalls, billID)
+	f.PaidAtRequests = append(f.PaidAtRequests, request)
+	response, ok := f.PaidAtResponses[billID]
 	if !ok {
 		return nil, fmt.Errorf("cuota no esperada: %d", billID)
 	}

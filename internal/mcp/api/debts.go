@@ -14,6 +14,14 @@ type DebtBillsAPI interface {
 	ReadAPI
 	PayDebtBill(ctx context.Context, billID int64, req DebtBillPayRequest) (*DebtBillPayResult, error)
 	UpdateDebtBillPaymentReference(ctx context.Context, billID int64, req DebtBillPaymentReferenceRequest) (*DebtBillPayResult, error)
+	UpdateDebtBillPaidAt(ctx context.Context, billID int64, req DebtBillPaidAtRequest) (*DebtBillPayResult, error)
+}
+
+// DebtBillPaidAtRequest es el contrato de
+// PUT /api/debt-bills/{id}/paid-at (SPEC-185).
+type DebtBillPaidAtRequest struct {
+	PaidAt         string  `json:"paid_at"`
+	ExpectedPaidAt *string `json:"expected_paid_at,omitempty"`
 }
 
 // DebtBillPaymentReferenceRequest es el contrato de
@@ -61,6 +69,17 @@ func (c *Client) PayDebtBill(ctx context.Context, billID int64, req DebtBillPayR
 func (c *Client) UpdateDebtBillPaymentReference(ctx context.Context, billID int64, req DebtBillPaymentReferenceRequest) (*DebtBillPayResult, error) {
 	var result DebtBillPayResult
 	path := fmt.Sprintf("/api/debt-bills/%d/payment-reference", billID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &result, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateDebtBillPaidAt corrige solo la fecha de pago de una cuota pagada
+// (SPEC-185).
+func (c *Client) UpdateDebtBillPaidAt(ctx context.Context, billID int64, req DebtBillPaidAtRequest) (*DebtBillPayResult, error) {
+	var result DebtBillPayResult
+	path := fmt.Sprintf("/api/debt-bills/%d/paid-at", billID)
 	if err := c.doJSON(ctx, http.MethodPut, path, req, &result, sourceHeaders()); err != nil {
 		return nil, err
 	}
