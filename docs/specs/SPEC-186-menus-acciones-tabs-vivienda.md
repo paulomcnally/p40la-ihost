@@ -1,17 +1,19 @@
 ---
 title: "Menús de acciones (3 puntos) alineados y consistentes en mantenimiento, reportes y dispositivos"
 id: "SPEC-186"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-08"
 updated: "2026-12-08"
 github_issue: 189
+release: "2026-12-08: app v0.5.41 (workflow 48237019005); MCP y Tailscale sin cambios; merge d98dcaa6; bump 8f161c32; issue #189 cerrado"
 ---
 
 # Menús de acciones (3 puntos) alineados y consistentes en mantenimiento, reportes y dispositivos
 
 **ID**: SPEC-186<br>
-**Estado**: pending_release<br>
+**Estado**: released<br>
+**Release**: 2026-12-08 — app `v0.5.41` (workflow [48237019005](https://github.com/paulomcnally/p40la-ihost/actions/runs/48237019005)); MCP y Tailscale sin cambios; merge `d98dcaa6`; bump `8f161c32`; issue #189 cerrado<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-08<br>
 **Actualizado**: 2026-12-08<br>
@@ -543,3 +545,4 @@ Fundamento: el cambio solo reordena/reemplaza componentes de presentación; las 
 | 2026-12-08 | opencode | Spec lista para implementar: decisión de unificar el alta en `CreateMenu` con cromo de 44 px (ADR-001/002), alineación por contenedor (ADR-003) y criterios de no regresión; impacto MCP validado por subagente |
 | 2026-12-09 | Developer | Implementación completa en `feature/SPEC-186` (commit `be2a4265`): `CreateMenu` 44×44 con cromo y a11y, cinco tabs alineados a la derecha; verificada por DOM a 360–1280 px en claro/oscuro y es/en |
 | 2026-12-08 | DevOps | QA (AGE-110) PASS con 26 criterios y Security (AGE-111) APROBADO sin hallazgos; spec preparada para release (`pending_release`) y label `spec/pending-release` |
+| 2026-12-08 | DevOps | Release `v0.5.41` publicado (workflow `48237019005`), merge `d98dcaa6`, bump `8f161c32`; spec marcada `released` y issue #189 cerrado |
