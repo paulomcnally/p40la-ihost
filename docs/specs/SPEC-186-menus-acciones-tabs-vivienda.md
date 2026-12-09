@@ -1,7 +1,7 @@
 ---
 title: "Menús de acciones (3 puntos) alineados y consistentes en mantenimiento, reportes y dispositivos"
 id: "SPEC-186"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-08"
 updated: "2026-12-08"
@@ -11,7 +11,7 @@ github_issue: 189
 # Menús de acciones (3 puntos) alineados y consistentes en mantenimiento, reportes y dispositivos
 
 **ID**: SPEC-186<br>
-**Estado**: pending_execution<br>
+**Estado**: in_progress<br>
 **Autor**: opencode<br>
 **Creado**: 2026-12-08<br>
 **Actualizado**: 2026-12-08<br>
@@ -541,3 +541,4 @@ Fundamento: el cambio solo reordena/reemplaza componentes de presentación; las 
 |-------|-------|-------------|
 | 2026-12-08 | opencode | Creación inicial de la especificación con evidencia de DOM (Chrome/CDP a 390 y 1280 px): el menú de alta cae a la izquierda en < 640 px en Mantenimiento, Reportes y Dispositivos, y el panel de Dispositivos se desprende del botón; `CreateMenu` no tiene el cromo ni la a11y de `CardMenu` |
 | 2026-12-08 | opencode | Spec lista para implementar: decisión de unificar el alta en `CreateMenu` con cromo de 44 px (ADR-001/002), alineación por contenedor (ADR-003) y criterios de no regresión; impacto MCP validado por subagente |
+| 2026-12-09 | Developer | Implementación completa en `feature/SPEC-186` (commit `be2a4265`): `CreateMenu` 44×44 con cromo y a11y, cinco tabs alineados a la derecha; verificada por DOM a 360–1280 px en claro/oscuro y es/en |
