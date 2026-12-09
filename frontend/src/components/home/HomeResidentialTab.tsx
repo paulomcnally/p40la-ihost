@@ -155,10 +155,12 @@ export default function HomeResidentialTab({ homeId, residentialId }: HomeReside
             emptyLabel={t('app.no_results')}
           />
         </div>
-        <CreateMenu
-          title={t('residential.new_expense')}
-          options={[{ label: t('app.add'), icon: 'plus', onClick: openCreate }]}
-        />
+        <div className="flex justify-end">
+          <CreateMenu
+            title={t('residential.new_expense')}
+            options={[{ label: t('app.add'), icon: 'plus', onClick: openCreate }]}
+          />
+        </div>
       </div>
 
       {loading ? (

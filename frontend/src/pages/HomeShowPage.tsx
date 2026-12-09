@@ -5,6 +5,7 @@ import { useI18nStore } from '../stores/i18nStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import LoadingSpinner from '../components/LoadingSpinner'
 import CardMenu from '../components/CardMenu'
+import CreateMenu from '../components/CreateMenu'
 import Tabs, { type TabItem } from '../components/Tabs'
 import { Icon } from '../components/Icons'
 import EntityPhoto from '../components/EntityPhoto'
@@ -156,8 +157,7 @@ export default function HomeShowPage() {
       ) : (
         <div className="space-y-4">
           <div className="flex justify-end">
-            <CardMenu
-              inline
+            <CreateMenu
               options={[
                 { label: t('rental.lease.create'), icon: 'plus', onClick: () => navigate(`/leases/new?home=${home.id}`) },
                 { label: t('rental.reservation.create'), icon: 'plus', onClick: () => navigate(`/reservations/new?home=${home.id}`) },

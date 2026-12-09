@@ -7,6 +7,7 @@ import { useI18nStore } from '../../stores/i18nStore'
 import { useToast } from '../../components/Toast'
 import { Icon } from '../../components/Icons'
 import CardMenu from '../../components/CardMenu'
+import CreateMenu from '../../components/CreateMenu'
 import DeleteModal from '../../components/DeleteModal'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import Select from '../../components/Select'
@@ -120,12 +121,13 @@ export default function HomeMaintenanceTab({ homeId }: { homeId: number }) {
             emptyLabel={t('app.no_results')}
           />
         </div>
-        <CardMenu
-          inline
-          options={[
-            { label: t('homeMaintenance.new'), icon: 'plus', onClick: () => navigate(`/home/${homeId}/maintenances/new`) },
-          ]}
-        />
+        <div className="flex justify-end">
+          <CreateMenu
+            options={[
+              { label: t('homeMaintenance.new'), icon: 'plus', onClick: () => navigate(`/home/${homeId}/maintenances/new`) },
+            ]}
+          />
+        </div>
       </div>
 
       {loading ? (

@@ -140,15 +140,17 @@ export default function HomeDeviceTab({ homeId }: { homeId: number }) {
             />
           </div>
         </div>
-        <CreateMenu
-          options={[
-            {
-              label: t('homeDevice.new'),
-              icon: 'plus',
-              onClick: () => navigate(`/home/${homeId}/devices/new`),
-            },
-          ]}
-        />
+        <div className="flex justify-end">
+          <CreateMenu
+            options={[
+              {
+                label: t('homeDevice.new'),
+                icon: 'plus',
+                onClick: () => navigate(`/home/${homeId}/devices/new`),
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {loading ? (

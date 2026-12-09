@@ -4,7 +4,7 @@ import { api } from '../../api'
 import { useI18nStore } from '../../stores/i18nStore'
 import { useToast } from '../../components/Toast'
 import { Icon } from '../../components/Icons'
-import CardMenu from '../../components/CardMenu'
+import CreateMenu from '../../components/CreateMenu'
 import DeleteModal from '../../components/DeleteModal'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import Select from '../../components/Select'
@@ -208,12 +208,13 @@ export default function HomeWorkRequestTab({ homeId }: { homeId: number }) {
             emptyLabel={t('app.no_results')}
           />
         </div>
-        <CardMenu
-          inline
-          options={[
-            { label: t('homeWorkRequest.new'), icon: 'plus', onClick: () => navigate(newURL) },
-          ]}
-        />
+        <div className="flex justify-end">
+          <CreateMenu
+            options={[
+              { label: t('homeWorkRequest.new'), icon: 'plus', onClick: () => navigate(newURL) },
+            ]}
+          />
+        </div>
       </div>
 
       {renderContent()}
