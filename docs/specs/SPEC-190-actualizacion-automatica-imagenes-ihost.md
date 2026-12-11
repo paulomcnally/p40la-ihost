@@ -1,7 +1,7 @@
 ---
 title: "Actualización automática de imágenes Docker en el iHost vía Chrome/CDP"
 id: "SPEC-190"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
@@ -11,7 +11,7 @@ github_issue: 193
 # Actualización automática de imágenes Docker en el iHost vía Chrome/CDP
 
 **ID**: SPEC-190  
-**Estado**: pending_execution  
+**Estado**: in_progress  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11
@@ -657,3 +657,4 @@ No se agregan, renombran ni eliminan tools; no cambia `docs/mcp/tools/contracts.
 |---|---|---|
 | 2026-12-11 | opencode | Creación inicial de la especificación |
 | 2026-12-11 | opencode | Issue #193 creado; spec lista para implementar (`pending_execution`) |
+| 2026-12-11 | Developer | Implementación completa en `feature/SPEC-190` (`in_progress`): scripts, tests, runbook y `release.sh` |

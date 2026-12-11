@@ -22,6 +22,10 @@
 #   ./scripts/release.sh --check                  # plan read-only (sin commits, tags, push ni fetch)
 #   ./scripts/release.sh --list-tags              # último tag y cambios pendientes por artefacto
 #
+# Variables de entorno:
+#   P40LA_OPEN_BROWSER=auto|1|0   Abre el navegador al final (auto: solo con sesión gráfica).
+#   P40LA_IHOST_UPDATE=0          No dispara la actualización automática del iHost.
+#
 # Requisitos: bash, git. En release real además: gh autenticado y curl.
 # Opcionales: jq o python3 (para parsear JSON de Docker Hub y de gh).
 #
@@ -107,6 +111,11 @@ Uso:
   ./scripts/release.sh --strict-unmerged        # aborta si hay ramas con código sin mergear
   RELEASE_LOCK_WAIT=900 ./scripts/release.sh    # espera hasta 15 min por el lock de release
 
+Variables de entorno:
+  P40LA_OPEN_BROWSER=auto|1|0   Abre el navegador al final (auto: solo con sesión gráfica
+                                y sin CI/PAPERCLIP/OPENCODE).
+  P40LA_IHOST_UPDATE=0          No dispara p40la-ihost-update.service tras el release.
+
 Cada artefacto tiene su propio tag y su propio workflow:
   app       -> vX.Y.Z           -> docker-publish.yml
   MCP       -> mcp-vX.Y.Z       -> mcp-publish.yml
@@ -159,6 +168,57 @@ open_url() {
       log "Sistema operativo no soportado para abrir navegador. URL: ${url}"
       ;;
   esac
+}
+
+# Indica si conviene abrir el navegador (SPEC-190 REQ-013).
+# `auto` (default) solo abre en una sesión gráfica interactiva: nunca en
+# CI, Paperclip u OpenCode, ni sin DISPLAY/WAYLAND_DISPLAY.
+should_open_browser() {
+  case "${P40LA_OPEN_BROWSER:-auto}" in
+    0|no|false) return 1 ;;
+    1|yes|true) return 0 ;;
+  esac
+  [[ -n "${CI:-}" || -n "${PAPERCLIP_RUN_ID:-}" || -n "${PAPERCLIP_TASK_ID:-}" || -n "${OPENCODE:-}" ]] && return 1
+  [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]] || return 1
+  return 0
+}
+
+# Abre la URL solo si `should_open_browser` lo permite; deja constancia si omite.
+maybe_open_url() {
+  local url="$1"
+  if should_open_browser; then
+    open_url "${url}"
+  else
+    log "Navegador: apertura omitida (P40LA_OPEN_BROWSER=${P40LA_OPEN_BROWSER:-auto}). URL: ${url}"
+  fi
+}
+
+# Dispara la actualización del iHost al terminar el release (SPEC-190 REQ-014).
+# No bloquea el release (`--no-block`) y nunca lo hace fallar.
+trigger_ihost_update() {
+  if [[ "${P40LA_IHOST_UPDATE:-1}" == "0" ]]; then
+    log "Actualización del iHost: omitida (P40LA_IHOST_UPDATE=0)."
+    return 0
+  fi
+  if [[ "${APP_RELEASE}${MCP_RELEASE}${TAILSCALE_RELEASE}" == "000" ]]; then
+    log "Actualización del iHost: sin artefactos publicados."
+    return 0
+  fi
+
+  local unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/p40la-ihost-update.service"
+  if ! command -v systemctl >/dev/null 2>&1 || [[ ! -f "${unit}" ]]; then
+    log "Actualización del iHost: servicio no instalado (ver scripts/ihost-update-install.sh)."
+    return 0
+  fi
+
+  # `systemctl --user` necesita el bus del usuario aunque no haya sesión gráfica.
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR}/bus}"
+  if systemctl --user start --no-block p40la-ihost-update.service 2>/dev/null; then
+    log "Actualización del iHost: disparada (p40la-ihost-update.service)."
+  else
+    warn "No se pudo disparar la actualización del iHost; el timer la reintentará."
+  fi
 }
 
 # Extrae la última versión semver pura (X.Y.Z) desde la respuesta JSON de Docker Hub.
@@ -1133,10 +1193,13 @@ if [[ "${WORKFLOW_FAILED}" -eq 1 ]]; then
   error "Uno o más workflows fallaron; los tags quedan creados para reintentar el workflow desde GitHub Actions. Revisá las URLs anteriores."
 fi
 
+# SPEC-190: actualización automática del iHost (no bloqueante, nunca falla el release).
+trigger_ihost_update || warn "La actualización del iHost no se pudo disparar."
+
 if [[ -n "${APP_RUN_URL}" && "${APP_RUN_URL}" != "null" ]]; then
-  open_url "${APP_RUN_URL}"
+  maybe_open_url "${APP_RUN_URL}"
 elif [[ -n "${MCP_RUN_URL}" && "${MCP_RUN_URL}" != "null" ]]; then
-  open_url "${MCP_RUN_URL}"
+  maybe_open_url "${MCP_RUN_URL}"
 elif [[ -n "${TAILSCALE_RUN_URL}" && "${TAILSCALE_RUN_URL}" != "null" ]]; then
-  open_url "${TAILSCALE_RUN_URL}"
+  maybe_open_url "${TAILSCALE_RUN_URL}"
 fi
