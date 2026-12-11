@@ -1,7 +1,7 @@
 ---
 title: "Estados de reclamos (En progreso, Cancelado, Aprobado) en UI y MCP"
 id: "SPEC-188"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
@@ -11,7 +11,7 @@ github_issue: 191
 # Estados de reclamos (En progreso, Cancelado, Aprobado) en UI y MCP
 
 **ID**: SPEC-188  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11
@@ -577,3 +577,4 @@ Todas quedan afectadas solo por dependencia de manifiesto; su contrato no cambia
 |---|---|---|
 | 2026-12-11 | opencode | Creación inicial de la especificación |
 | 2026-12-11 | opencode | Issue #191 creado; spec lista para implementar (`pending_execution`) |
+| 2026-12-11 | opencode | Implementada en `feature/SPEC-188` (commits `a698e15e`, `d96d8705`, `d9b54486`); QA PASS (AGE-122, tras fix de AGE-123) y Security APROBADO (AGE-124). Lista para release (`pending_release`) |
