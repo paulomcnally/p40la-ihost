@@ -15,7 +15,7 @@ services:
       - PORT=8088
       - DATA_DIR=/app/data
       - LOG_LEVEL=info
-      - VERSION=0.5.42
+      - VERSION=0.5.43
 
 volumes:
   p40la:
