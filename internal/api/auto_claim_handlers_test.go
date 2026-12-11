@@ -19,11 +19,13 @@ import (
 
 type autoClaimHandlerFixture struct {
 	claims       *AutoClaimHandlers
+	events       *AutoClaimEventHandlers
 	maintenances *AutoMaintenanceHandlers
 	autoServices *AutoServiceHandlers
 	services     *ServiceHandlers
 	auth         *services.AuthService
 	cookie       *http.Cookie
+	dataDir      string
 	autoID       int64
 	serviceID    int64
 	currencyID   int64
@@ -84,6 +86,9 @@ func newAutoClaimHandlerFixture(t *testing.T) *autoClaimHandlerFixture {
 	}
 
 	claims := services.NewAutoClaimService(claimStorage, autoStorage, serviceStorage, autoServiceStorage, currencyStorage)
+	dataDir := t.TempDir()
+	eventService := services.NewAutoClaimEventService(storage.NewAutoClaimEventStorage(database), claimStorage, autoStorage, dataDir)
+	claims.SetEventFilesCleaner(eventService)
 	attachments := services.NewAutoAttachmentService(attachmentStorage, autoStorage, t.TempDir())
 	maintenance := services.NewAutoMaintenanceService(maintenanceStorage, autoStorage, institutionStorage, currencyStorage, attachments)
 	maintenance.SetClaimStorage(claimStorage)
@@ -102,11 +107,13 @@ func newAutoClaimHandlerFixture(t *testing.T) *autoClaimHandlerFixture {
 
 	return &autoClaimHandlerFixture{
 		claims:       NewAutoClaimHandlers(claims),
+		events:       NewAutoClaimEventHandlers(eventService),
 		maintenances: NewAutoMaintenanceHandlers(maintenance),
 		autoServices: NewAutoServiceHandlers(autoServices),
 		services:     NewServiceHandlers(serviceSvc, nil, institutionStorage, nil),
 		auth:         auth,
 		cookie:       cookie,
+		dataDir:      dataDir,
 		autoID:       auto.ID,
 		serviceID:    service.ID,
 		currencyID:   currencies[0].ID,

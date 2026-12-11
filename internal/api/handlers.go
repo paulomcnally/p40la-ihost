@@ -25,6 +25,7 @@ type Handler struct {
 	auto                *AutoHandlers
 	autoService         *AutoServiceHandlers
 	autoClaim           *AutoClaimHandlers
+	autoClaimEvent      *AutoClaimEventHandlers
 	autoMaintenance     *AutoMaintenanceHandlers
 	autoInspection      *AutoInspectionHandlers
 	autoAttachment      *AutoAttachmentHandlers
@@ -146,6 +147,11 @@ func (h *Handler) SetAutoRentalHandlers(handlers *AutoRentalHandlers) {
 // SetAutoClaimHandlers inyecta los handlers de reclamos de seguros (SPEC-187).
 func (h *Handler) SetAutoClaimHandlers(handlers *AutoClaimHandlers) {
 	h.autoClaim = handlers
+}
+
+// SetAutoClaimEventHandlers inyecta los handlers de eventos de reclamos (SPEC-189).
+func (h *Handler) SetAutoClaimEventHandlers(handlers *AutoClaimEventHandlers) {
+	h.autoClaimEvent = handlers
 }
 
 // SetPensionFinanceHandlers inyecta el handler de finanzas de pensión (SPEC-182).

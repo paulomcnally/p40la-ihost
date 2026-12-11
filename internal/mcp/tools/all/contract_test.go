@@ -260,6 +260,36 @@ func (contractAPI) UpdateClaim(context.Context, int64, int64, api.ClaimRequest) 
 
 func (contractAPI) DeleteClaim(context.Context, int64, int64) error { return nil }
 
+func (contractAPI) ListClaimEvents(context.Context, int64, int64) ([]api.ClaimEvent, error) {
+	return nil, nil
+}
+
+func (contractAPI) GetClaimEvent(context.Context, int64, int64, int64) (*api.ClaimEvent, error) {
+	return &api.ClaimEvent{}, nil
+}
+
+func (contractAPI) CreateClaimEvent(context.Context, int64, int64, api.ClaimEventRequest) (*api.ClaimEvent, error) {
+	return &api.ClaimEvent{}, nil
+}
+
+func (contractAPI) UpdateClaimEvent(context.Context, int64, int64, int64, api.ClaimEventRequest) (*api.ClaimEvent, error) {
+	return &api.ClaimEvent{}, nil
+}
+
+func (contractAPI) DeleteClaimEvent(context.Context, int64, int64, int64) error { return nil }
+
+func (contractAPI) ListClaimEventAttachments(context.Context, int64, int64, int64) ([]api.ClaimEventAttachment, error) {
+	return nil, nil
+}
+
+func (contractAPI) AddClaimEventAttachment(context.Context, int64, int64, int64, string, []byte) (*api.ClaimEventAttachment, error) {
+	return &api.ClaimEventAttachment{}, nil
+}
+
+func (contractAPI) DeleteClaimEventAttachment(context.Context, int64, int64, int64, int64) error {
+	return nil
+}
+
 func (contractAPI) CreateInspection(context.Context, int64, api.InspectionRequest) (*api.Inspection, error) {
 	return &api.Inspection{}, nil
 }

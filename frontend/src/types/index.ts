@@ -491,6 +491,36 @@ export interface AutoClaimInput {
   notes: string
 }
 
+export type ClaimEvidenceKind = 'image' | 'document' | 'video'
+
+export interface AutoClaimEventAttachment {
+  id: number
+  event_id: number
+  media_type: ClaimEvidenceKind
+  file_name: string
+  mime_type: string
+  size_bytes: number
+  sha256: string
+  created_at: string
+}
+
+export interface AutoClaimEvent {
+  id: number
+  claim_id: number
+  event_on: string
+  title: string
+  description: string
+  created_at: string
+  updated_at: string
+  attachments: AutoClaimEventAttachment[]
+}
+
+export interface AutoClaimEventInput {
+  event_on: string
+  title: string
+  description: string
+}
+
 export type AutoInspectionResult = 'approved' | 'rejected' | 'ignored'
 export type InspectionStatus = 'overdue' | 'due_soon' | 'ok'
 

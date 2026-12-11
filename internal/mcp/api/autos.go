@@ -25,6 +25,14 @@ type AutosAPI interface {
 	CreateClaim(ctx context.Context, autoID int64, req ClaimRequest) (*ClaimDetail, error)
 	UpdateClaim(ctx context.Context, autoID, claimID int64, req ClaimRequest) (*ClaimDetail, error)
 	DeleteClaim(ctx context.Context, autoID, claimID int64) error
+	ListClaimEvents(ctx context.Context, autoID, claimID int64) ([]ClaimEvent, error)
+	GetClaimEvent(ctx context.Context, autoID, claimID, eventID int64) (*ClaimEvent, error)
+	CreateClaimEvent(ctx context.Context, autoID, claimID int64, req ClaimEventRequest) (*ClaimEvent, error)
+	UpdateClaimEvent(ctx context.Context, autoID, claimID, eventID int64, req ClaimEventRequest) (*ClaimEvent, error)
+	DeleteClaimEvent(ctx context.Context, autoID, claimID, eventID int64) error
+	ListClaimEventAttachments(ctx context.Context, autoID, claimID, eventID int64) ([]ClaimEventAttachment, error)
+	AddClaimEventAttachment(ctx context.Context, autoID, claimID, eventID int64, fileName string, data []byte) (*ClaimEventAttachment, error)
+	DeleteClaimEventAttachment(ctx context.Context, autoID, claimID, eventID, attachmentID int64) error
 	CreateInspection(ctx context.Context, autoID int64, req InspectionRequest) (*Inspection, error)
 	IgnoreInspection(ctx context.Context, autoID int64, req InspectionIgnoreRequest) (*Inspection, error)
 	ListInspections(ctx context.Context, autoID int64) (*InspectionList, error)
@@ -209,6 +217,37 @@ type ClaimDetail struct {
 	Claim
 	Repairs          []ClaimRepair        `json:"repairs"`
 	TotalsByCurrency []ClaimCurrencyTotal `json:"totals_by_currency"`
+}
+
+// ClaimEvent es un hecho cronológico de un reclamo (SPEC-189).
+type ClaimEvent struct {
+	ID          int64                  `json:"id"`
+	ClaimID     int64                  `json:"claim_id"`
+	EventOn     string                 `json:"event_on"`
+	Title       string                 `json:"title"`
+	Description string                 `json:"description"`
+	CreatedAt   string                 `json:"created_at"`
+	UpdatedAt   string                 `json:"updated_at"`
+	Attachments []ClaimEventAttachment `json:"attachments"`
+}
+
+// ClaimEventRequest es el contrato de POST/PUT de eventos de reclamo.
+type ClaimEventRequest struct {
+	EventOn     string `json:"event_on"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+// ClaimEventAttachment es la evidencia adjunta a un evento de reclamo.
+type ClaimEventAttachment struct {
+	ID        int64  `json:"id"`
+	EventID   int64  `json:"event_id"`
+	MediaType string `json:"media_type"`
+	FileName  string `json:"file_name"`
+	MimeType  string `json:"mime_type"`
+	SizeBytes int64  `json:"size_bytes"`
+	SHA256    string `json:"sha256"`
+	CreatedAt string `json:"created_at"`
 }
 
 // InspectionRequest es el contrato de POST /api/autos/{id}/inspections.
@@ -512,6 +551,78 @@ func (c *Client) UpdateClaim(ctx context.Context, autoID, claimID int64, req Cla
 // DeleteClaim elimina un reclamo.
 func (c *Client) DeleteClaim(ctx context.Context, autoID, claimID int64) error {
 	path := fmt.Sprintf("/api/autos/%d/claims/%d", autoID, claimID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
+}
+
+// ListClaimEvents devuelve los eventos de un reclamo.
+func (c *Client) ListClaimEvents(ctx context.Context, autoID, claimID int64) ([]ClaimEvent, error) {
+	var items []ClaimEvent
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events", autoID, claimID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &items, nil); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// GetClaimEvent devuelve un evento con su evidencia.
+func (c *Client) GetClaimEvent(ctx context.Context, autoID, claimID, eventID int64) (*ClaimEvent, error) {
+	var item ClaimEvent
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events/%d", autoID, claimID, eventID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &item, nil); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// CreateClaimEvent registra un evento en el reclamo.
+func (c *Client) CreateClaimEvent(ctx context.Context, autoID, claimID int64, req ClaimEventRequest) (*ClaimEvent, error) {
+	var item ClaimEvent
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events", autoID, claimID)
+	if err := c.doJSON(ctx, http.MethodPost, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// UpdateClaimEvent actualiza un evento del reclamo.
+func (c *Client) UpdateClaimEvent(ctx context.Context, autoID, claimID, eventID int64, req ClaimEventRequest) (*ClaimEvent, error) {
+	var item ClaimEvent
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events/%d", autoID, claimID, eventID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// DeleteClaimEvent elimina un evento y su evidencia.
+func (c *Client) DeleteClaimEvent(ctx context.Context, autoID, claimID, eventID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events/%d", autoID, claimID, eventID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
+}
+
+// ListClaimEventAttachments devuelve la evidencia de un evento.
+func (c *Client) ListClaimEventAttachments(ctx context.Context, autoID, claimID, eventID int64) ([]ClaimEventAttachment, error) {
+	var items []ClaimEventAttachment
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events/%d/attachments", autoID, claimID, eventID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &items, nil); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// AddClaimEventAttachment sube un archivo pequeño como evidencia.
+func (c *Client) AddClaimEventAttachment(ctx context.Context, autoID, claimID, eventID int64, fileName string, data []byte) (*ClaimEventAttachment, error) {
+	var item ClaimEventAttachment
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events/%d/attachments", autoID, claimID, eventID)
+	if err := c.postMultipart(ctx, path, fileName, data, &item); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// DeleteClaimEventAttachment elimina la evidencia de un evento.
+func (c *Client) DeleteClaimEventAttachment(ctx context.Context, autoID, claimID, eventID, attachmentID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/claims/%d/events/%d/attachments/%d", autoID, claimID, eventID, attachmentID)
 	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }
 

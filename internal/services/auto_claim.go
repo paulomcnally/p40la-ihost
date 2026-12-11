@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -39,6 +40,7 @@ type AutoClaimService struct {
 	services     *storage.ServiceStorage
 	autoServices *storage.AutoServiceStorage
 	currencies   *storage.CurrencyStorage
+	eventFiles   ClaimEventFilesCleaner
 	now          func() time.Time
 }
 
@@ -58,6 +60,12 @@ func NewAutoClaimService(
 		currencies:   currencies,
 		now:          time.Now,
 	}
+}
+
+// SetEventFilesCleaner inyecta la limpieza de archivos de los eventos del
+// reclamo (SPEC-189). Se invoca después de borrar la fila.
+func (s *AutoClaimService) SetEventFilesCleaner(cleaner ClaimEventFilesCleaner) {
+	s.eventFiles = cleaner
 }
 
 // List devuelve los reclamos de un auto.
@@ -255,6 +263,11 @@ func (s *AutoClaimService) Delete(ctx context.Context, autoID, claimID int64) er
 	}
 	if !exists {
 		return ErrClaimNotFound
+	}
+	if s.eventFiles != nil {
+		if err := s.eventFiles.DeleteClaimFiles(autoID, claimID); err != nil {
+			slog.Warn("no se pudo eliminar la evidencia del reclamo", "claim_id", claimID, "error", err)
+		}
 	}
 	return nil
 }

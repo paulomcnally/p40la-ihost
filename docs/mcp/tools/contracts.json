@@ -16,6 +16,349 @@
       }
     },
     {
+      "name": "auto_claim_event_attachment_add",
+      "description": "Adjunta una foto, PDF o video pequeño a un evento del historial. El contenido viaja en base64 con un máximo de 512 KiB decodificados; el backend valida la firma real y deduplica por sha256. Los videos y archivos grandes se suben desde la UI. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "data_base64": {
+            "description": "Contenido real del archivo en base64; máximo 512 KiB decodificados",
+            "type": "string"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "event_id": {
+            "description": "ID del evento (obligatorio)",
+            "type": "integer"
+          },
+          "file_name": {
+            "description": "Nombre del archivo con extensión, por ejemplo foto-demo-01.jpg",
+            "type": "string"
+          },
+          "mime_type": {
+            "description": "MIME declarado; el backend valida la firma real",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id",
+          "event_id",
+          "file_name",
+          "data_base64"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_claim_event_attachment_delete",
+      "description": "Elimina una evidencia de un evento del historial y su archivo. Requiere auto_id, claim_id, event_id y attachment_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment_id": {
+            "description": "ID del adjunto (obligatorio)",
+            "type": "integer"
+          },
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "event_id": {
+            "description": "ID del evento (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id",
+          "event_id",
+          "attachment_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_claim_event_attachment_list",
+      "description": "Lista la evidencia de un evento del historial: tipo (image, document, video), nombre, MIME, tamaño y sha256. Requiere auto_id, claim_id y event_id. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "ID del evento (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id",
+          "event_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_claim_events_create",
+      "description": "Registra un hecho en el historial de un reclamo: event_on (YYYY-MM-DD, no futura y no anterior al hecho del reclamo), title obligatorio y description opcional. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "description": {
+            "description": "Descripción opcional (máximo 2000 caracteres)",
+            "type": "string"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "event_on": {
+            "description": "Fecha del hecho YYYY-MM-DD, no futura y no anterior al reclamo (obligatorio)",
+            "type": "string"
+          },
+          "title": {
+            "description": "Título del hecho (obligatorio, máximo 120 caracteres)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id",
+          "event_on",
+          "title"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_claim_events_delete",
+      "description": "Elimina un evento del historial, su evidencia y sus archivos. Requiere auto_id, claim_id y event_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "event_id": {
+            "description": "ID del evento (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id",
+          "event_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_claim_events_get",
+      "description": "Devuelve un evento del historial de un reclamo con su evidencia. Requiere auto_id, claim_id y event_id. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "ID del evento (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id",
+          "event_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_claim_events_list",
+      "description": "Lista el historial cronológico de un reclamo de seguro, del hecho más reciente al más antiguo, con la evidencia (metadatos) de cada evento. Requiere auto_id y claim_id. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_claim_events_update",
+      "description": "Edita un evento del historial con merge parcial de event_on, title y description. Requiere auto_id, claim_id y event_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "description": {
+            "description": "Descripción",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "event_id": {
+            "description": "ID del evento (obligatorio)",
+            "type": "integer"
+          },
+          "event_on": {
+            "description": "Fecha del hecho YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "description": "Título del hecho",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id",
+          "event_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "auto_claims_create",
       "description": "Presenta un reclamo contra una póliza del auto. Requiere auto_id, service_id, occurred_on, submitted_on y description; la cobertura se copia de la póliza. claim_number y montos son opcionales. El estado inicial es in_progress (En progreso) y no se envía. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
       "input_schema": {

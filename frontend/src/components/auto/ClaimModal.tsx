@@ -290,6 +290,7 @@ export default function ClaimModal({
                   className="min-h-[44px] w-full rounded-ios-sm border border-border bg-card px-3 py-2 text-text focus:border-primary focus:outline-none"
                   placeholder={t('autos.claims.fields.claim_number')}
                 />
+                <p className="mt-1 text-xs text-text-secondary">{t('autos.claims.number_optional_hint')}</p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
