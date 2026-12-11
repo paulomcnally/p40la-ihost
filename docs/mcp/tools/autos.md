@@ -1,16 +1,30 @@
 ---
 title: "Tools de autos"
 sidebar_position: 5
-description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el CRUD de mantenimientos y reclamos de seguros, el historial cronológico de reclamos y su evidencia, el registro de inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
+description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, autos_delete, la clasificación de vehículos y sus capacidades, el CRUD de mantenimientos y reclamos de seguros, el historial cronológico de reclamos y su evidencia, el registro de inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
 ---
 
 # Tools de autos
 
-Las treinta y siete tools —veinticuatro de escritura y trece de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
+Las treinta y ocho tools —veinticinco de escritura y trece de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Cada vehículo tiene un **tipo** (`vehicle_type`) que decide qué funciones aplican: `car` y `motorcycle` admiten cargas, seguro e inspección; `bicycle`, `e_scooter` y `other` no. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
 
 Cada reclamo de seguro puede registrar además un **historial cronológico** de hechos (`auto_claim_events`) con fecha, título, descripción opcional y **evidencia** adjunta (`auto_claim_event_attachments`): imágenes, PDF y video. El formato es abierto, sin categorías: el título describe el hecho. Los binarios viven en `DATA_DIR/autos/{autoID}/claims/{claimID}/events/{eventID}/` y **nunca** en SQLite; borrar un reclamo elimina en cascada sus eventos y adjuntos y limpia el directorio, y borrar el auto limpia todo el árbol. El MCP lista metadatos y sube archivos pequeños; la descarga se hace por HTTP con `GET /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}`, que soporta `Range` y `?download=1`.
 
-El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals`, `/api/autos/{id}/claims`, `/api/autos/{id}/claims/{claim_id}/events` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/{id}`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals`, `/api/autos/{id}/claims`, `/api/autos/{id}/claims/{claim_id}/events` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+
+## Clasificación de vehículos y capacidades (SPEC-191)
+
+Cada fila de `autos` tiene un `vehicle_type` (columna nueva de la migración `0078_add_auto_vehicle_type`) que clasifica el vehículo y decide qué módulos aplican. En la UI la entidad se llama **Vehículos**/**Vehicles**, pero la tabla (`autos`), las rutas `/api/autos` y las tools `autos_*` conservan «autos» por compatibilidad (ADR-002): `autos_list`, `autos_create`, `autos_update` y `autos_delete` operan sobre vehículos de cualquier tipo.
+
+| `vehicle_type` | Etiqueta UI | Ícono por defecto | Cargas de combustible | Seguro y reclamos | Inspección | Placa |
+|---|---|---|---|---|---|---|
+| `car` | Automóvil | `vehicle` | Sí | Sí | Sí | Sí |
+| `motorcycle` | Motocicleta | `moto` | Sí | Sí | Sí | Sí |
+| `bicycle` | Bicicleta | `bicycle` | No | No | No | No |
+| `e_scooter` | Patineta eléctrica | `scooter` | No | No | No | No |
+| `other` | Otro | `vehicle` | No | No | No | No |
+
+Mantenimiento, alquiler diario, finanzas, foto y VIN o número de serie aplican a **todos** los tipos. Las altas de cargas, inspecciones (alta e ignorar), póliza y reclamo sobre un tipo sin esa capacidad devuelven `capability_not_applicable` (400); las ediciones y bajas de registros históricos siguen permitidas, igual que un mantenimiento o un alquiler. Un `fuel_type` no vacío en un tipo sin combustible devuelve `capability_not_applicable`; un `vehicle_type` fuera del enum devuelve `vehicle_type_invalid` (400). `POST /api/autos` sin `vehicle_type` usa `car` y `PUT` sin `vehicle_type` conserva el actual.
 
 ## Resumen
 
@@ -23,6 +37,7 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`
 | `auto_fuel_logs_list` | Lectura | Lista las cargas de combustible de un auto | — |
 | `autos_create` | Escritura | Crea un auto | No |
 | `autos_update` | Escritura | Reemplaza los datos de un auto | Sí |
+| `autos_delete` | Escritura | Elimina un vehículo y su historial | No (repetir devuelve `not_found`) |
 | `auto_fuel_logs_create` | Escritura | Registra una carga de combustible | No |
 | `auto_fuel_logs_update` | Escritura | Edita una carga de combustible con merge parcial | Sí |
 | `auto_fuel_logs_delete` | Escritura | Elimina una carga de combustible | No (repetir devuelve `not_found`) |
@@ -62,7 +77,7 @@ Lista los autos registrados, ordenados por marca, modelo e ID. Solo lectura.
 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
-| `query` | string | No | Filtra por marca, modelo, placa o VIN; ignora mayúsculas y acentos |
+| `query` | string | No | Filtra por marca, modelo, placa, VIN o tipo de vehículo; ignora mayúsculas y acentos |
 | `auto_id` | integer | No | Devuelve solo ese auto; se puede combinar con `query` |
 
 ### Ejemplo
@@ -89,7 +104,8 @@ Lista los autos registrados, ordenados por marca, modelo e ID. Solo lectura.
       "icon": "vehicle",
       "vin": "VIN0000000000000001",
       "placa": "DEMO-001",
-      "fuel_type": "diesel"
+      "fuel_type": "diesel",
+      "vehicle_type": "car"
     }
   ]
 }
@@ -97,11 +113,12 @@ Lista los autos registrados, ordenados por marca, modelo e ID. Solo lectura.
 
 ### Reglas
 
-- `query` se compara contra marca, modelo, placa y VIN; `sedan` encuentra `Sedán`.
+- `query` se compara contra marca, modelo, placa, VIN y `vehicle_type`; `sedan` encuentra `Sedán` y `bicycle` encuentra las bicicletas.
 - Si se envían `query` y `auto_id`, se aplican ambos filtros.
 - `query` aparece en la salida solo cuando tiene texto.
 - `motor`, `chasis`, `vin`, `placa` y `fuel_type` aparecen solo cuando tienen valor.
-- `fuel_type` es `gasoline`, `diesel`, `electric` o vacío en autos legacy creados antes de SPEC-175.
+- `vehicle_type` es `car`, `motorcycle`, `bicycle`, `e_scooter` u `other`; los autos anteriores a SPEC-191 quedan en `car` por el default de la migración.
+- `fuel_type` es `gasoline`, `diesel`, `electric` o vacío en autos legacy creados antes de SPEC-175. En tipos sin carga de combustible el backend no admite un `fuel_type` nuevo.
 - `count` es la cantidad de autos devueltos, no el total del sistema.
 - No modifica datos.
 
@@ -117,8 +134,9 @@ Crea un auto. No es idempotente: repetir la llamada con los mismos datos crea ot
 | `brand` | string | Sí | Marca |
 | `model` | string | Sí | Modelo |
 | `color` | string | Sí | Código canónico de la paleta |
-| `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo deja sin tipo |
-| `icon` | string | No | Ícono; default `vehicle` |
+| `vehicle_type` | string | No | `car` (default), `motorcycle`, `bicycle`, `e_scooter` u `other` |
+| `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo deja sin tipo. Solo aplica a `car` y `motorcycle` |
+| `icon` | string | No | Ícono; el default depende de `vehicle_type` |
 | `motor` | string | No | Número de motor |
 | `chasis` | string | No | Número de chasis |
 | `vin` | string | No | VIN |
@@ -135,6 +153,7 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
   "brand": "Marca Demo",
   "model": "Modelo Demo",
   "color": "white",
+  "vehicle_type": "motorcycle",
   "fuel_type": "diesel",
   "vin": "VIN0000000000000001",
   "placa": "DEMO-001",
@@ -154,15 +173,16 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
     "brand": "Marca Demo",
     "model": "Modelo Demo",
     "color": "white",
-    "icon": "vehicle",
+    "icon": "moto",
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
-    "fuel_type": "diesel"
+    "fuel_type": "diesel",
+    "vehicle_type": "motorcycle"
   }
 }
 ```
 
-`id: 0` es un marcador: el auto todavía no existe. La salida refleja los valores normalizados (espacios recortados, `color` en minúsculas e `icon` con su default).
+`id: 0` es un marcador: el auto todavía no existe. La salida refleja los valores normalizados (espacios recortados, `color` en minúsculas e `icon` con el default de su tipo).
 
 ### Salida con escritura
 
@@ -176,10 +196,11 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
     "brand": "Marca Demo",
     "model": "Modelo Demo",
     "color": "white",
-    "icon": "vehicle",
+    "icon": "moto",
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
-    "fuel_type": "diesel"
+    "fuel_type": "diesel",
+    "vehicle_type": "motorcycle"
   }
 }
 ```
@@ -189,9 +210,11 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
 - `dry_run=true` (default) no llama a `POST /api/autos`.
 - Con `dry_run=false` y la compuerta activa crea el auto y devuelve `status: created`.
 - **No es idempotente**: no deduplica por placa ni VIN. Antes de crear, usá `autos_list` para verificar que no exista.
-- `fuel_type` acepta `gasoline`, `diesel` o `electric`; un valor distinto devuelve `invalid_request`. Vacío crea el auto sin tipo (útil para autos legacy).
+- `vehicle_type` es opcional: si se omite, el vehículo se crea como `car`. Un valor fuera de `car`, `motorcycle`, `bicycle`, `e_scooter` u `other` devuelve `invalid_request`.
+- `icon` por defecto depende del tipo: `car` y `other` → `vehicle`, `motorcycle` → `moto`, `bicycle` → `bicycle`, `e_scooter` → `scooter`.
+- `fuel_type` acepta `gasoline`, `diesel` o `electric`; un valor distinto devuelve `invalid_request`. Vacío crea el auto sin tipo (útil para autos legacy). En un tipo sin carga de combustible (`bicycle`, `e_scooter`, `other`), un `fuel_type` no vacío devuelve `capability_not_applicable`.
 - Un `year` fuera de rango, marca/modelo/color vacíos o un color fuera de la paleta devuelven `invalid_request`.
-- El preflight de `dry_run` valida forma, rango de año y `fuel_type`, pero **no** la paleta de color: eso lo hace el backend al escribir.
+- El preflight de `dry_run` valida forma, rango de año, `vehicle_type` y `fuel_type`, pero **no** la paleta de color: eso lo hace el backend al escribir.
 
 ## `autos_update`
 
@@ -206,8 +229,9 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
 | `brand` | string | Sí | Marca |
 | `model` | string | Sí | Modelo |
 | `color` | string | Sí | Código canónico de la paleta |
-| `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo limpia |
-| `icon` | string | No | Ícono; default `vehicle` |
+| `vehicle_type` | string | No | `car`, `motorcycle`, `bicycle`, `e_scooter` u `other`; si se omite conserva el actual |
+| `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo limpia. Solo aplica a `car` y `motorcycle` |
+| `icon` | string | No | Ícono; si se omite conserva el actual |
 | `motor` | string | No | Número de motor; vacío lo limpia |
 | `chasis` | string | No | Número de chasis; vacío lo limpia |
 | `vin` | string | No | VIN; vacío lo limpia |
@@ -223,6 +247,7 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
   "brand": "Marca Demo",
   "model": "Modelo Demo Actualizado",
   "color": "black",
+  "vehicle_type": "car",
   "fuel_type": "gasoline",
   "icon": "vehicle",
   "vin": "VIN0000000000000001",
@@ -246,7 +271,8 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
     "icon": "vehicle",
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
-    "fuel_type": "gasoline"
+    "fuel_type": "gasoline",
+    "vehicle_type": "car"
   }
 }
 ```
@@ -266,7 +292,8 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
     "icon": "vehicle",
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
-    "fuel_type": "gasoline"
+    "fuel_type": "gasoline",
+    "vehicle_type": "car"
   }
 }
 ```
@@ -274,11 +301,80 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
 ### Reglas
 
 - Enviá siempre `year`, `brand`, `model` y `color`: el `PUT` reemplaza el registro.
-- Si omitís `icon`, se usa `vehicle`.
+- Si omitís `vehicle_type`, la tool envía el campo vacío y el backend **conserva el tipo actual**.
+- Si omitís `icon`, la tool consulta el vehículo y **conserva el ícono actual** (aunque cambie `vehicle_type`).
 - Si omitís `motor`, `chasis`, `vin`, `placa` o `fuel_type`, se envían vacíos y **se limpian**. Para conservar un valor, reenvialo tal como está.
+- `vehicle_type` solo acepta `car`, `motorcycle`, `bicycle`, `e_scooter` u `other`; un valor distinto devuelve `invalid_request`.
 - `fuel_type` acepta `gasoline`, `diesel` o `electric`; un valor distinto devuelve `invalid_request`. Un auto con cargas registradas puede cambiar de tipo, pero cada carga conserva su propio `fuel_type`.
+- Si el tipo resultante no admite combustible (`bicycle`, `e_scooter`, `other`) y `fuel_type` no está vacío, devuelve `capability_not_applicable`: para dejarlo sin combustible, enviá `fuel_type` vacío en la misma edición.
 - En `dry_run`, la tool consulta el auto: un `auto_id` inexistente devuelve `not_found` sin escribir.
 - Es idempotente: repetir el mismo `PUT` deja el auto en el mismo estado.
+
+## `autos_delete`
+
+Elimina un vehículo y **arrastra** su historial: mantenimientos, inspecciones mecánicas, cargas de combustible y reclamos de seguro (con sus eventos y evidencia). Tiene `dry_run=true` por defecto.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del vehículo a eliminar; debe ser mayor que `0` |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1
+}
+```
+
+### Salida con `dry_run`
+
+La vista previa consulta el vehículo y advierte qué historial se arrastra; no escribe.
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "auto": {
+    "id": 1,
+    "year": 2024,
+    "brand": "Marca Demo",
+    "model": "Modelo Demo",
+    "color": "white",
+    "icon": "vehicle",
+    "vin": "VIN0000000000000001",
+    "placa": "DEMO-001",
+    "fuel_type": "diesel",
+    "vehicle_type": "car"
+  },
+  "warnings": [
+    "El borrado elimina también los mantenimientos, inspecciones, cargas de combustible y reclamos del vehículo.",
+    "Si el vehículo tiene pólizas o alquileres, la API rechaza el borrado con auto_has_dependencies."
+  ]
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "auto_id": 1
+}
+```
+
+### Reglas
+
+- `dry_run=true` (default) consulta `GET /api/autos/{id}` y devuelve el vehículo y las advertencias; un `auto_id` inexistente devuelve `not_found`.
+- El preflight de `dry_run` **no** verifica dependencias: las detecta el `DELETE` al escribir.
+- Con `dry_run=false` y la compuerta activa llama a `DELETE /api/autos/{id}` y devuelve `status: deleted`.
+- Si el vehículo tiene pólizas (`auto_services`), alquileres (`auto_rentals`) o es destino de un servicio `scope=auto`, la API responde `409 auto_has_dependencies` y no borra: eliminá o desasociá esos registros primero.
+- El borrado arrastra mantenimientos, inspecciones, cargas y reclamos; los reclamos eliminan en cascada sus eventos y su evidencia, y se limpia el directorio del vehículo en el volumen de datos.
+- Con `P40LA_MCP_ALLOW_WRITES=false` y `dry_run=false` devuelve `writes_disabled` sin llamar a la API.
+- **No es idempotente**: un segundo `DELETE` del mismo `auto_id` devuelve `not_found`.
 
 ## `auto_fuel_logs_list`
 
@@ -433,6 +529,7 @@ El plan muestra el cuerpo normalizado que se enviaría al `POST`; todavía no ex
 - `quantity` y `amount` mayores que `0`; `unit` solo acepta `liters` o `gallons`.
 - `fuel_type` es opcional: si se omite, se usa el del auto. Si el auto no tiene tipo, el backend devuelve `invalid_request`; en ese caso enviá `fuel_type` explícito.
 - Un auto con `fuel_type=electric` no registra combustible: devuelve `invalid_request`.
+- Un vehículo cuyo `vehicle_type` no admite combustible (`bicycle`, `e_scooter`, `other`) devuelve `capability_not_applicable`: la capacidad solo existe para `car` y `motorcycle`.
 - `institution_id` debe apuntar a una institución con categoría `gas_station` y ámbito `auto` o `both`; cualquier otra devuelve `invalid_request`. Para obtener el ID, usá `entities_search` con `entity: "institution"` y `scope: "auto"`.
 - `currency_id` debe existir; una moneda inexistente devuelve `invalid_request`.
 - `dry_run=true` (default) no llama al `POST`; con `false` y la compuerta activa crea la carga.
@@ -1158,6 +1255,7 @@ El ejemplo usa un auto año 2024 y la fecha de referencia 2026-11-24. El cronogr
 ### Reglas
 
 - `dry_run=true` (default) verifica que el auto exista y devuelve `planned`; no crea nada.
+- Un vehículo cuyo `vehicle_type` no admite inspección (`bicycle`, `e_scooter`, `other`) devuelve `capability_not_applicable`; solo `car` y `motorcycle` inspeccionan.
 - La fecha no puede ser futura según `P40LA_TIMEZONE`.
 - El backend exige que `inspection_year` esté entre `auto.year + 2` y `performed_at.year + 1`; un año fuera de ese rango devuelve `invalid_request`.
 - El centro debe pertenecer a la categoría de inspección mecánica; si no, devuelve `institution_category`.
@@ -1241,6 +1339,7 @@ El ejemplo usa el auto `DEMO-001` (año 2024) y la fecha de referencia 2026-11-2
 ### Reglas
 
 - `dry_run=true` (default) verifica que el auto exista y devuelve `planned`; no escribe.
+- Un vehículo cuyo `vehicle_type` no admite inspección (`bicycle`, `e_scooter`, `other`) devuelve `capability_not_applicable`; el año no se marca.
 - El preflight de `dry_run` **no** valida el rango del año ni los conflictos: esas reglas las aplica el backend al escribir.
 - `inspection_year` debe ser mayor o igual que `auto.year + 2` y menor o igual que el año actual del servidor. Un año fuera de ese rango devuelve `invalid_request`.
 - Si el año ya tiene una inspección `approved` o un registro `ignored`, devuelve `inspection_year_conflict` y no crea otra fila. Un año con una inspección `rejected` sí se puede ignorar.
@@ -1539,6 +1638,7 @@ Asocia un servicio de seguro a un auto.
 ### Reglas
 
 - Antes de escribir, la tool consulta `GET /api/autos/{id}/available-services`. Ese endpoint solo devuelve servicios `scope=auto` de instituciones visibles para autos (`scope=auto` o `both`), de categoría `insurance`, cuyo destino (`auto_id`) es ese mismo vehículo y que todavía no están asociados. Si el `service_id` no está en esa lista, devuelve `prerequisite_missing`.
+- Un vehículo sin capacidad de seguro (`bicycle`, `e_scooter`, `other`) no ofrece servicios: `GET /api/autos/{id}/available-services` devuelve una lista vacía y la tool responde `prerequisite_missing`. La API rechaza además el alta directa de un servicio `scope=auto` sobre ese vehículo con `capability_not_applicable`.
 - Si el auto ya tiene asociado ese `service_id`, devuelve `already_exists` y el `hint` incluye el ID y la póliza del seguro existente. No se crea un duplicado.
 - Si el servicio se creó con `policy` desde `services_create`, la póliza ya está asociada al vehículo y esta tool devuelve `already_exists`; no hace falta registrarla de nuevo.
 - `coverage_type` se normaliza a minúsculas; solo se aceptan `daños_a_terceros` y `full_cover`.
@@ -1548,7 +1648,7 @@ Asocia un servicio de seguro a un auto.
 
 ### Servicios disponibles y estado vacío
 
-`GET /api/autos/{id}/available-services` aplica el mismo filtro que la tool: no ofrece servicios de casa, de una institución no visible para autos ni de otro vehículo. Si la lista queda vacía, la UI de pólizas muestra un estado vacío con el enlace **Crear servicio de auto** a `/services/new?scope=auto&auto=<id>`, que preselecciona el tipo `Auto` y el vehículo. Para crearlo desde MCP, usá `services_create` con `scope=auto` y `auto`/`auto_id`; si la institución es aseguradora, agregá `policy`. El schema de `autos_insurance_register` no cambia: el filtro es del endpoint y de la UI.
+`GET /api/autos/{id}/available-services` aplica el mismo filtro que la tool: no ofrece servicios de casa, de una institución no visible para autos ni de otro vehículo. Si el vehículo no admite seguro (`bicycle`, `e_scooter`, `other`), la lista siempre queda vacía. Si la lista queda vacía, la UI de pólizas muestra un estado vacío con el enlace **Crear servicio de auto** a `/services/new?scope=auto&auto=<id>`, que preselecciona el tipo `Auto` y el vehículo. Para crearlo desde MCP, usá `services_create` con `scope=auto` y `auto`/`auto_id`; si la institución es aseguradora, agregá `policy`. El schema de `autos_insurance_register` no cambia: el filtro es del endpoint y de la UI.
 
 
 ## `auto_maintenances_list`
@@ -1608,7 +1708,7 @@ Devuelve un reclamo con sus reparaciones asociadas y `totals_by_currency` (mano 
 
 ## `auto_claims_create`
 
-Presenta un reclamo contra una póliza asociada al auto. Requiere `auto_id`, `service_id`, `occurred_on`, `submitted_on` y `description`. La cobertura (`coverage_type`) la copia el backend desde la póliza y no se envía; `claim_number`, `claimed_amount`, `currency_id` y `notes` son opcionales. El estado inicial es `in_progress` (En progreso) y no se puede elegir en el alta. Declara `dry_run` (`true` por defecto).
+Presenta un reclamo contra una póliza asociada al auto. Requiere `auto_id`, `service_id`, `occurred_on`, `submitted_on` y `description`. La cobertura (`coverage_type`) la copia el backend desde la póliza y no se envía; `claim_number`, `claimed_amount`, `currency_id` y `notes` son opcionales. El estado inicial es `in_progress` (En progreso) y no se puede elegir en el alta. En un vehículo sin capacidad de seguro (`bicycle`, `e_scooter`, `other`) la API responde `capability_not_applicable`. Declara `dry_run` (`true` por defecto).
 
 ## `auto_claims_update`
 
@@ -2154,7 +2254,7 @@ Elimina una evidencia de un evento y su archivo. Tiene `dry_run=true` por defect
 
 ## Compuerta de escritura
 
-Las veinticuatro tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
+Las veinticinco tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
 
 | Transporte | Lectura y `dry_run=true` | `dry_run=false` |
 |---|---|---|
@@ -2183,7 +2283,7 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 | `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura; en alquileres, `start_date`/`end_date` mal formadas o `end_date` anterior a `start_date`; en eventos de reclamo, `event_on` mal formada, futura o anterior al hecho del reclamo |
 | `invalid_value` | `daily_amount` negativo o `status` de alquiler fuera de `pending`/`paid` |
 | `invalid_period` | `year` fuera de `2000..2100` o `month` fuera de `1..12` en `autos_finance_summary` |
-| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto; en cargas de combustible, `log_id` no pertenece al auto; en eventos de reclamo, `event_id` no pertenece al reclamo |
+| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto; en cargas de combustible, `log_id` no pertenece al auto; en eventos de reclamo, `event_id` no pertenece al reclamo; en `autos_delete`, el vehículo ya se borró |
 | `prerequisite_missing` | El `service_id` no está disponible para asociar al auto: no es un servicio `scope=auto` del mismo vehículo con institución visible para autos, o ya no está en la lista de disponibles |
 | `already_exists` | El auto ya tiene ese `service_id` como seguro |
 | `inspection_year_conflict` | El año de inspección ya tiene una inspección aprobada o un registro ignorado |
@@ -2195,16 +2295,20 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | La API no responde o hay un error de red |
 | `institution_category` | La institución no es un taller (mantenimiento) ni un centro de inspección mecánica (inspección) |
+| `capability_not_applicable` | La función no aplica al `vehicle_type`: cargas, póliza, reclamo o inspección en `bicycle`, `e_scooter` u `other`; o `fuel_type` no vacío en un tipo sin combustible. También lo devuelve `services_create`/`services_update` al mover un servicio `scope=auto` a un vehículo sin seguro |
+| `vehicle_type_invalid` | La API rechaza un `vehicle_type` fuera de `car`, `motorcycle`, `bicycle`, `e_scooter` y `other`. La tool lo detecta antes con `invalid_request` |
+| `auto_has_dependencies` | `autos_delete` no borra el vehículo porque tiene pólizas, alquileres o es destino de un servicio `scope=auto` (409) |
 
 ## Validaciones de dominio
 
 Las tools son adaptadores delgados: validan forma y hacen el preflight de `dry_run`, pero **la fuente de verdad es el backend**. Un cambio en estas reglas se refleja en el MCP sin modificar las tools.
 
-- **Auto**: marca, modelo y color obligatorios; color de la paleta canónica; año entre 1900 y 2100; `fuel_type` opcional (`gasoline`, `diesel`, `electric` o vacío).
-- **Carga de combustible**: fecha `YYYY-MM-DD`, `quantity` y `amount` mayores que `0`, `unit` `liters`/`gallons`, `fuel_type` `gasoline`/`diesel` (si se omite se toma el del auto), moneda existente y gasolinera con categoría `gas_station` y ámbito `auto`/`both`. Un auto `electric` no registra cargas; una carga histórica sigue siendo editable aunque la institución cambie de categoría, porque la categoría solo se revalida cuando cambia `institution_id`.
+- **Auto**: marca, modelo y color obligatorios; color de la paleta canónica; año entre 1900 y 2100; `fuel_type` opcional (`gasoline`, `diesel`, `electric` o vacío) y `vehicle_type` (`car` por defecto, `motorcycle`, `bicycle`, `e_scooter` u `other`). La matriz de capacidades limita cargas, seguro y inspección a `car` y `motorcycle`; las altas o movimientos no aplicables devuelven `capability_not_applicable`, mientras que las ediciones y bajas del historial siguen permitidas. `POST` sin `vehicle_type` usa `car`, `PUT` sin `vehicle_type` conserva el actual y `PUT` sin `icon` conserva el ícono actual. Un valor fuera del enum devuelve `vehicle_type_invalid`.
+- **Borrado de auto**: arrastra mantenimientos, inspecciones, cargas y reclamos; se rechaza con `auto_has_dependencies` si tiene pólizas (`auto_services`), alquileres (`auto_rentals`) o es destino de un servicio `scope=auto`, y repetir el `DELETE` devuelve `not_found`.
+- **Carga de combustible**: fecha `YYYY-MM-DD`, `quantity` y `amount` mayores que `0`, `unit` `liters`/`gallons`, `fuel_type` `gasoline`/`diesel` (si se omite se toma el del auto), moneda existente y gasolinera con categoría `gas_station` y ámbito `auto`/`both`. Solo aplica a `car` y `motorcycle` (`capability_not_applicable` en el resto). Un auto `electric` no registra cargas; una carga histórica sigue siendo editable aunque la institución cambie de categoría, porque la categoría solo se revalida cuando cambia `institution_id`.
 - **Mantenimiento**: fecha no futura, kilometraje no negativo, moneda existente e institución de categoría taller.
-- **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica. Un año se puede **ignorar** entre `auto.year + 2` y el año actual, siempre que no tenga una aprobada ni otro ignorado; una rechazada sí se puede ignorar. El registro ignorado no tiene fecha, centro, costo, moneda ni adjuntos, y su motivo se guarda en `notes`.
-- **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio `scope=auto` del mismo vehículo con institución visible para autos (`auto`/`both`).
+- **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica. Solo aplica a `car` y `motorcycle` (`capability_not_applicable` en el resto). Un año se puede **ignorar** entre `auto.year + 2` y el año actual, siempre que no tenga una aprobada ni otro ignorado; una rechazada sí se puede ignorar. El registro ignorado no tiene fecha, centro, costo, moneda ni adjuntos, y su motivo se guarda en `notes`.
+- **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio `scope=auto` del mismo vehículo con institución visible para autos (`auto`/`both`). Solo aplica a `car` y `motorcycle`; en el resto la lista de servicios disponibles queda vacía y las altas de póliza, reclamo o servicio `scope=auto` se rechazan con `capability_not_applicable`.
 - **Alquiler**: rango inclusivo con `end_date >= start_date`, `daily_amount >= 0`, moneda existente y estado `pending`/`paid`; `total = daily_amount × days`.
 - **Evento de reclamo**: `event_on` con formato `YYYY-MM-DD`, no futura y no anterior a `occurred_on` del reclamo; título obligatorio de hasta 120 caracteres y descripción opcional de hasta 2000. El formato es abierto: no hay tipo ni categoría de evento.
 - **Evidencia de reclamo**: archivo no vacío y de hasta 25 MB por archivo en la API, máximo 20 adjuntos por evento, tipo detectado por firma real (JPEG, PNG, WebP, HEIC/HEIF, PDF, MP4, QuickTime o WebM) y deduplicación por `sha256` dentro del evento. La vía inline del MCP acepta hasta 512 KiB decodificados; los videos y archivos grandes se suben desde la UI. El binario vive en el volumen de datos, nunca en SQLite.
@@ -2250,6 +2354,7 @@ La respuesta es un **array** con un elemento por auto; no viene envuelta en un o
 ### Reglas
 
 - `status` es `ok`, `due_soon` (vence en **60 días o menos**) u `overdue`.
+- Solo incluye vehículos cuyo `vehicle_type` admite inspección (`car` y `motorcycle`); los tipos sin esa capacidad (`bicycle`, `e_scooter`, `other`) no aparecen.
 - `next_due_year` y `next_due_date` corresponden al primer año sin inspección aprobada ni ignorada; `days_until_due` puede ser negativo si está vencida.
 - Los años ignorados completan el ciclo igual que los aprobados: dejan de contar como pendientes y pueden cambiar `status`, `next_due_year` y `days_until_due`. El shape de la alerta no cambia.
 - La tool **no** devuelve marca, modelo, placa ni VIN: para identificar el auto, cruzar `auto_id` con `autos_list`.
@@ -2266,7 +2371,7 @@ Es la forma más rápida de responder «¿qué autos tienen inspección pendient
 
 ## Flujo recomendado para un agente
 
-1. `autos_list` para ubicar el `auto_id`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección, `auto_fuel_logs_list` para las cargas de combustible y `autos_finance_summary` para el resumen del mes.
+1. `autos_list` para ubicar el `auto_id` y su `vehicle_type`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección, `auto_fuel_logs_list` para las cargas de combustible y `autos_finance_summary` para el resumen del mes. Las cargas, el seguro y la inspección solo existen para `car` y `motorcycle`.
 2. Para el historial de un reclamo, ubicarlo con `auto_claims_list` y leerlo con `auto_claim_events_list`; creá el hecho con `auto_claim_events_create` y adjuntá evidencia pequeña con `auto_claim_event_attachment_add`. Los videos se suben desde la UI.
 3. Para una carga de combustible, verificar el `fuel_type` del auto con `autos_list` y resolver la gasolinera con `entities_search` (`entity: "institution"`, `scope: "auto"`).
 4. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
@@ -2274,5 +2379,6 @@ Es la forma más rápida de responder «¿qué autos tienen inspección pendient
 6. Repetir con `dry_run=false` y la compuerta activa.
 7. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
 8. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list`, `auto_fuel_logs_list`, `auto_claim_events_list` o volviendo a consultar en la UI.
+9. Para borrar un vehículo, previsualizar con `autos_delete` (`auto` y `warnings`), confirmar y repetir con `dry_run=false`; si tiene pólizas o alquileres, resolver primero `auto_has_dependencies`.
 
-`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create`, `auto_rentals_delete`, `auto_fuel_logs_create` y `auto_claim_events_create` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año; repetir `auto_fuel_logs_delete` o `auto_claim_events_delete` devuelve `not_found`; repetir `auto_claim_event_attachment_delete` devuelve `attachment_not_found`. `autos_update`, `auto_rentals_update`, `auto_fuel_logs_update` y `auto_claim_events_update` sí son idempotentes; `auto_claim_event_attachment_add` deduplica por `sha256` y devuelve `duplicate`.
+`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create`, `auto_rentals_delete`, `auto_fuel_logs_create`, `auto_claim_events_create` y `autos_delete` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año; repetir `autos_delete`, `auto_rentals_delete`, `auto_fuel_logs_delete` o `auto_claim_events_delete` devuelve `not_found`; repetir `auto_claim_event_attachment_delete` devuelve `attachment_not_found`. `autos_update`, `auto_rentals_update`, `auto_fuel_logs_update` y `auto_claim_events_update` sí son idempotentes; `auto_claim_event_attachment_add` deduplica por `sha256` y devuelve `duplicate`.

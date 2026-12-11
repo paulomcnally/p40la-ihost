@@ -32,7 +32,7 @@ func newAutoClaimFixture(t *testing.T) *autoClaimFixture {
 	categoryStorage := NewInstitutionCategoryStorage(database)
 	currencyStorage := NewCurrencyStorage(database)
 
-	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", "")
+	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", "", models.VehicleTypeCar)
 	if err != nil {
 		t.Fatalf("crear auto: %v", err)
 	}

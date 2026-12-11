@@ -59,7 +59,8 @@
     "deudas": "Deudas",
     "banks": "Bancos",
     "budget": "Presupuesto",
-    "automation": "Automatización"
+    "automation": "Automatización",
+    "autos": "Vehículos"
   },
   "pension": {
     "title": "Pensión alimenticia",
@@ -1162,11 +1163,11 @@
     "scope_required": "Seleccioná al menos una visibilidad."
   },
   "autos": {
-    "title": "Autos",
-    "create": "Nuevo auto",
-    "edit": "Editar auto",
-    "form_title_create": "Crear auto",
-    "form_title_edit": "Editar auto",
+    "title": "Vehículos",
+    "create": "Nuevo vehículo",
+    "edit": "Editar vehículo",
+    "form_title_create": "Crear vehículo",
+    "form_title_edit": "Editar vehículo",
     "year": "Año",
     "brand": "Marca",
     "model": "Modelo",
@@ -1186,8 +1187,8 @@
     "vin_placeholder": "Ej: JTDBU4EE1B9123456",
     "placa_placeholder": "Ej: P123ABC",
     "update": "Actualizar",
-    "created": "Auto creado",
-    "updated": "Auto actualizado",
+    "created": "Vehículo creado",
+    "updated": "Vehículo actualizado",
     "save_error": "Error al guardar",
     "tabs": {
       "insurance": "Seguros",
@@ -1253,7 +1254,9 @@
       "van": "Van",
       "truck": "Camión",
       "vehicle": "Vehículo",
-      "moto": "Moto"
+      "moto": "Moto",
+      "bicycle": "Bicicleta",
+      "scooter": "Patineta"
     },
     "colors": {
       "white": "Blanco",
@@ -1618,7 +1621,27 @@
         "download": "Descargar"
       },
       "number_optional_hint": "Opcional. Podés agregarlo cuando la aseguradora lo asigne."
-    }
+    },
+    "empty_title": "No hay vehículos",
+    "empty_hint": "Registrá tu primer vehículo para comenzar.",
+    "type": "Tipo de vehículo",
+    "type_placeholder": "Seleccioná el tipo de vehículo",
+    "type_required": "Seleccioná el tipo de vehículo",
+    "type_hint": "Automóvil incluye autos, camionetas y camiones livianos.",
+    "types": {
+      "car": "Automóvil",
+      "motorcycle": "Motocicleta",
+      "bicycle": "Bicicleta",
+      "e_scooter": "Patineta eléctrica",
+      "other": "Otro"
+    },
+    "serial": "Número de serie",
+    "serial_placeholder": "Ej: SN-DEMO-0001",
+    "not_applicable": "No aplica para este tipo de vehículo.",
+    "not_applicable_history": "Se muestran los registros existentes; no se pueden crear nuevos.",
+    "delete_title": "Eliminar vehículo",
+    "delete_subtitle": "¿Eliminar «{name}»?",
+    "delete_dependencies": "El vehículo tiene pólizas o alquileres asociados. Eliminá esos registros antes de borrarlo."
   },
   "settings": {
     "mcp": {

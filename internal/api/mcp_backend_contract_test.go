@@ -72,6 +72,7 @@ func TestMCPBackendContract(t *testing.T) {
 	billService.SetCurrencyStorage(currencyStorage)
 
 	serviceService := services.NewServiceService(serviceStorage, homeStorage, currencyStorage, billStorage)
+	serviceService.SetAutoStores(storage.NewAutoStorage(database), storage.NewAutoServiceStorage(database))
 	homeService := services.NewHomeService(homeStorage)
 	serviceHandlers := NewServiceHandlers(
 		serviceService,
@@ -119,6 +120,7 @@ func TestMCPBackendContract(t *testing.T) {
 	moduleRegistry.Register(homedevice.New(database))
 
 	autoInsuranceService := services.NewAutoServiceService(storage.NewAutoServiceStorage(database))
+	autoInsuranceService.SetAutoStorage(storage.NewAutoStorage(database))
 	autoInsuranceService.SetServiceStorage(serviceStorage)
 	autoServiceHandlers := NewAutoServiceHandlers(autoInsuranceService)
 	institutionHandlers := NewInstitutionHandlers(services.NewInstitutionService(storage.NewInstitutionStorage(database)), nil)
@@ -796,6 +798,36 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 	if err := client.DeleteAutoRental(requestCtx, 1, rental.ID); err != nil {
 		t.Fatalf("DeleteAutoRental: %v", err)
+	}
+
+	// Borrado de vehículos con dependencias y con clasificación (SPEC-191).
+	if err := client.DeleteAuto(requestCtx, 1); err == nil {
+		t.Fatal("borrar un auto con pólizas debe fallar")
+	} else {
+		var apiErr *mcpapi.APIError
+		if !errors.As(err, &apiErr) || apiErr.Code != "auto_has_dependencies" {
+			t.Fatalf("esperado auto_has_dependencies, got %v", err)
+		}
+	}
+	temporary, err := client.CreateAuto(requestCtx, mcpapi.AutoRequest{
+		Year: 2024, Brand: "Marca Demo", Model: "Bici Demo", Color: "blue", VehicleType: "bicycle", Icon: "bicycle",
+	})
+	if err != nil {
+		t.Fatalf("CreateAuto bici: %v", err)
+	}
+	if temporary.VehicleType != "bicycle" {
+		t.Fatalf("vehicle_type esperado bicycle, got %q", temporary.VehicleType)
+	}
+	if err := client.DeleteAuto(requestCtx, temporary.ID); err != nil {
+		t.Fatalf("DeleteAuto bici: %v", err)
+	}
+	if err := client.DeleteAuto(requestCtx, temporary.ID); err == nil {
+		t.Fatal("el segundo DeleteAuto debe devolver not_found")
+	} else {
+		var apiErr *mcpapi.APIError
+		if !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
+			t.Fatalf("esperado not_found, got %v", err)
+		}
 	}
 
 	// service-bills incluye el destino auto y projection no rompe con home_id NULL.

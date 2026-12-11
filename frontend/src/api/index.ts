@@ -17,7 +17,10 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    throw new Error(data.message || 'Request failed')
+    const err = new Error(data.message || 'Request failed') as Error & { status?: number; code?: string }
+    err.status = res.status
+    err.code = data.error
+    throw err
   }
   if (res.status === 204) return null
   return res.json()

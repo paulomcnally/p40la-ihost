@@ -31,7 +31,7 @@ func newFuelLogTestHandlers(t *testing.T) (*AutoFuelLogHandlers, *services.AuthS
 	categoryStorage := storage.NewInstitutionCategoryStorage(database)
 	currencyStorage := storage.NewCurrencyStorage(database)
 
-	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", models.AutoFuelTypeDiesel)
+	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", models.AutoFuelTypeDiesel, "car")
 	if err != nil {
 		t.Fatalf("crear auto: %v", err)
 	}

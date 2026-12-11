@@ -202,6 +202,11 @@ func parsePathID(r *http.Request, name string) (int64, error) {
 }
 
 func respondAutoRecordError(w http.ResponseWriter, err error) {
+	var validation *services.ServiceValidationError
+	if errors.As(err, &validation) {
+		respondError(w, validation.Status, validation.Code, validation.Message)
+		return
+	}
 	switch {
 	case errors.Is(err, services.ErrAutoNotFound):
 		respondError(w, http.StatusNotFound, "not_found", err.Error())

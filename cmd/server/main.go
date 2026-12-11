@@ -138,6 +138,7 @@ func main() {
 	autoService.SetPhotoService(photoService)
 	homeService.SetPhotoService(photoService)
 	autoInsuranceService := services.NewAutoServiceService(autoServiceStorage)
+	autoInsuranceService.SetAutoStorage(autoStorage)
 	autoInsuranceService.SetServiceStorage(serviceStorage)
 	autoInsuranceService.SetClaimStorage(autoClaimStorage)
 	autoClaimService := services.NewAutoClaimService(autoClaimStorage, autoStorage, serviceStorage, autoServiceStorage, currencyStorage)

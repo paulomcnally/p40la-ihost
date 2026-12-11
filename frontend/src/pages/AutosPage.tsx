@@ -16,12 +16,14 @@ import EntityPhoto from '../components/EntityPhoto'
 import AutoFinanceSummary from '../components/auto/AutoFinanceSummary'
 import { Money } from '../components/rental/RentalUI'
 import { autoColorLabel, autoSubtitle } from '../utils/auto'
+import { useToast } from '../components/Toast'
 import { filterBySearch } from '../utils/search'
 import type { Auto, AutoInspectionAlert, AutoFinanceRow, AutoFinanceSummary as AutoFinanceSummaryData } from '../types'
 
 export default function AutosPage() {
   const navigate = useNavigate()
   const { t } = useI18nStore()
+  const { showToast } = useToast()
   const [autos, setAutos] = useState<Auto[]>([])
   const [inspectionAlerts, setInspectionAlerts] = useState<Record<number, AutoInspectionAlert>>({})
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
@@ -82,16 +84,29 @@ export default function AutosPage() {
 
   const handleDelete = useCallback(async () => {
     if (!deleteTarget) return
-    await api.autos.delete(deleteTarget.id)
-    setDeleteTarget(null)
-    loadAutos()
-  }, [deleteTarget])
+    try {
+      await api.autos.delete(deleteTarget.id)
+      setDeleteTarget(null)
+      await loadAutos()
+    } catch (err) {
+      const code = (err as Error & { code?: string }).code
+      showToast(code === 'auto_has_dependencies' ? t('autos.delete_dependencies') : (err as Error).message, 'error')
+    }
+  }, [deleteTarget, loadAutos, showToast, t])
 
   const searchedAutos = useMemo(
     () => filterBySearch(
       autos,
       deferredQuery,
-      (auto) => [auto.brand, auto.model, auto.year, auto.placa, auto.vin, autoColorLabel(t, auto.color)],
+      (auto) => [
+        auto.brand,
+        auto.model,
+        auto.year,
+        auto.placa,
+        auto.vin,
+        autoColorLabel(t, auto.color),
+        auto.vehicle_type ? t(`autos.types.${auto.vehicle_type}`) : '',
+      ],
     ),
     [autos, deferredQuery, t],
   )
@@ -100,20 +115,8 @@ export default function AutosPage() {
     return <LoadingSpinner />
   }
 
-  if (autos.length === 0) {
-    return (
-      <EmptyCard
-        icon="vehicle"
-        title="No hay autos"
-        subtitle="Registra tu primer vehículo para comenzar"
-        actionLabel="Crear Auto"
-        onAction={() => navigate('/autos/new')}
-      />
-    )
-  }
-
   const createOptions = [
-    { label: 'Crear Auto', icon: 'plus', onClick: () => navigate('/autos/new') },
+    { label: t('autos.create'), icon: 'plus', onClick: () => navigate('/autos/new') },
   ]
 
   const summaries = new Map<number, AutoFinanceRow>(
@@ -123,9 +126,17 @@ export default function AutosPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4 sm:mb-5">
-        <h2 className="text-xl sm:text-2xl font-bold">Autos</h2>
+        <h2 className="text-xl sm:text-2xl font-bold">{t('autos.title')}</h2>
         <CreateMenu options={createOptions} />
       </div>
+      {autos.length === 0 ? (
+        <EmptyCard
+          icon="vehicle"
+          title={t('autos.empty_title')}
+          subtitle={t('autos.empty_hint')}
+        />
+      ) : (
+      <>
       <div className="mb-4">
         <AutoFinanceSummary
           summary={summary}
@@ -152,8 +163,8 @@ export default function AutosPage() {
             <CardMenu
               buttonClassName="bg-card/85 backdrop-blur-sm shadow-sm"
               options={[
-                { label: 'Editar', icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
-                { label: 'Eliminar', icon: 'delete', danger: true, onClick: () => setDeleteTarget({ id: auto.id, name: `${auto.brand} ${auto.model}` }) },
+                { label: t('app.edit'), icon: 'edit', onClick: () => navigate(`/autos/edit/${auto.id}`) },
+                { label: t('app.delete'), icon: 'delete', danger: true, onClick: () => setDeleteTarget({ id: auto.id, name: `${auto.brand} ${auto.model}` }) },
               ]}
             />
             <div className="aspect-[16/10] w-full bg-bg">
@@ -196,18 +207,20 @@ export default function AutosPage() {
       )}
       {deleteTarget && (
         <DeleteModal
-          title="Confirmar eliminación"
-          subtitle={`Auto: ${deleteTarget.name}`}
+          title={t('autos.delete_title')}
+          subtitle={t('autos.delete_subtitle').replace('{name}', deleteTarget.name)}
           onConfirm={handleDelete}
           onCancel={() => setDeleteTarget(null)}
         />
+      )}
+      </>
       )}
     </div>
   )
 }
 
-function EmptyCard({ icon, title, subtitle, actionLabel, onAction }: {
-  icon: string; title: string; subtitle: string; actionLabel: string; onAction: () => void
+function EmptyCard({ icon, title, subtitle }: {
+  icon: string; title: string; subtitle: string
 }) {
   return (
     <div className="bg-card rounded-ios shadow-ios p-8 sm:p-12 text-center max-w-md mx-auto mt-8">
@@ -215,14 +228,7 @@ function EmptyCard({ icon, title, subtitle, actionLabel, onAction }: {
         <Icon name={icon} className="w-full h-full" />
       </div>
       <h3 className="text-lg sm:text-xl font-semibold mb-2">{title}</h3>
-      <p className="text-text-secondary mb-6">{subtitle}</p>
-      <button
-        onClick={onAction}
-        className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-card border-2 border-dashed border-border rounded-ios text-primary font-semibold hover:border-primary hover:bg-primary/5 transition-colors min-w-48"
-      >
-        <Icon name="plus" className="w-5 h-5" />
-        {actionLabel}
-      </button>
+      <p className="text-text-secondary">{subtitle}</p>
     </div>
   )
 }

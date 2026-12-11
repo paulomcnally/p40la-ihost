@@ -52,7 +52,7 @@ func (t *Toolset) list(ctx context.Context, _ *mcp.CallToolRequest, input ListIn
 			continue
 		}
 		if needle != "" {
-			haystack := normalizeText(strings.Join([]string{auto.Brand, auto.Model, auto.Placa, auto.VIN}, " "))
+			haystack := normalizeText(strings.Join([]string{auto.Brand, auto.Model, auto.Placa, auto.VIN, auto.VehicleType}, " "))
 			if !strings.Contains(haystack, needle) {
 				continue
 			}

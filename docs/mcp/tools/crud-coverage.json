@@ -93,17 +93,27 @@
     },
     {
       "entity": "autos",
-      "kind": "support",
+      "kind": "crud",
       "specs": [
         "SPEC-167",
-        "SPEC-175"
+        "SPEC-175",
+        "SPEC-191"
       ],
       "migrations": [
         "0067_entity_photos.up.sql",
         "0067_entity_photos.down.sql",
         "0070_auto_fuel_logs.up.sql",
-        "0070_auto_fuel_logs.down.sql"
-      ]
+        "0070_auto_fuel_logs.down.sql",
+        "0078_add_auto_vehicle_type.up.sql",
+        "0078_add_auto_vehicle_type.down.sql"
+      ],
+      "operations": {
+        "create": "autos_create",
+        "read": "autos_list",
+        "list": "autos_list",
+        "update": "autos_update",
+        "delete": "autos_delete"
+      }
     },
     {
       "entity": "homes",

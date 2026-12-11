@@ -35,11 +35,11 @@ func newFuelLogFixture(t *testing.T) *fuelLogFixture {
 	categoryStorage := storage.NewInstitutionCategoryStorage(database)
 	currencyStorage := storage.NewCurrencyStorage(database)
 
-	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", models.AutoFuelTypeDiesel)
+	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", models.AutoFuelTypeDiesel, models.VehicleTypeCar)
 	if err != nil {
 		t.Fatalf("crear auto diésel: %v", err)
 	}
-	electric, err := autoStorage.Create(ctx, 2025, "Leaf Demo", "Nissan Demo", "blue", "vehicle", "", "", "", "DEMO-002", models.AutoFuelTypeElectric)
+	electric, err := autoStorage.Create(ctx, 2025, "Leaf Demo", "Nissan Demo", "blue", "vehicle", "", "", "", "DEMO-002", models.AutoFuelTypeElectric, models.VehicleTypeCar)
 	if err != nil {
 		t.Fatalf("crear auto eléctrico: %v", err)
 	}

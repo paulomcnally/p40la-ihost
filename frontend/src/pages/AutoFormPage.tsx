@@ -8,9 +8,11 @@ import { useToast } from '../components/Toast'
 import Select from '../components/Select'
 import PhotoField from '../components/PhotoField'
 import { AUTO_COLORS, isAutoColor } from '../constants/autoColors'
-import type { Auto, AutoFuelType } from '../types'
+import { VEHICLE_TYPES, defaultVehicleIcon, vehicleCapabilities } from '../constants/vehicleTypes'
+import type { Auto, AutoFuelType, AutoVehicleType } from '../types'
 
-const vehicleIcons = ['van', 'truck', 'vehicle', 'moto']
+const vehicleIcons = ['van', 'truck', 'vehicle', 'moto', 'bicycle', 'scooter']
+const defaultIcons = new Set(['vehicle', 'moto', 'bicycle', 'scooter'])
 
 const fieldClass =
   'w-full px-3 py-2 bg-card text-text border border-border rounded-ios-sm focus:outline-none focus:border-primary min-h-[44px]'
@@ -30,6 +32,9 @@ export default function AutoFormPage() {
   const [chasis, setChasis] = useState('')
   const [vin, setVin] = useState('')
   const [placa, setPlaca] = useState('')
+  const [vehicleType, setVehicleType] = useState<AutoVehicleType | ''>('')
+  const [typeError, setTypeError] = useState(false)
+  const [fuelError, setFuelError] = useState(false)
   const [fuelType, setFuelType] = useState<AutoFuelType | ''>('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoRemoved, setPhotoRemoved] = useState(false)
@@ -52,6 +57,7 @@ export default function AutoFormPage() {
           setChasis(auto.chasis)
           setVin(auto.vin)
           setPlaca(auto.placa)
+          setVehicleType(auto.vehicle_type ?? 'car')
           setFuelType(auto.fuel_type ?? '')
           if (auto.photo_updated_at) {
             setPhotoPreview(api.autos.photoUrl(auto.id, auto.photo_updated_at))
@@ -93,19 +99,50 @@ export default function AutoFormPage() {
 
   usePageTitle(isEdit ? (brand ? `${brand} ${model}`.trim() : null) : t('autos.create'))
 
+  const capabilities = vehicleCapabilities(vehicleType)
+
+  const handleTypeChange = (value: string | number) => {
+    const next = String(value) as AutoVehicleType
+    setVehicleType(next)
+    setTypeError(false)
+    if (!vehicleCapabilities(next).fuelLogs) {
+      setFuelType('')
+      setFuelError(false)
+    }
+    if (defaultIcons.has(icon)) {
+      setIcon(defaultVehicleIcon(next))
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!color) {
       showToast(t('autos.color_required'), 'error')
       return
     }
-    if (!fuelType) {
-      showToast(t('autos.fuel_type_required'), 'error')
+    if (!vehicleType) {
+      setTypeError(true)
+      return
+    }
+    if (capabilities.fuelLogs && !fuelType) {
+      setFuelError(true)
       return
     }
     setLoading(true)
     try {
-      const data: Partial<Auto> = { year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type: fuelType }
+      const data: Partial<Auto> = {
+        year,
+        model,
+        brand,
+        color,
+        icon,
+        motor,
+        chasis,
+        vin,
+        placa,
+        fuel_type: capabilities.fuelLogs ? fuelType : '',
+        vehicle_type: vehicleType,
+      }
       let saved: Auto | null = null
       if (isEdit) {
         saved = await api.autos.update(Number(id), data)
@@ -158,6 +195,26 @@ export default function AutoFormPage() {
           onRemove={handlePhotoRemove}
         />
         <div>
+          <label htmlFor="auto-vehicle-type" className="block text-sm font-medium mb-1">{t('autos.type')}</label>
+          <Select
+            id="auto-vehicle-type"
+            options={VEHICLE_TYPES.map((code) => ({
+              value: code,
+              label: t(`autos.types.${code}`),
+              icon: defaultVehicleIcon(code),
+            }))}
+            value={vehicleType}
+            onChange={handleTypeChange}
+            placeholder={t('autos.type_placeholder')}
+            ariaRequired
+            ariaInvalid={typeError}
+          />
+          <p className="mt-1 text-xs text-text-secondary">{t('autos.type_hint')}</p>
+          {typeError && (
+            <p role="alert" className="mt-1 text-sm text-danger">{t('autos.type_required')}</p>
+          )}
+        </div>
+        <div>
           <label className="block text-sm font-medium mb-1">{t('autos.year')}</label>
           <input
             type="number"
@@ -203,6 +260,7 @@ export default function AutoFormPage() {
             emptyLabel={t('app.no_results')}
           />
         </div>
+        {capabilities.fuelLogs && (
         <div>
           <label className="block text-sm font-medium mb-1">
             {t('autos.motor')}{' '}
@@ -216,6 +274,8 @@ export default function AutoFormPage() {
             className={fieldClass}
           />
         </div>
+        )}
+        {capabilities.fuelLogs && (
         <div>
           <label className="block text-sm font-medium mb-1">
             {t('autos.chasis')}{' '}
@@ -229,19 +289,21 @@ export default function AutoFormPage() {
             className={fieldClass}
           />
         </div>
+        )}
         <div>
           <label className="block text-sm font-medium mb-1">
-            {t('autos.vin')}{' '}
+            {capabilities.plate ? t('autos.vin') : t('autos.serial')}{' '}
             <span className="text-text-secondary font-normal">{t('autos.optional')}</span>
           </label>
           <input
             type="text"
             value={vin}
             onChange={(e) => setVin(e.target.value.toUpperCase())}
-            placeholder={t('autos.vin_placeholder')}
+            placeholder={capabilities.plate ? t('autos.vin_placeholder') : t('autos.serial_placeholder')}
             className={fieldClass}
           />
         </div>
+        {capabilities.plate && (
         <div>
           <label className="block text-sm font-medium mb-1">
             {t('autos.placa')}{' '}
@@ -255,6 +317,8 @@ export default function AutoFormPage() {
             className={fieldClass}
           />
         </div>
+        )}
+        {capabilities.fuelLogs && (
         <div>
           <label className="block text-sm font-medium mb-1">{t('autos.fuel_type')}</label>
           <Select
@@ -264,10 +328,19 @@ export default function AutoFormPage() {
               { value: 'electric', label: t('autos.fuel_types.electric') },
             ]}
             value={fuelType}
-            onChange={(value) => setFuelType(String(value) as AutoFuelType)}
+            onChange={(value) => {
+              setFuelType(String(value) as AutoFuelType)
+              setFuelError(false)
+            }}
             placeholder={t('autos.fuel_type_placeholder')}
+            ariaRequired
+            ariaInvalid={fuelError}
           />
+          {fuelError && (
+            <p role="alert" className="mt-1 text-sm text-danger">{t('autos.fuel_type_required')}</p>
+          )}
         </div>
+        )}
         <div>
           <label className="block text-sm font-medium mb-2">{t('autos.icon')}</label>
           <div className="grid grid-cols-4 gap-2">

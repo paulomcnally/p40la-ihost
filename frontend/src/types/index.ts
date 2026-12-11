@@ -311,6 +311,7 @@ export interface Settings {
 
 export type AutoFuelType = 'gasoline' | 'diesel' | 'electric'
 export type AutoFuelUnit = 'liters' | 'gallons'
+export type AutoVehicleType = 'car' | 'motorcycle' | 'bicycle' | 'e_scooter' | 'other'
 
 export interface Auto {
   id: number
@@ -324,6 +325,7 @@ export interface Auto {
   vin: string
   placa: string
   fuel_type?: AutoFuelType | ''
+  vehicle_type?: AutoVehicleType
   photo_updated_at?: string | null
   created_at: string
   updated_at: string

@@ -38,6 +38,7 @@ import type {
 } from '../types'
 import { resolveCurrency } from '../utils/currency'
 import { autoSubtitle } from '../utils/auto'
+import { vehicleCapabilities } from '../constants/vehicleTypes'
 import { sortInsurancePolicies } from '../utils/policyCountdown'
 
 type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres' | 'finanzas' | 'combustible'
@@ -55,7 +56,7 @@ export default function AutoShowPage() {
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const tab: TabKey =
+  const requestedTab: TabKey =
     tabParam === 'seguros' || tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' || tabParam === 'combustible' ? tabParam : 'finanzas'
   const setTab = (key: TabKey) => {
     const next = new URLSearchParams(searchParams)
@@ -290,6 +291,21 @@ export default function AutoShowPage() {
   if (loading) return <LoadingSpinner />
   if (!auto) return <div className="text-center text-text-secondary p-8">Auto no encontrado</div>
 
+  const capabilities = vehicleCapabilities(auto.vehicle_type)
+  const hasInspections = (inspections?.items.length ?? 0) > 0
+  const showInspections = capabilities.inspection || hasInspections
+  const showInsurance = capabilities.insurance || insurance.length > 0 || claims.length > 0
+  const showFuel = capabilities.fuelLogs || fuelLogs.length > 0
+  const visibleTabs: TabKey[] = [
+    'finanzas',
+    'alquileres',
+    'mantenimientos',
+    ...(showInspections ? ['inspecciones' as const] : []),
+    ...(showInsurance ? ['seguros' as const] : []),
+    ...(showFuel ? ['combustible' as const] : []),
+  ]
+  const tab: TabKey = visibleTabs.includes(requestedTab) ? requestedTab : 'finanzas'
+
   const { current: currentInsurance, expired: expiredInsurance } = sortInsurancePolicies(insurance)
   const groupedByInstitution = currentInsurance.reduce((acc, item) => {
     const key = item.institution_name.trim()
@@ -311,7 +327,7 @@ export default function AutoShowPage() {
     { value: 'approved', label: t('autos.claims.filter.approved') },
     { value: 'cancelled', label: t('autos.claims.filter.cancelled') },
   ]
-  const addClaimMenu = (
+  const addClaimMenu = capabilities.insurance ? (
     <CardMenu
       inline
       size="lg"
@@ -324,8 +340,8 @@ export default function AutoShowPage() {
         },
       ]}
     />
-  )
-  const addInsuranceMenu = (
+  ) : null
+  const addInsuranceMenu = capabilities.insurance ? (
     <CardMenu
       inline
       size="lg"
@@ -333,8 +349,8 @@ export default function AutoShowPage() {
         { label: t('autos.insurance.add'), icon: 'plus', onClick: () => setShowAddModal(true) },
       ]}
     />
-  )
-  const fuelMenu = (
+  ) : null
+  const fuelMenu = capabilities.fuelLogs ? (
     <CardMenu
       inline
       size="lg"
@@ -349,7 +365,7 @@ export default function AutoShowPage() {
         },
       ]}
     />
-  )
+  ) : null
   const today = new Date()
   const currentYear = today.getFullYear()
   const monthPrefix = `${currentYear}-${String(today.getMonth() + 1).padStart(2, '0')}`
@@ -426,18 +442,24 @@ export default function AutoShowPage() {
           { key: 'finanzas', label: t('autos.tabs.finances'), icon: 'chart' },
           { key: 'alquileres', label: t('autos.tabs.rentals'), icon: 'key', count: rentals.length },
           { key: 'mantenimientos', label: t('autos.tabs.maintenances'), icon: 'wrench', count: maintenances?.items.length ?? 0 },
-          { key: 'inspecciones', label: t('autos.tabs.inspections'), icon: 'calendar', count: inspections?.items.length ?? 0,
+          ...(showInspections ? [{ key: 'inspecciones' as const, label: t('autos.tabs.inspections'), icon: 'calendar', count: inspections?.items.length ?? 0,
             dot: inspections && inspections.schedule.status !== 'ok'
-              ? (inspections.schedule.status === 'overdue' ? 'danger' : 'warning')
-              : undefined },
-          { key: 'seguros', label: t('autos.tabs.insurance'), icon: 'insurance', count: currentInsurance.length,
-            dot: expiredInsurance.length > 0 ? 'danger' : undefined },
-          { key: 'combustible', label: t('autos.tabs.fuel'), icon: 'fuel', count: fuelLogs.length },
+              ? (inspections.schedule.status === 'overdue' ? 'danger' as const : 'warning' as const)
+              : undefined }] : []),
+          ...(showInsurance ? [{ key: 'seguros' as const, label: t('autos.tabs.insurance'), icon: 'insurance', count: currentInsurance.length,
+            dot: expiredInsurance.length > 0 ? 'danger' as const : undefined }] : []),
+          ...(showFuel ? [{ key: 'combustible' as const, label: t('autos.tabs.fuel'), icon: 'fuel', count: fuelLogs.length }] : []),
         ]}
       />
 
       {tab === 'seguros' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
+        {!capabilities.insurance && (
+          <div className="mb-4 rounded-ios-sm border border-border bg-bg p-3">
+            <p className="text-sm font-medium">{t('autos.not_applicable')}</p>
+            <p className="mt-1 text-xs text-text-secondary">{t('autos.not_applicable_history')}</p>
+          </div>
+        )}
         {insurance.length === 0 ? (
           <>
             <div className="flex justify-end mb-2">{addInsuranceMenu}</div>
@@ -590,6 +612,12 @@ export default function AutoShowPage() {
 
       {tab === 'combustible' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
+        {!capabilities.fuelLogs && (
+          <div className="mb-4 rounded-ios-sm border border-border bg-bg p-3">
+            <p className="text-sm font-medium">{t('autos.not_applicable')}</p>
+            <p className="mt-1 text-xs text-text-secondary">{t('autos.not_applicable_history')}</p>
+          </div>
+        )}
         {auto.fuel_type === 'electric' ? (
           <div className="text-center py-8">
             <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
@@ -865,6 +893,13 @@ export default function AutoShowPage() {
 
       {tab === 'inspecciones' && (
       <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
+        {!capabilities.inspection && (
+          <div className="mb-4 rounded-ios-sm border border-border bg-bg p-3">
+            <p className="text-sm font-medium">{t('autos.not_applicable')}</p>
+            <p className="mt-1 text-xs text-text-secondary">{t('autos.not_applicable_history')}</p>
+          </div>
+        )}
+        {capabilities.inspection && (
         <div className="flex justify-end mb-4">
           <CardMenu
             inline
@@ -874,6 +909,7 @@ export default function AutoShowPage() {
             ]}
           />
         </div>
+        )}
 
         {inspections && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-ios-sm border border-border bg-bg p-3 mb-4">
@@ -889,6 +925,7 @@ export default function AutoShowPage() {
                 {t('autos.inspections.ignored_years')}: {inspections.schedule.ignored_years.join(', ')}
               </span>
             )}
+            {capabilities.inspection && (
             <button
               type="button"
               onClick={() => setShowInspectionModal(true)}
@@ -897,6 +934,7 @@ export default function AutoShowPage() {
               <Icon name="plus" className="w-3.5 h-3.5" />
               {t('autos.inspections.register_pending').replace('{year}', String(inspections.schedule.next_due_year))}
             </button>
+            )}
           </div>
         )}
 

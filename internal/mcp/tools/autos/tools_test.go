@@ -22,6 +22,8 @@ type fakeAPI struct {
 	updateReq    *api.AutoRequest
 	updateResult *api.Auto
 	updateErr    error
+	deleteErr    error
+	deletedID    *int64
 
 	available    []api.AvailableService
 	availableErr error
@@ -170,6 +172,11 @@ func (f *fakeAPI) CreateAuto(_ context.Context, req api.AutoRequest) (*api.Auto,
 		return f.createResult, nil
 	}
 	return &api.Auto{ID: 5, Year: req.Year, Brand: req.Brand, Model: req.Model, Color: req.Color, Icon: req.Icon, Placa: req.Placa, FuelType: req.FuelType}, nil
+}
+
+func (f *fakeAPI) DeleteAuto(_ context.Context, id int64) error {
+	f.deletedID = &id
+	return f.deleteErr
 }
 
 func (f *fakeAPI) UpdateAuto(_ context.Context, _ int64, req api.AutoRequest) (*api.Auto, error) {

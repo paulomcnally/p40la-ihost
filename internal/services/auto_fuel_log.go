@@ -58,6 +58,9 @@ func (s *AutoFuelLogService) Create(ctx context.Context, autoID int64, input mod
 	if err != nil {
 		return nil, err
 	}
+	if err := ensureVehicleCapability(auto, "fuel_logs"); err != nil {
+		return nil, err
+	}
 	if err := s.applyDefaults(ctx, auto, &input); err != nil {
 		return nil, err
 	}

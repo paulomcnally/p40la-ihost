@@ -218,6 +218,8 @@ func (contractAPI) UpdateAuto(context.Context, int64, api.AutoRequest) (*api.Aut
 	return &api.Auto{}, nil
 }
 
+func (contractAPI) DeleteAuto(context.Context, int64) error { return nil }
+
 func (contractAPI) ListAvailableServices(context.Context, int64) ([]api.AvailableService, error) {
 	return nil, nil
 }

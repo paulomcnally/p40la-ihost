@@ -96,6 +96,16 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
 	}, t.update)
 
+	destructiveDelete := true
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "autos_delete",
+		Description: "Elimina un vehículo y su historial (mantenimientos, inspecciones, cargas y reclamos). " +
+			"Requiere auto_id. Con pólizas o alquileres asociados devuelve auto_has_dependencies (409). " +
+			"dry_run viene activado por defecto y la vista previa advierte qué historial se arrastra; para borrar se " +
+			"requiere dry_run=false y P40LA_MCP_ALLOW_WRITES=true.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructiveDelete, OpenWorldHint: &openWorld},
+	}, t.deleteAuto)
+
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_maintenance_register",
 		Description: "Registra un mantenimiento de un auto con fecha, kilometraje, taller, moneda y descripción; " +
