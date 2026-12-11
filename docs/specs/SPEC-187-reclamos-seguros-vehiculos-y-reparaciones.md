@@ -1,20 +1,22 @@
 ---
 title: "Reclamos en seguros de vehículos y vínculo con reparaciones"
 id: "SPEC-187"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-10"
 updated: "2026-12-10"
+release: "v0.5.42 — 2026-12-10 — app https://github.com/paulomcnally/p40la-ihost/actions/runs/48721832917 — MCP mcp-v0.6.16 https://github.com/paulomcnally/p40la-ihost/actions/runs/48721836823 — merge 9cca6779 — bump 1a74c3cf"
 github_issue: 190
 ---
 
 # Reclamos en seguros de vehículos y vínculo con reparaciones
 
 **ID**: SPEC-187  
-**Estado**: pending_release  
+**Estado**: released  
 **Autor**: opencode  
 **Creado**: 2026-12-10  
-**Actualizado**: 2026-12-10
+**Actualizado**: 2026-12-10  
+**Release**: app `v0.5.42` (2026-12-10, [workflow 48721832917](https://github.com/paulomcnally/p40la-ihost/actions/runs/48721832917)) · MCP `mcp-v0.6.16` ([workflow 48721836823](https://github.com/paulomcnally/p40la-ihost/actions/runs/48721836823)) · merge `9cca6779` · bump `1a74c3cf`
 
 ---
 
@@ -845,4 +847,5 @@ Todas quedan afectadas solo por dependencia de manifiesto (`internal/models/`, `
 |-------|-------|-------------|
 | 2026-12-10 | opencode | Creación inicial de la especificación |
 | 2026-12-10 | opencode | Issue #190 creado; spec lista para implementar (`pending_execution`) |
-| 2026-12-11 | opencode | QA APROBADO (AGE-115) y Security APROBADO (AGE-118); spec preparada para release (`pending_release`) |
+| 2026-12-10 | opencode | QA APROBADO (AGE-115) y Security APROBADO (AGE-118); spec preparada para release (`pending_release`) |
+| 2026-12-10 | opencode | Release `v0.5.42` / `mcp-v0.6.16`; merge `9cca6779`, bump `1a74c3cf`; issue #190 cerrado |
