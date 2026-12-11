@@ -22,7 +22,7 @@ func NewAutoStorage(db *sql.DB) *AutoStorage {
 // List devuelve todos los autos.
 func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, created_at, updated_at, photo_updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, vehicle_type, created_at, updated_at, photo_updated_at
 		FROM autos
 		ORDER BY brand, model
 	`)
@@ -37,7 +37,7 @@ func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 // GetByID busca un auto por su ID.
 func (s *AutoStorage) GetByID(ctx context.Context, id int64) (*models.Auto, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, created_at, updated_at, photo_updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, vehicle_type, created_at, updated_at, photo_updated_at
 		FROM autos
 		WHERE id = ?
 	`, id)
@@ -45,10 +45,10 @@ func (s *AutoStorage) GetByID(ctx context.Context, id int64) (*models.Auto, erro
 }
 
 // Create inserta un nuevo auto.
-func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType string) (*models.Auto, error) {
+func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string) (*models.Auto, error) {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO autos (year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType)
+		INSERT INTO autos (year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, vehicle_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType)
 	if err != nil {
 		return nil, fmt.Errorf("insertar auto: %w", err)
 	}
@@ -60,27 +60,47 @@ func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, colo
 }
 
 // Update actualiza un auto existente.
-func (s *AutoStorage) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType string) (*models.Auto, error) {
+func (s *AutoStorage) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string) (*models.Auto, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE autos
-		SET year = ?, model = ?, brand = ?, color = ?, icon = ?, motor = ?, chasis = ?, vin = ?, placa = ?, fuel_type = ?, updated_at = CURRENT_TIMESTAMP
+		SET year = ?, model = ?, brand = ?, color = ?, icon = ?, motor = ?, chasis = ?, vin = ?, placa = ?, fuel_type = ?, vehicle_type = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?
-	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, id)
+	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType, id)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar auto: %w", err)
 	}
 	return s.GetByID(ctx, id)
 }
 
-// Delete elimina un auto.
-func (s *AutoStorage) Delete(ctx context.Context, id int64) error {
-	_, err := s.db.ExecContext(ctx, `
+// Delete elimina un auto. Devuelve false si el ID ya no existe (SPEC-191).
+func (s *AutoStorage) Delete(ctx context.Context, id int64) (bool, error) {
+	result, err := s.db.ExecContext(ctx, `
 		DELETE FROM autos WHERE id = ?
 	`, id)
 	if err != nil {
-		return fmt.Errorf("eliminar auto: %w", err)
+		return false, fmt.Errorf("eliminar auto: %w", err)
 	}
-	return nil
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("verificar borrado de auto: %w", err)
+	}
+	return affected > 0, nil
+}
+
+// HasDependencies indica si el auto tiene pólizas, alquileres o es destino de
+// un servicio scope=auto (SPEC-191 REQ-012). El borrado nunca debe fallar por
+// una FK sin cascada.
+func (s *AutoStorage) HasDependencies(ctx context.Context, id int64) (bool, error) {
+	var exists int
+	err := s.db.QueryRowContext(ctx, `
+		SELECT EXISTS(SELECT 1 FROM auto_services WHERE auto_id = ?)
+		    OR EXISTS(SELECT 1 FROM auto_rentals WHERE auto_id = ?)
+		    OR EXISTS(SELECT 1 FROM services WHERE auto_id = ? AND scope = 'auto')
+	`, id, id, id).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("verificar dependencias del auto: %w", err)
+	}
+	return exists == 1, nil
 }
 
 // ListWithoutInsurance devuelve los autos que no tienen ningún seguro asociado.
@@ -91,6 +111,7 @@ func (s *AutoStorage) ListWithoutInsurance(ctx context.Context) ([]models.AutoAl
 		WHERE NOT EXISTS (
 			SELECT 1 FROM auto_services asv WHERE asv.auto_id = a.id
 		)
+		  AND a.vehicle_type IN ('car', 'motorcycle')
 		ORDER BY a.brand, a.model
 	`)
 	if err != nil {
@@ -124,6 +145,7 @@ func (s *AutoStorage) ListWithExpiredInsurance(ctx context.Context) ([]models.Au
 		JOIN services s ON s.id = asv.service_id
 		WHERE s.end_date IS NOT NULL
 		  AND s.end_date < date('now')
+		  AND a.vehicle_type IN ('car', 'motorcycle')
 		  AND NOT EXISTS (
 		      SELECT 1 FROM auto_services asv2
 		      JOIN services s2 ON s2.id = asv2.service_id
@@ -168,7 +190,7 @@ func scanAutoRecord(scan func(...any) error, a *models.Auto) error {
 	var photoUpdatedAt sql.NullTime
 	if err := scan(
 		&a.ID, &a.Year, &a.Model, &a.Brand, &a.Color, &a.Icon, &a.Motor, &a.Chasis,
-		&a.VIN, &a.Placa, &a.FuelType, &a.CreatedAt, &a.UpdatedAt, &photoUpdatedAt,
+		&a.VIN, &a.Placa, &a.FuelType, &a.VehicleType, &a.CreatedAt, &a.UpdatedAt, &photoUpdatedAt,
 	); err != nil {
 		return err
 	}

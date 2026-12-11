@@ -22,7 +22,7 @@ func TestAutoServiceCreateConCamposOpcionalesVacios(t *testing.T) {
 	svc := newTestAutoService(t)
 	ctx := context.Background()
 
-	auto, err := svc.Create(ctx, 2026, "Corolla", "Toyota", "WHITE", "", "", "", "", "", "")
+	auto, err := svc.Create(ctx, 2026, "Corolla", "Toyota", "WHITE", "", "", "", "", "", "", "")
 	if err != nil {
 		t.Fatalf("crear auto con opcionales vacíos: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestAutoServiceCreateColorInvalido(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := svc.Create(ctx, 2026, "Corolla", "Toyota", tc.color, "vehicle", "", "", "", "", "")
+			_, err := svc.Create(ctx, 2026, "Corolla", "Toyota", tc.color, "vehicle", "", "", "", "", "", "")
 			if err == nil || err.Error() != tc.want {
 				t.Fatalf("esperado error %q, got %v", tc.want, err)
 			}
@@ -64,12 +64,12 @@ func TestAutoServiceUpdatePermiteLimpiarOpcionales(t *testing.T) {
 	svc := newTestAutoService(t)
 	ctx := context.Background()
 
-	auto, err := svc.Create(ctx, 2020, "Hilux", "Toyota", "black", "truck", "2ZR12345678", "JTDBU4EE1B9123456", "JTDBU4EE1B9123456", "ABC123", "")
+	auto, err := svc.Create(ctx, 2020, "Hilux", "Toyota", "black", "truck", "2ZR12345678", "JTDBU4EE1B9123456", "JTDBU4EE1B9123456", "ABC123", "", "")
 	if err != nil {
 		t.Fatalf("crear auto: %v", err)
 	}
 
-	updated, err := svc.Update(ctx, auto.ID, 2020, "Hilux", "Toyota", "silver", "truck", "", "", "", "", "")
+	updated, err := svc.Update(ctx, auto.ID, 2020, "Hilux", "Toyota", "silver", "truck", "", "", "", "", "", "")
 	if err != nil {
 		t.Fatalf("actualizar auto: %v", err)
 	}
@@ -99,7 +99,7 @@ func TestAutoServiceRequiereCamposObligatorios(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := svc.Create(ctx, tc.year, tc.model, tc.brand, tc.color, "vehicle", "", "", "", "", "")
+			_, err := svc.Create(ctx, tc.year, tc.model, tc.brand, tc.color, "vehicle", "", "", "", "", "", "")
 			if err == nil || err.Error() != tc.want {
 				t.Fatalf("esperado error %q, got %v", tc.want, err)
 			}

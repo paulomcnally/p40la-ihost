@@ -105,7 +105,11 @@ func (s *AutoClaimService) Get(ctx context.Context, autoID, claimID int64) (*mod
 
 // Create registra un reclamo copiando la cobertura de la póliza.
 func (s *AutoClaimService) Create(ctx context.Context, autoID int64, input models.AutoClaimInput) (*models.AutoClaimDetail, error) {
-	if _, err := s.requireAuto(ctx, autoID); err != nil {
+	auto, err := s.requireAuto(ctx, autoID)
+	if err != nil {
+		return nil, err
+	}
+	if err := ensureVehicleCapability(auto, "insurance"); err != nil {
 		return nil, err
 	}
 	coverage, service, err := s.resolvePolicy(ctx, autoID, input.ServiceID)

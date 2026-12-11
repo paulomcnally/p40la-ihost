@@ -1458,14 +1458,14 @@
             ]
           },
           "fuel_type": {
-            "description": "Tipo de combustible: gasoline, diesel o electric (opcional)",
+            "description": "Tipo de combustible: gasoline, diesel o electric (opcional; solo aplica a car y motorcycle)",
             "type": [
               "null",
               "string"
             ]
           },
           "icon": {
-            "description": "Ícono del auto; default vehicle",
+            "description": "Ícono del auto; por defecto el del tipo de vehículo",
             "type": [
               "null",
               "string"
@@ -1484,6 +1484,13 @@
           },
           "placa": {
             "description": "Placa (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vehicle_type": {
+            "description": "Tipo de vehículo: car, motorcycle, bicycle, e_scooter u other; por defecto car",
             "type": [
               "null",
               "string"
@@ -1511,6 +1518,36 @@
       },
       "annotations": {
         "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "autos_delete",
+      "description": "Elimina un vehículo y su historial (mantenimientos, inspecciones, cargas y reclamos). Requiere auto_id. Con pólizas o alquileres asociados devuelve auto_has_dependencies (409). dry_run viene activado por defecto y la vista previa advierte qué historial se arrastra; para borrar se requiere dry_run=false y P40LA_MCP_ALLOW_WRITES=true.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del vehículo a eliminar (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "auto_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
@@ -1849,7 +1886,7 @@
             ]
           },
           "icon": {
-            "description": "Ícono del auto; default vehicle",
+            "description": "Ícono del auto; si se omite conserva el actual",
             "type": [
               "null",
               "string"
@@ -1868,6 +1905,13 @@
           },
           "placa": {
             "description": "Placa; vacío para limpiarla",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vehicle_type": {
+            "description": "Tipo de vehículo: car, motorcycle, bicycle, e_scooter u other; si se omite conserva el actual",
             "type": [
               "null",
               "string"

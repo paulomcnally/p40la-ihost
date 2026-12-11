@@ -18,17 +18,18 @@ var (
 
 // AutoOutput es un auto resumido para las respuestas del MCP.
 type AutoOutput struct {
-	ID       int64  `json:"id"`
-	Year     int64  `json:"year"`
-	Brand    string `json:"brand"`
-	Model    string `json:"model"`
-	Color    string `json:"color"`
-	Icon     string `json:"icon"`
-	Motor    string `json:"motor,omitempty"`
-	Chasis   string `json:"chasis,omitempty"`
-	VIN      string `json:"vin,omitempty"`
-	Placa    string `json:"placa,omitempty"`
-	FuelType string `json:"fuel_type,omitempty"`
+	ID          int64  `json:"id"`
+	Year        int64  `json:"year"`
+	Brand       string `json:"brand"`
+	Model       string `json:"model"`
+	Color       string `json:"color"`
+	Icon        string `json:"icon"`
+	Motor       string `json:"motor,omitempty"`
+	Chasis      string `json:"chasis,omitempty"`
+	VIN         string `json:"vin,omitempty"`
+	Placa       string `json:"placa,omitempty"`
+	FuelType    string `json:"fuel_type,omitempty"`
+	VehicleType string `json:"vehicle_type,omitempty"`
 }
 
 // WriteOutput es la respuesta común de las tools de escritura.
@@ -53,17 +54,18 @@ func autoOutput(auto *api.Auto) *AutoOutput {
 		return nil
 	}
 	return &AutoOutput{
-		ID:       auto.ID,
-		Year:     auto.Year,
-		Brand:    auto.Brand,
-		Model:    auto.Model,
-		Color:    auto.Color,
-		Icon:     auto.Icon,
-		Motor:    auto.Motor,
-		Chasis:   auto.Chasis,
-		VIN:      auto.VIN,
-		Placa:    auto.Placa,
-		FuelType: auto.FuelType,
+		ID:          auto.ID,
+		Year:        auto.Year,
+		Brand:       auto.Brand,
+		Model:       auto.Model,
+		Color:       auto.Color,
+		Icon:        auto.Icon,
+		Motor:       auto.Motor,
+		Chasis:      auto.Chasis,
+		VIN:         auto.VIN,
+		Placa:       auto.Placa,
+		FuelType:    auto.FuelType,
+		VehicleType: auto.VehicleType,
 	}
 }
 
@@ -102,6 +104,12 @@ func hintForCode(code string) string {
 		return "El reclamo tiene reparaciones asociadas; desasociá o borrá las reparaciones antes de eliminarlo o desaprobarlo."
 	case "service_has_claims":
 		return "La póliza tiene reclamos asociados; no se puede desasociar ni eliminar mientras existan."
+	case "capability_not_applicable":
+		return "La función no aplica al tipo de vehículo. Revisá vehicle_type con autos_list; solo car y motorcycle admiten combustible, seguro e inspección."
+	case "auto_has_dependencies":
+		return "El vehículo tiene pólizas o alquileres asociados. Eliminá esos registros antes de borrarlo."
+	case "vehicle_type_invalid":
+		return "vehicle_type debe ser car, motorcycle, bicycle, e_scooter u other."
 	default:
 		return ""
 	}

@@ -318,7 +318,11 @@
         "internal/api/auto_handlers.go",
         "internal/storage/auto.go",
         "internal/storage/auto_service.go",
-        "internal/mcp/api/residential.go"
+        "internal/mcp/api/residential.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql",
+        "internal/services/auto.go"
       ],
       "endpoints": [
         "POST /api/services",
@@ -409,7 +413,10 @@
         "internal/storage/auto.go",
         "internal/storage/auto_maintenance.go",
         "internal/storage/auto_inspection.go",
-        "internal/storage/auto_service.go"
+        "internal/storage/auto_service.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "GET /api/autos",
@@ -444,7 +451,10 @@
         "internal/storage/auto.go",
         "internal/storage/auto_maintenance.go",
         "internal/storage/auto_inspection.go",
-        "internal/storage/auto_service.go"
+        "internal/storage/auto_service.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "POST /api/autos"
@@ -478,7 +488,10 @@
         "internal/storage/auto.go",
         "internal/storage/auto_maintenance.go",
         "internal/storage/auto_inspection.go",
-        "internal/storage/auto_service.go"
+        "internal/storage/auto_service.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}",
@@ -488,6 +501,39 @@
         "internal/mcp/tools/autos/tools_test.go",
         "internal/mcp/tools/autos/protocol_test.go",
         "internal/mcp/tools/all/contract_test.go"
+      ]
+    },
+    {
+      "name": "autos_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/delete.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_handlers.go",
+        "internal/services/auto.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto.go",
+        "internal/models/auto.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}",
+        "DELETE /api/autos/{id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/mcp_backend_contract_test.go",
+        "internal/api/auto_handlers_test.go",
+        "internal/services/auto_test.go"
       ]
     },
     {
@@ -567,7 +613,10 @@
         "internal/storage/auto.go",
         "internal/storage/auto_maintenance.go",
         "internal/storage/auto_inspection.go",
-        "internal/storage/auto_service.go"
+        "internal/storage/auto_service.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}",
@@ -614,7 +663,10 @@
         "migrations/0076_auto_claim_statuses.up.sql",
         "migrations/0076_auto_claim_statuses.down.sql",
         "migrations/0077_auto_claim_events.up.sql",
-        "migrations/0077_auto_claim_events.down.sql"
+        "migrations/0077_auto_claim_events.down.sql",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/available-services",
@@ -690,7 +742,10 @@
         "internal/models/auto_fuel_log.go",
         "internal/models/auto.go",
         "migrations/0070_auto_fuel_logs.up.sql",
-        "migrations/0070_auto_fuel_logs.down.sql"
+        "migrations/0070_auto_fuel_logs.down.sql",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "POST /api/autos/{id}/fuel-logs"
@@ -727,7 +782,10 @@
         "internal/models/auto_fuel_log.go",
         "internal/models/auto.go",
         "migrations/0070_auto_fuel_logs.up.sql",
-        "migrations/0070_auto_fuel_logs.down.sql"
+        "migrations/0070_auto_fuel_logs.down.sql",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "PUT /api/autos/{id}/fuel-logs/{log_id}"
@@ -1554,7 +1612,11 @@
         "internal/storage/auto.go",
         "internal/mcp/api/reads.go",
         "internal/mcp/tools/toolkit/read.go",
-        "internal/mcp/tools/toolkit/toolkit.go"
+        "internal/mcp/tools/toolkit/toolkit.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql",
+        "internal/services/auto.go"
       ],
       "endpoints": [
         "GET /api/autos/inspection-alerts"
@@ -2575,7 +2637,11 @@
         "internal/models/service.go",
         "internal/models/auto_service.go",
         "internal/models/institution.go",
-        "internal/mcp/api/residential.go"
+        "internal/mcp/api/residential.go",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql",
+        "internal/services/auto.go"
       ],
       "endpoints": [
         "GET /api/services/{id}",
@@ -2727,7 +2793,10 @@
         "internal/storage/auto_inspection.go",
         "internal/models/auto_inspection.go",
         "migrations/0068_auto_inspection_ignored.up.sql",
-        "migrations/0068_auto_inspection_ignored.down.sql"
+        "migrations/0068_auto_inspection_ignored.down.sql",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql"
       ],
       "endpoints": [
         "POST /api/autos/{id}/inspections/ignored",
@@ -3737,7 +3806,12 @@
         "migrations/0076_auto_claim_statuses.up.sql",
         "migrations/0076_auto_claim_statuses.down.sql",
         "migrations/0077_auto_claim_events.up.sql",
-        "migrations/0077_auto_claim_events.down.sql"
+        "migrations/0077_auto_claim_events.down.sql",
+        "internal/models/vehicle_type.go",
+        "migrations/0078_add_auto_vehicle_type.up.sql",
+        "migrations/0078_add_auto_vehicle_type.down.sql",
+        "internal/services/auto.go",
+        "internal/storage/auto.go"
       ],
       "endpoints": [
         "POST /api/autos/{id}/claims"

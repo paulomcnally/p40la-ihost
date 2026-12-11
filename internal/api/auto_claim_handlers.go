@@ -152,6 +152,11 @@ func respondClaimError(w http.ResponseWriter, err error) {
 		respondError(w, validation.Status, validation.Code, validation.Message)
 		return
 	}
+	var serviceValidation *services.ServiceValidationError
+	if errors.As(err, &serviceValidation) {
+		respondError(w, serviceValidation.Status, serviceValidation.Code, serviceValidation.Message)
+		return
+	}
 	switch {
 	case errors.Is(err, services.ErrAutoNotFound), errors.Is(err, services.ErrClaimNotFound):
 		respondError(w, http.StatusNotFound, "not_found", err.Error())

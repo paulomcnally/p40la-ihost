@@ -19,11 +19,18 @@ type AutoServiceService struct {
 	autoServiceStorage *storage.AutoServiceStorage
 	serviceStorage     *storage.ServiceStorage
 	claims             *storage.AutoClaimStorage
+	autos              *storage.AutoStorage
 }
 
 // NewAutoServiceService crea un nuevo AutoServiceService.
 func NewAutoServiceService(st *storage.AutoServiceStorage) *AutoServiceService {
 	return &AutoServiceService{autoServiceStorage: st}
+}
+
+// SetAutoStorage inyecta el storage de autos para validar la capacidad de
+// seguro del tipo de vehículo (SPEC-191).
+func (s *AutoServiceService) SetAutoStorage(st *storage.AutoStorage) {
+	s.autos = st
 }
 
 // SetServiceStorage inyecta el storage de servicios para validar el destino
@@ -50,6 +57,18 @@ func (s *AutoServiceService) ListByService(ctx context.Context, serviceID int64)
 
 // Create asocia un servicio como seguro a un auto.
 func (s *AutoServiceService) Create(ctx context.Context, autoID, serviceID int64, coverageType, policyNumber, certificate, insurerNumber string) (*models.AutoService, error) {
+	if s.autos != nil {
+		auto, err := s.autos.GetByID(ctx, autoID)
+		if err != nil {
+			return nil, err
+		}
+		if auto == nil {
+			return nil, ErrAutoNotFound
+		}
+		if err := ensureVehicleCapability(auto, "insurance"); err != nil {
+			return nil, err
+		}
+	}
 	if coverageType != "daños_a_terceros" && coverageType != "full_cover" {
 		return nil, fmt.Errorf("el tipo de cobertura debe ser 'daños_a_terceros' o 'full_cover'")
 	}
@@ -114,7 +133,17 @@ func (s *AutoServiceService) Delete(ctx context.Context, autoID, serviceID int64
 	return s.autoServiceStorage.Delete(ctx, autoID, serviceID)
 }
 
-// ListAvailableServices devuelve servicios disponibles para asociar.
+// ListAvailableServices devuelve servicios disponibles para asociar. Los
+// vehículos sin capacidad de seguro no ofrecen servicios (SPEC-191).
 func (s *AutoServiceService) ListAvailableServices(ctx context.Context, autoID int64) ([]models.Service, error) {
+	if s.autos != nil {
+		auto, err := s.autos.GetByID(ctx, autoID)
+		if err != nil {
+			return nil, err
+		}
+		if auto != nil && !models.VehicleCapabilitiesFor(auto.VehicleType).Insurance {
+			return []models.Service{}, nil
+		}
+	}
 	return s.autoServiceStorage.ListAvailableServices(ctx, autoID)
 }

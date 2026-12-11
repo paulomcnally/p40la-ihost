@@ -71,7 +71,11 @@ func (h *AutoServiceHandlers) CreateAutoService(w http.ResponseWriter, r *http.R
 	}
 	as, err := h.service.Create(r.Context(), autoID, req.ServiceID, req.CoverageType, req.PolicyNumber, req.Certificate, req.InsurerNumber)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		if errors.Is(err, services.ErrAutoNotFound) {
+			respondError(w, http.StatusNotFound, "not_found", err.Error())
+			return
+		}
+		respondServiceError(w, err)
 		return
 	}
 	respondJSON(w, http.StatusCreated, as)

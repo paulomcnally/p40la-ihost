@@ -13,6 +13,7 @@ type AutosAPI interface {
 	GetAuto(ctx context.Context, id int64) (*Auto, error)
 	CreateAuto(ctx context.Context, req AutoRequest) (*Auto, error)
 	UpdateAuto(ctx context.Context, id int64, req AutoRequest) (*Auto, error)
+	DeleteAuto(ctx context.Context, id int64) error
 	ListAvailableServices(ctx context.Context, autoID int64) ([]AvailableService, error)
 	CreateMaintenance(ctx context.Context, autoID int64, req MaintenanceRequest) (*Maintenance, error)
 	GetMaintenance(ctx context.Context, autoID, maintenanceID int64) (*Maintenance, error)
@@ -72,20 +73,23 @@ type Auto struct {
 	VIN      string `json:"vin"`
 	Placa    string `json:"placa"`
 	FuelType string `json:"fuel_type"`
+	// VehicleType clasifica el vehículo (SPEC-191).
+	VehicleType string `json:"vehicle_type"`
 }
 
 // AutoRequest es el contrato de POST /api/autos y PUT /api/autos/{id}.
 type AutoRequest struct {
-	Year     int64  `json:"year"`
-	Model    string `json:"model"`
-	Brand    string `json:"brand"`
-	Color    string `json:"color"`
-	Icon     string `json:"icon"`
-	Motor    string `json:"motor"`
-	Chasis   string `json:"chasis"`
-	VIN      string `json:"vin"`
-	Placa    string `json:"placa"`
-	FuelType string `json:"fuel_type"`
+	Year        int64  `json:"year"`
+	Model       string `json:"model"`
+	Brand       string `json:"brand"`
+	Color       string `json:"color"`
+	Icon        string `json:"icon"`
+	Motor       string `json:"motor"`
+	Chasis      string `json:"chasis"`
+	VIN         string `json:"vin"`
+	Placa       string `json:"placa"`
+	FuelType    string `json:"fuel_type"`
+	VehicleType string `json:"vehicle_type"`
 }
 
 // MaintenanceRequest es el contrato de POST /api/autos/{id}/maintenances.
@@ -441,6 +445,11 @@ func (c *Client) UpdateAuto(ctx context.Context, id int64, req AutoRequest) (*Au
 		return nil, err
 	}
 	return &auto, nil
+}
+
+// DeleteAuto elimina un vehículo.
+func (c *Client) DeleteAuto(ctx context.Context, id int64) error {
+	return c.doJSON(ctx, "DELETE", fmt.Sprintf("/api/autos/%d", id), nil, nil, sourceHeaders())
 }
 
 // ListAvailableServices devuelve los servicios que pueden asociarse al auto.

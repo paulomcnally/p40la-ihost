@@ -3,6 +3,7 @@ import { api } from '../api'
 import { useI18nStore } from '../stores/i18nStore'
 import { Icon } from './Icons'
 import type { Auto, ServiceAuto } from '../types'
+import { isInsuranceCapable } from '../constants/vehicleTypes'
 
 interface AddPolicyModalProps {
   serviceId: number
@@ -34,9 +35,11 @@ export default function AddPolicyModal({ serviceId, onSaved, onCancel, policy }:
       if (cancelled) return
       const associatedIds = new Set((associated || []).map(a => a.auto_id))
       // En edición el auto actual queda fijo; el resto no se filtra.
+      // Solo se ofrecen vehículos asegurables; en edición se conserva el auto
+      // ya asociado aunque su tipo no lo permita (SPEC-191 REQ-013).
       const available = isEditing
         ? (all || [])
-        : (all || []).filter(a => !associatedIds.has(a.id))
+        : (all || []).filter(a => !associatedIds.has(a.id) && isInsuranceCapable(a.vehicle_type))
       setAutos(available)
       setLoading(false)
     }

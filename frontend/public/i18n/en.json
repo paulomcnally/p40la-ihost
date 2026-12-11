@@ -59,7 +59,8 @@
     "deudas": "Debts",
     "banks": "Banks",
     "budget": "Budget",
-    "automation": "Automation"
+    "automation": "Automation",
+    "autos": "Vehicles"
   },
   "pension": {
     "title": "Child support",
@@ -1162,11 +1163,11 @@
     "scope_required": "Select at least one visibility."
   },
   "autos": {
-    "title": "Cars",
-    "create": "New car",
-    "edit": "Edit car",
-    "form_title_create": "Create car",
-    "form_title_edit": "Edit car",
+    "title": "Vehicles",
+    "create": "New vehicle",
+    "edit": "Edit vehicle",
+    "form_title_create": "Create vehicle",
+    "form_title_edit": "Edit vehicle",
     "year": "Year",
     "brand": "Brand",
     "model": "Model",
@@ -1186,8 +1187,8 @@
     "vin_placeholder": "e.g. JTDBU4EE1B9123456",
     "placa_placeholder": "e.g. P123ABC",
     "update": "Update",
-    "created": "Car created",
-    "updated": "Car updated",
+    "created": "Vehicle created",
+    "updated": "Vehicle updated",
     "save_error": "Error saving",
     "tabs": {
       "insurance": "Insurance",
@@ -1253,7 +1254,9 @@
       "van": "Van",
       "truck": "Truck",
       "vehicle": "Vehicle",
-      "moto": "Motorcycle"
+      "moto": "Motorcycle",
+      "bicycle": "Bicycle",
+      "scooter": "Scooter"
     },
     "colors": {
       "white": "White",
@@ -1618,7 +1621,27 @@
         "download": "Download"
       },
       "number_optional_hint": "Optional. You can add it once the insurer assigns it."
-    }
+    },
+    "empty_title": "No vehicles",
+    "empty_hint": "Register your first vehicle to get started.",
+    "type": "Vehicle type",
+    "type_placeholder": "Select the vehicle type",
+    "type_required": "Select the vehicle type",
+    "type_hint": "Car includes cars, pickups and light trucks.",
+    "types": {
+      "car": "Car",
+      "motorcycle": "Motorcycle",
+      "bicycle": "Bicycle",
+      "e_scooter": "Electric scooter",
+      "other": "Other"
+    },
+    "serial": "Serial number",
+    "serial_placeholder": "E.g. SN-DEMO-0001",
+    "not_applicable": "Not applicable for this vehicle type.",
+    "not_applicable_history": "Existing records are shown; new ones cannot be created.",
+    "delete_title": "Delete vehicle",
+    "delete_subtitle": "Delete \"{name}\"?",
+    "delete_dependencies": "The vehicle has policies or rentals. Remove them before deleting it."
   },
   "settings": {
     "mcp": {

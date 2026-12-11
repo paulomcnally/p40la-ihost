@@ -206,6 +206,9 @@ func (s *ServiceService) CreateWithPolicy(ctx context.Context, svc *models.Servi
 	if err := s.validate(ctx, svc); err != nil {
 		return nil, err
 	}
+	if err := s.validateAutoScopeCapability(ctx, nil, svc); err != nil {
+		return nil, err
+	}
 	if err := s.validatePolicy(svc, policy); err != nil {
 		return nil, err
 	}
@@ -250,6 +253,34 @@ func validateServiceResidential(svc *models.Service, home *models.Home) error {
 	if home.ResidentialID == nil || *home.ResidentialID != *svc.ResidentialID {
 		return serviceBadRequest("residential_mismatch",
 			"el residencial del servicio debe coincidir con el de la casa")
+	}
+	return nil
+}
+
+// validateAutoScopeCapability rechaza crear o mover un servicio scope=auto a
+// un vehículo sin capacidad de seguro (SPEC-191 REQ-016). Los servicios
+// existentes de un vehículo no asegurable se conservan y se pueden editar sin
+// cambiar el vehículo.
+func (s *ServiceService) validateAutoScopeCapability(ctx context.Context, existing, updated *models.Service) error {
+	if updated.Scope != models.ScopeAuto || updated.AutoID == nil || *updated.AutoID == 0 {
+		return nil
+	}
+	if existing != nil && existing.Scope == models.ScopeAuto && existing.AutoID != nil && *existing.AutoID == *updated.AutoID {
+		return nil
+	}
+	if s.autos == nil {
+		return fmt.Errorf("almacén de autos no configurado")
+	}
+	auto, err := s.autos.GetByID(ctx, *updated.AutoID)
+	if err != nil {
+		return fmt.Errorf("validar auto: %w", err)
+	}
+	if auto == nil {
+		return serviceNotFound("not_found", "el auto seleccionado no existe")
+	}
+	if !models.VehicleCapabilitiesFor(auto.VehicleType).Insurance {
+		return serviceBadRequest("capability_not_applicable",
+			"no aplica para este tipo de vehículo: seguros y reclamos")
 	}
 	return nil
 }
@@ -362,6 +393,9 @@ func (s *ServiceService) UpdateWithPolicy(ctx context.Context, svc *models.Servi
 	}
 
 	if err := s.validate(ctx, svc); err != nil {
+		return nil, err
+	}
+	if err := s.validateAutoScopeCapability(ctx, existing, svc); err != nil {
 		return nil, err
 	}
 	if err := s.validatePolicy(svc, policy); err != nil {

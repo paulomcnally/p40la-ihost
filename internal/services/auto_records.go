@@ -9,6 +9,7 @@ import (
 // Errores centinela del módulo de mantenimientos e inspecciones (SPEC-124).
 var (
 	ErrAutoNotFound              = errors.New("el auto no existe")
+	ErrAutoHasDependencies       = errors.New("el vehículo tiene pólizas o alquileres asociados")
 	ErrMaintenanceNotFound       = errors.New("el mantenimiento no existe")
 	ErrMaintenanceItemNotFound   = errors.New("el concepto del mantenimiento no existe")
 	ErrInspectionNotFound        = errors.New("la inspección no existe")

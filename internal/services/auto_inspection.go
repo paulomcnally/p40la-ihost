@@ -86,6 +86,9 @@ func (s *AutoInspectionService) Create(ctx context.Context, autoID int64, input 
 	if err != nil {
 		return nil, err
 	}
+	if err := ensureVehicleCapability(auto, "inspection"); err != nil {
+		return nil, err
+	}
 	if err := s.validate(ctx, auto, &input); err != nil {
 		return nil, err
 	}
@@ -104,6 +107,9 @@ func (s *AutoInspectionService) Create(ctx context.Context, autoID int64, input 
 func (s *AutoInspectionService) Ignore(ctx context.Context, autoID int64, input models.AutoInspectionIgnoreInput) (*models.AutoInspectionDetail, error) {
 	auto, err := s.requireAuto(ctx, autoID)
 	if err != nil {
+		return nil, err
+	}
+	if err := ensureVehicleCapability(auto, "inspection"); err != nil {
 		return nil, err
 	}
 
@@ -207,6 +213,9 @@ func (s *AutoInspectionService) Alerts(ctx context.Context) ([]models.AutoInspec
 
 	alerts := make([]models.AutoInspectionAlert, 0, len(autos))
 	for _, auto := range autos {
+		if !models.VehicleCapabilitiesFor(auto.VehicleType).Inspection {
+			continue
+		}
 		schedule := BuildInspectionSchedule(auto.Year, approvedYears[auto.ID], nil, ignoredYears[auto.ID], s.now())
 		alerts = append(alerts, models.AutoInspectionAlert{
 			AutoID:       auto.ID,

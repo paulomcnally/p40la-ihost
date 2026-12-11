@@ -53,7 +53,7 @@ func newAutoClaimHandlerFixture(t *testing.T) *autoClaimHandlerFixture {
 	homeStorage := storage.NewHomeStorage(database)
 	billStorage := storage.NewBillStorage(database)
 
-	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", "")
+	auto, err := autoStorage.Create(ctx, 2024, "Hilux Demo", "Toyota Demo", "white", "vehicle", "", "", "", "DEMO-001", "", "car")
 	if err != nil {
 		t.Fatalf("crear auto: %v", err)
 	}

@@ -9,10 +9,12 @@ export function autoColorLabel(t: Translate, code?: string): string {
   return t(`autos.colors.${code}`, code)
 }
 
-// autoSubtitle arma "año · color · placa" omitiendo las partes vacías, para
-// que los campos opcionales no dejen separadores colgantes (SPEC-118 REQ-007).
-export function autoSubtitle(t: Translate, auto: Pick<Auto, 'year' | 'color' | 'placa'>): string {
-  return [auto.year ? String(auto.year) : '', autoColorLabel(t, auto.color), (auto.placa || '').trim()]
+// autoSubtitle arma "tipo · año · color · placa" omitiendo las partes vacías,
+// para que los campos opcionales no dejen separadores colgantes (SPEC-118
+// REQ-007, SPEC-191 REQ-007).
+export function autoSubtitle(t: Translate, auto: Pick<Auto, 'year' | 'color' | 'placa' | 'vehicle_type'>): string {
+  const type = auto.vehicle_type ? t(`autos.types.${auto.vehicle_type}`, auto.vehicle_type) : ''
+  return [type, auto.year ? String(auto.year) : '', autoColorLabel(t, auto.color), (auto.placa || '').trim()]
     .filter(Boolean)
     .join(' · ')
 }

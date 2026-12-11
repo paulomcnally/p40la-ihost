@@ -2,6 +2,7 @@ import { useCallback, useState, useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAppStore } from '../stores/appStore'
 import { useI18nStore } from '../stores/i18nStore'
+import { isInsuranceCapable } from '../constants/vehicleTypes'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useToast } from '../components/Toast'
 import { api } from '../api'
@@ -183,7 +184,9 @@ export default function ServiceFormPage() {
         ? (homes.find((h) => h.id === queryHomeId)?.id ?? homes[0]?.id ?? 0)
         : prev.home_id,
       auto_id: prev.scope === 'auto' && !prev.auto_id
-        ? (autos.some((a) => a.id === queryAutoId) ? queryAutoId : (autos[0]?.id ?? 0))
+        ? (autos.some((a) => a.id === queryAutoId && isInsuranceCapable(a.vehicle_type))
+          ? queryAutoId
+          : (autos.find((a) => isInsuranceCapable(a.vehicle_type))?.id ?? 0))
         : prev.auto_id,
     }))
   }, [autos, currencies, homes, isEdit, queryAutoId, queryHomeId])
@@ -193,6 +196,9 @@ export default function ServiceFormPage() {
   const selectedInstitution = institutions.find((institution) => institution.id === formData.institution_id)
   const selectedCategory = categories.find((category) => category.id === selectedInstitution?.category_id)
   const isInsurance = formData.scope === 'auto' && selectedCategory?.key === 'insurance'
+  // Solo los vehículos asegurables pueden ser destino de un servicio scope=auto
+  // (SPEC-191). En edición se conserva el vehículo ya asociado.
+  const insurableAutos = autos.filter((auto) => isInsuranceCapable(auto.vehicle_type) || auto.id === formData.auto_id)
   const institutionMismatch = isEdit && !!selectedInstitution &&
     selectedInstitution.scope !== 'both' && selectedInstitution.scope !== formData.scope
 
@@ -202,7 +208,11 @@ export default function ServiceFormPage() {
       ...prev,
       scope,
       home_id: scope === 'home' ? (homes.find((h) => h.id === queryHomeId)?.id ?? homes[0]?.id ?? 0) : 0,
-      auto_id: scope === 'auto' ? (autos.some((a) => a.id === queryAutoId) ? queryAutoId : (autos[0]?.id ?? 0)) : 0,
+      auto_id: scope === 'auto'
+        ? (autos.some((a) => a.id === queryAutoId && isInsuranceCapable(a.vehicle_type))
+          ? queryAutoId
+          : (autos.find((a) => isInsuranceCapable(a.vehicle_type))?.id ?? 0))
+        : 0,
     }))
     loadInstitutions(scope, formData.institution_id)
   }
@@ -423,7 +433,7 @@ export default function ServiceFormPage() {
               })()}
             </div>
           )
-        ) : autos.length === 0 ? (
+        ) : insurableAutos.length === 0 ? (
           <div className="rounded-ios-sm border border-dashed border-border p-4 text-center">
             <p className="text-sm text-text-secondary mb-3">{t('services.requires_auto')}</p>
             <button
@@ -439,9 +449,9 @@ export default function ServiceFormPage() {
           <div>
             <label className="block text-sm font-medium mb-1">{t('services.vehicle')}</label>
             <Select
-              options={autos.map(auto => ({
+              options={insurableAutos.map(auto => ({
                 value: auto.id,
-                label: `${auto.brand} ${auto.model} (${auto.placa})`,
+                label: `${auto.brand} ${auto.model}${auto.placa ? ` (${auto.placa})` : ''}`,
               }))}
               value={formData.auto_id}
               onChange={(v) => {

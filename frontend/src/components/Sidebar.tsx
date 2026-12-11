@@ -23,7 +23,7 @@ export default function Sidebar({ activeBase, isOpen, onClose }: SidebarProps) {
     { key: 'deudas', icon: 'credit', label: t('menu.deudas') },
     { key: 'bancos', icon: 'bank', label: t('menu.banks') },
     { key: 'institutions', icon: 'building', label: 'Instituciones' },
-    { key: 'autos', icon: 'vehicle', label: 'Autos' },
+    { key: 'autos', icon: 'vehicle', label: t('menu.autos') },
   ]
 
   const pensionItems = [
