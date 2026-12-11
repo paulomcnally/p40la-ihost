@@ -9,7 +9,7 @@ import (
 
 func TestClaimsListAndGet(t *testing.T) {
 	fake := &fakeAPI{
-		claims: []api.Claim{{ID: 3, AutoID: 1, Status: "submitted", CoverageType: "full_cover"}},
+		claims: []api.Claim{{ID: 3, AutoID: 1, Status: "in_progress", CoverageType: "full_cover"}},
 		claimDetail: &api.ClaimDetail{
 			Claim:   api.Claim{ID: 3, AutoID: 1, Status: "approved", CoverageType: "full_cover"},
 			Repairs: []api.ClaimRepair{{ID: 5, TotalCost: 900}},
@@ -63,7 +63,7 @@ func TestClaimsCreateDryRunAndWrite(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	created := output.(WriteOutput)
-	if created.Status != "created" || created.Claim == nil || created.Claim.Status != "submitted" {
+	if created.Status != "created" || created.Claim == nil || created.Claim.Status != "in_progress" {
 		t.Fatalf("alta inesperada: %+v", created)
 	}
 	if fake.claimCreateReq == nil || fake.claimCreateReq.ServiceID != 9 || fake.claimCreateReq.CoverageType != "" {
@@ -102,7 +102,7 @@ func TestClaimsCreateValidatesDates(t *testing.T) {
 	}
 }
 
-func TestClaimsUpdateMergesAndClearsOnSubmitted(t *testing.T) {
+func TestClaimsUpdateMergesAndClearsOnInProgress(t *testing.T) {
 	resolved := "2026-11-23"
 	fake := &fakeAPI{claimDetail: &api.ClaimDetail{Claim: api.Claim{
 		ID: 3, AutoID: 1, ServiceID: 9, Status: "approved", CoverageType: "full_cover",
@@ -112,7 +112,7 @@ func TestClaimsUpdateMergesAndClearsOnSubmitted(t *testing.T) {
 	toolset := newToolset(fake, true)
 
 	_, output, err := toolset.autoClaimsUpdate(context.Background(), nil, AutoClaimsUpdateInput{
-		AutoID: 1, ClaimID: 3, Status: strPtr("submitted"), DryRun: boolPtr(false),
+		AutoID: 1, ClaimID: 3, Status: strPtr("in_progress"), DryRun: boolPtr(false),
 	})
 	if err != nil {
 		t.Fatalf("update: %v", err)
@@ -123,11 +123,65 @@ func TestClaimsUpdateMergesAndClearsOnSubmitted(t *testing.T) {
 	if fake.claimUpdateReq == nil {
 		t.Fatal("esperaba request de actualización")
 	}
-	if fake.claimUpdateReq.Status != "submitted" || fake.claimUpdateReq.ResolvedOn != nil || fake.claimUpdateReq.ApprovedAmount != 0 {
-		t.Fatalf("volver a presentado debe limpiar resolución y monto: %+v", fake.claimUpdateReq)
+	if fake.claimUpdateReq.Status != "in_progress" || fake.claimUpdateReq.ResolvedOn != nil || fake.claimUpdateReq.ApprovedAmount != 0 {
+		t.Fatalf("volver a en progreso debe limpiar resolución y monto: %+v", fake.claimUpdateReq)
 	}
 	if fake.claimUpdateReq.ServiceID != 9 || fake.claimUpdateReq.OccurredOn != "2026-11-20" {
 		t.Fatalf("merge parcial inesperado: %+v", fake.claimUpdateReq)
+	}
+}
+
+func TestClaimsUpdateValidatesStatuses(t *testing.T) {
+	fake := &fakeAPI{claimDetail: &api.ClaimDetail{Claim: api.Claim{
+		ID: 3, AutoID: 1, ServiceID: 9, Status: "in_progress", CoverageType: "full_cover",
+		OccurredOn: "2026-11-20", SubmittedOn: "2026-11-21", Description: "Daño demo",
+		ClaimedAmount: 1000, CurrencyID: 1,
+	}}}
+	toolset := newToolset(fake, true)
+
+	// approved/cancelled exigen resolved_on antes de llamar al backend.
+	for _, status := range []string{"approved", "cancelled"} {
+		result, output, err := toolset.autoClaimsUpdate(context.Background(), nil, AutoClaimsUpdateInput{
+			AutoID: 1, ClaimID: 3, Status: strPtr(status), DryRun: boolPtr(false),
+		})
+		if err != nil {
+			t.Fatalf("update %s: %v", status, err)
+		}
+		if result == nil || !result.IsError || output.(map[string]any)["error"] != "invalid_request" {
+			t.Fatalf("%s sin resolved_on debería fallar: %+v", status, output)
+		}
+		if fake.claimUpdateReq != nil {
+			t.Fatalf("%s no debe llamar al backend sin resolved_on", status)
+		}
+	}
+
+	// Los estados retirados se rechazan con invalid_value.
+	for _, status := range []string{"submitted", "rejected"} {
+		result, output, err := toolset.autoClaimsUpdate(context.Background(), nil, AutoClaimsUpdateInput{
+			AutoID: 1, ClaimID: 3, Status: strPtr(status), DryRun: boolPtr(false),
+		})
+		if err != nil {
+			t.Fatalf("update %s: %v", status, err)
+		}
+		if result == nil || !result.IsError || output.(map[string]any)["error"] != "invalid_value" {
+			t.Fatalf("%s debería responder invalid_value: %+v", status, output)
+		}
+	}
+
+	// Aprobar con resolución y monto conserva ambos campos.
+	resolved := "2026-11-23"
+	_, output, err := toolset.autoClaimsUpdate(context.Background(), nil, AutoClaimsUpdateInput{
+		AutoID: 1, ClaimID: 3, Status: strPtr("approved"), ResolvedOn: &resolved,
+		ApprovedAmount: floatPtr(900), DryRun: boolPtr(false),
+	})
+	if err != nil {
+		t.Fatalf("aprobar: %v", err)
+	}
+	if output.(WriteOutput).Status != "updated" {
+		t.Fatalf("resultado inesperado: %+v", output)
+	}
+	if fake.claimUpdateReq == nil || fake.claimUpdateReq.Status != "approved" || fake.claimUpdateReq.ResolvedOn == nil || fake.claimUpdateReq.ApprovedAmount != 900 {
+		t.Fatalf("request de aprobación inesperado: %+v", fake.claimUpdateReq)
 	}
 }
 

@@ -151,6 +151,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Name: "auto_claims_create",
 		Description: "Presenta un reclamo contra una póliza del auto. Requiere auto_id, service_id, occurred_on, " +
 			"submitted_on y description; la cobertura se copia de la póliza. claim_number y montos son opcionales. " +
+			"El estado inicial es in_progress (En progreso) y no se envía. " +
 			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
 	}, t.autoClaimsCreate)
@@ -158,8 +159,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "auto_claims_update",
 		Description: "Edita un reclamo con merge parcial: número, fechas, descripción, estado, montos, moneda y " +
-			"notas. Al aprobar o rechazar exige resolved_on. Requiere auto_id y claim_id. dry_run viene activado " +
-			"por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+			"notas. Los estados son in_progress, cancelled y approved; al aprobar o cancelar exige resolved_on. " +
+			"Requiere auto_id y claim_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
 	}, t.autoClaimsUpdate)
 

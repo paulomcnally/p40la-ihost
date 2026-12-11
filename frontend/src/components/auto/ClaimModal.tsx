@@ -77,7 +77,7 @@ export default function ClaimModal({
   const [claimedAmount, setClaimedAmount] = useState(claim && claim.claimed_amount > 0 ? String(claim.claimed_amount) : '')
   const [approvedAmount, setApprovedAmount] = useState(claim && claim.approved_amount > 0 ? String(claim.approved_amount) : '')
   const [currencyId, setCurrencyId] = useState<number | ''>(claim?.currency_id ?? '')
-  const [status, setStatus] = useState<AutoClaimStatus>(claim?.status ?? 'submitted')
+  const [status, setStatus] = useState<AutoClaimStatus>(claim?.status ?? 'in_progress')
   const [resolvedOn, setResolvedOn] = useState(claim?.resolved_on ?? '')
   const [notes, setNotes] = useState(claim?.notes ?? '')
   const [submitting, setSubmitting] = useState(false)
@@ -122,9 +122,9 @@ export default function ClaimModal({
     label: `${currency.code} (${currency.symbol})`,
   }))
   const statusOptions: { value: AutoClaimStatus; label: string }[] = [
-    { value: 'submitted', label: t('autos.claims.status.submitted') },
+    { value: 'in_progress', label: t('autos.claims.status.in_progress') },
+    { value: 'cancelled', label: t('autos.claims.status.cancelled') },
     { value: 'approved', label: t('autos.claims.status.approved') },
-    { value: 'rejected', label: t('autos.claims.status.rejected') },
   ]
 
   // clearSlot borra el error visible en cuanto el usuario edita el campo que lo
@@ -145,11 +145,11 @@ export default function ClaimModal({
     const next = value as AutoClaimStatus
     setStatus(next)
     clearSlot('resolved')
-    if ((next === 'approved' || next === 'rejected') && !resolvedOn) {
+    if ((next === 'approved' || next === 'cancelled') && !resolvedOn) {
       setResolvedOn(today)
     }
     if (next !== 'approved') setApprovedAmount('')
-    if (next === 'submitted') setResolvedOn('')
+    if (next === 'in_progress') setResolvedOn('')
   }
 
   const handleSubmit = async () => {
@@ -191,7 +191,7 @@ export default function ClaimModal({
       claimed_amount: claimAmountValue(claimedAmount),
       approved_amount: status === 'approved' ? claimAmountValue(approvedAmount) : 0,
       currency_id: Number(currencyId),
-      resolved_on: status === 'approved' || status === 'rejected' ? resolvedOn : null,
+      resolved_on: status === 'approved' || status === 'cancelled' ? resolvedOn : null,
       notes: notes.trim(),
     }
 
@@ -435,7 +435,7 @@ export default function ClaimModal({
                 </div>
               )}
 
-              {(status === 'approved' || status === 'rejected') && (
+              {(status === 'approved' || status === 'cancelled') && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {status === 'approved' && (
                     <div>

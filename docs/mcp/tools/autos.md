@@ -1598,11 +1598,11 @@ Devuelve un reclamo con sus reparaciones asociadas y `totals_by_currency` (mano 
 
 ## `auto_claims_create`
 
-Presenta un reclamo contra una póliza asociada al auto. Requiere `auto_id`, `service_id`, `occurred_on`, `submitted_on` y `description`. La cobertura (`coverage_type`) la copia el backend desde la póliza y no se envía; `claim_number`, `claimed_amount`, `currency_id` y `notes` son opcionales. El estado inicial es `submitted`. Declara `dry_run` (`true` por defecto).
+Presenta un reclamo contra una póliza asociada al auto. Requiere `auto_id`, `service_id`, `occurred_on`, `submitted_on` y `description`. La cobertura (`coverage_type`) la copia el backend desde la póliza y no se envía; `claim_number`, `claimed_amount`, `currency_id` y `notes` son opcionales. El estado inicial es `in_progress` (En progreso) y no se puede elegir en el alta. Declara `dry_run` (`true` por defecto).
 
 ## `auto_claims_update`
 
-Edita un reclamo con merge parcial: número, fechas, descripción, estado (`submitted`, `approved` o `rejected`), montos, moneda, fecha de resolución y notas. Al aprobar o rechazar exige `resolved_on`; al volver a `submitted` limpia `resolved_on` y `approved_amount`. Si el reclamo aprobado tiene reparaciones, no se puede desaprobar (`claim_has_repairs`). Declara `dry_run` e `idempotentHint=true`.
+Edita un reclamo con merge parcial: número, fechas, descripción, estado (`in_progress`, `cancelled` o `approved`), montos, moneda, fecha de resolución y notas. Al aprobar o cancelar exige `resolved_on` (enviada o ya presente en el reclamo); al volver a `in_progress` limpia `resolved_on` y `approved_amount`. `approved_amount` solo se acepta con `approved`; en otro estado se fuerza a `0`. Si el reclamo aprobado tiene reparaciones, no se puede volver a `in_progress` ni cancelar (`claim_has_repairs`). Declara `dry_run` e `idempotentHint=true`.
 
 ## `auto_claims_delete`
 

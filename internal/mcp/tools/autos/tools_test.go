@@ -243,7 +243,7 @@ func (f *fakeAPI) CreateClaim(_ context.Context, autoID int64, req api.ClaimRequ
 	if f.claimCreated != nil {
 		return f.claimCreated, nil
 	}
-	return &api.ClaimDetail{Claim: api.Claim{ID: 3, AutoID: autoID, ServiceID: req.ServiceID, OccurredOn: req.OccurredOn, SubmittedOn: req.SubmittedOn, Description: req.Description, Status: "submitted"}}, nil
+	return &api.ClaimDetail{Claim: api.Claim{ID: 3, AutoID: autoID, ServiceID: req.ServiceID, OccurredOn: req.OccurredOn, SubmittedOn: req.SubmittedOn, Description: req.Description, Status: "in_progress"}}, nil
 }
 
 func (f *fakeAPI) UpdateClaim(_ context.Context, autoID, claimID int64, req api.ClaimRequest) (*api.ClaimDetail, error) {

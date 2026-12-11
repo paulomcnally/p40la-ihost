@@ -3,7 +3,7 @@ import CardMenu from '../CardMenu'
 import { useI18nStore } from '../../stores/i18nStore'
 import ClaimStatusBadge from './ClaimStatusBadge'
 import type { AutoClaim } from '../../types'
-import { claimTitle } from '../../utils/autoClaim'
+import { claimDaysInProgress, claimDaysInProgressText, claimTitle } from '../../utils/autoClaim'
 
 const chipClass = 'inline-flex items-center rounded-full border px-2 py-0.5 text-sm whitespace-nowrap shrink-0'
 
@@ -24,6 +24,11 @@ export default function AutoClaimCard({
   const navigate = useNavigate()
   const title = claimTitle(claim)
   const policy = claim.policy_number?.trim()
+  const days = claim.status === 'in_progress' ? claimDaysInProgress(claim.submitted_on) : null
+  const daysText = days !== null ? claimDaysInProgressText(days, t) : null
+  const daysLabel = daysText
+    ? `${t('autos.claims.days.label')}: ${daysText} · ${t('autos.claims.detail.submitted_on')}: ${claim.submitted_on}`
+    : undefined
 
   const open = () => navigate(`/autos/${autoId}/claims/${claim.id}`)
 
@@ -42,6 +47,15 @@ export default function AutoClaimCard({
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <ClaimStatusBadge status={claim.status} compact />
+        {daysText && (
+          <span
+            className={`${chipClass} border-info/30 bg-info/10 text-info`}
+            title={daysLabel}
+            aria-label={daysLabel}
+          >
+            {daysText}
+          </span>
+        )}
         <span className={`${chipClass} ${claim.coverage_type === 'full_cover' ? 'border-success/40 bg-success/10 text-text' : 'border-warning/40 bg-warning/10 text-text'}`}>
           {t(claim.coverage_type === 'full_cover' ? 'services.coverage_full' : 'services.coverage_third_party')}
         </span>

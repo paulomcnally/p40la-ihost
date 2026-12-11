@@ -110,9 +110,9 @@ func TestAutoClaimStorageCRUDAndOrder(t *testing.T) {
 	f := newAutoClaimFixture(t)
 	ctx := context.Background()
 
-	first := f.createClaim(t, "2026-11-10", models.ClaimStatusSubmitted)
+	first := f.createClaim(t, "2026-11-10", models.ClaimStatusInProgress)
 	f.createClaim(t, "2026-11-20", models.ClaimStatusApproved)
-	f.createClaim(t, "2026-11-15", models.ClaimStatusRejected)
+	f.createClaim(t, "2026-11-15", models.ClaimStatusCancelled)
 
 	items, err := f.claims.ListByAuto(ctx, f.autoID)
 	if err != nil {
@@ -132,7 +132,7 @@ func TestAutoClaimStorageCRUDAndOrder(t *testing.T) {
 	if err != nil || detail == nil {
 		t.Fatalf("GetByID: %v, %+v", err, detail)
 	}
-	if detail.Status != models.ClaimStatusSubmitted || detail.RepairCount != 0 {
+	if detail.Status != models.ClaimStatusInProgress || detail.RepairCount != 0 {
 		t.Fatalf("detalle inesperado: %+v", detail)
 	}
 

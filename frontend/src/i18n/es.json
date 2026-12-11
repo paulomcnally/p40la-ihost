@@ -1485,9 +1485,15 @@
         "resolved_on": "Fecha de resolución"
       },
       "status": {
-        "submitted": "Presentado",
-        "approved": "Aprobado",
-        "rejected": "Rechazado"
+        "in_progress": "En progreso",
+        "cancelled": "Cancelado",
+        "approved": "Aprobado"
+      },
+      "days": {
+        "label": "Días en trámite",
+        "zero": "Hoy",
+        "one": "1 día",
+        "other": "{count} días"
       },
       "toasts": {
         "created": "Reclamo creado",
@@ -1535,9 +1541,9 @@
       },
       "filter": {
         "all": "Todos",
-        "submitted": "Presentados",
+        "in_progress": "En progreso",
         "approved": "Aprobados",
-        "rejected": "Rechazados"
+        "cancelled": "Cancelados"
       }
     }
   },

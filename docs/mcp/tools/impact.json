@@ -517,7 +517,9 @@
         "internal/services/auto_claim.go",
         "internal/storage/auto_claim.go",
         "internal/models/auto_claim.go",
-        "internal/api/auto_claim_handlers.go"
+        "internal/api/auto_claim_handlers.go",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}",
@@ -536,7 +538,8 @@
         "internal/storage/auto_claim_test.go",
         "internal/db/migrate_075_test.go",
         "internal/mcp/tools/autos/claims_test.go",
-        "internal/mcp/tools/autos/maintenance_crud_test.go"
+        "internal/mcp/tools/autos/maintenance_crud_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -605,7 +608,9 @@
         "internal/storage/service.go",
         "internal/services/auto_claim.go",
         "internal/storage/auto_claim.go",
-        "internal/models/auto_claim.go"
+        "internal/models/auto_claim.go",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/available-services",
@@ -619,7 +624,8 @@
         "internal/api/mcp_backend_contract_test.go",
         "internal/storage/auto_service_available_test.go",
         "internal/services/auto_claim_test.go",
-        "internal/api/auto_claim_handlers_test.go"
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3623,7 +3629,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/claims"
@@ -3636,7 +3644,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3668,7 +3677,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/claims/{claim_id}"
@@ -3681,7 +3692,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3713,7 +3725,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "POST /api/autos/{id}/claims"
@@ -3726,7 +3740,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3758,7 +3773,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "PUT /api/autos/{id}/claims/{claim_id}"
@@ -3771,7 +3788,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3803,7 +3821,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "DELETE /api/autos/{id}/claims/{claim_id}"
@@ -3816,7 +3836,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3848,7 +3869,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/maintenances"
@@ -3861,7 +3884,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3893,7 +3917,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/maintenances/{maintenance_id}"
@@ -3906,7 +3932,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3938,7 +3965,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "PUT /api/autos/{id}/maintenances/{maintenance_id}"
@@ -3951,7 +3980,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     },
     {
@@ -3983,7 +4013,9 @@
         "internal/models/auto_maintenance.go",
         "cmd/server/main.go",
         "migrations/0075_auto_claims.up.sql",
-        "migrations/0075_auto_claims.down.sql"
+        "migrations/0075_auto_claims.down.sql",
+        "migrations/0076_auto_claim_statuses.up.sql",
+        "migrations/0076_auto_claim_statuses.down.sql"
       ],
       "endpoints": [
         "DELETE /api/autos/{id}/maintenances/{maintenance_id}"
@@ -3996,7 +4028,8 @@
         "internal/api/auto_claim_handlers_test.go",
         "internal/services/auto_claim_test.go",
         "internal/storage/auto_claim_test.go",
-        "internal/db/migrate_075_test.go"
+        "internal/db/migrate_075_test.go",
+        "internal/db/migrate_076_test.go"
       ]
     }
   ],

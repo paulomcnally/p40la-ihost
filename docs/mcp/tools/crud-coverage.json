@@ -280,11 +280,14 @@
       "entity": "auto_claims",
       "kind": "crud",
       "specs": [
-        "SPEC-187"
+        "SPEC-187",
+        "SPEC-188"
       ],
       "migrations": [
         "0075_auto_claims.up.sql",
-        "0075_auto_claims.down.sql"
+        "0075_auto_claims.down.sql",
+        "0076_auto_claim_statuses.up.sql",
+        "0076_auto_claim_statuses.down.sql"
       ],
       "operations": {
         "create": "auto_claims_create",
