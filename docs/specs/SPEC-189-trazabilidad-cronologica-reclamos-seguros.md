@@ -1,17 +1,19 @@
 ---
 title: "Trazabilidad cronológica de reclamos de seguros con evidencia"
 id: "SPEC-189"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
+release: "v0.5.44 / mcp-v0.6.18 — 2026-12-11 — commit cbd7e77a"
 github_issue: 192
 ---
 
 # Trazabilidad cronológica de reclamos de seguros con evidencia
 
 **ID**: SPEC-189  
-**Estado**: pending_release  
+**Estado**: released  
+**Release**: app `v0.5.44` (workflow `48848522068`) y MCP `mcp-v0.6.18` (workflow `48848528679`) — 2026-12-11 — commit `cbd7e77a`  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11
@@ -790,3 +792,4 @@ Las 122 existentes quedan afectadas solo por dependencia de manifiesto (sus cont
 | 2026-12-11 | opencode | Creación inicial de la especificación (SPEC-189), investigada con subagentes de código, impacto MCP y UI. |
 | 2026-12-11 | opencode | Implementación de eventos, evidencia, timeline, modal, visor, i18n y MCP (commits `bd1e41cf`, `c5d7ef4d`). |
 | 2026-12-11 | DevOps | QA PASS (AGE-128) y Security APROBADO (AGE-130); spec preparada para release. |
+| 2026-12-11 | DevOps | Release `v0.5.44` + `mcp-v0.6.18`; merge `c9d9468b`, bump `cbd7e77a`; issue #192 cerrado. |
