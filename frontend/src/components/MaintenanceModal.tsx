@@ -5,7 +5,8 @@ import { useI18nStore } from '../stores/i18nStore'
 import { Icon } from './Icons'
 import QuickInstitutionModal from './QuickInstitutionModal'
 import Select, { ADD_OPTION_VALUE, addOption } from './Select'
-import type { AutoMaintenance, Institution, InstitutionCategory } from '../types'
+import type { AutoClaim, AutoMaintenance, Institution, InstitutionCategory } from '../types'
+import { claimTitle } from '../utils/autoClaim'
 
 function todayISO(): string {
   const now = new Date()
@@ -21,11 +22,13 @@ function trimNumber(value: string): number {
 export default function MaintenanceModal({
   autoId,
   maintenance,
+  claimId: presetClaimId,
   onSaved,
   onCancel,
 }: {
   autoId: number
   maintenance?: AutoMaintenance | null
+  claimId?: number | null
   onSaved: () => void
   onCancel: () => void
 }) {
@@ -35,11 +38,13 @@ export default function MaintenanceModal({
 
   const [institutions, setInstitutions] = useState<Institution[]>([])
   const [categories, setCategories] = useState<InstitutionCategory[]>([])
+  const [claims, setClaims] = useState<AutoClaim[]>([])
   const [performedAt, setPerformedAt] = useState(maintenance?.performed_at ?? todayISO())
   const [mileage, setMileage] = useState(maintenance ? String(maintenance.mileage) : '')
   const [institutionId, setInstitutionId] = useState<number | ''>(maintenance?.institution_id ?? '')
   const [description, setDescription] = useState(maintenance?.description ?? '')
   const [currencyId, setCurrencyId] = useState<number | ''>(maintenance?.currency_id ?? '')
+  const [claimId, setClaimId] = useState<number | ''>(maintenance?.claim_id ?? presetClaimId ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -53,7 +58,10 @@ export default function MaintenanceModal({
         setCategories(catList || [])
       })
       .finally(() => setLoading(false))
-  }, [loadCurrencies])
+    api.autos.claims.list(autoId)
+      .then((list) => setClaims((list || []).filter((claim) => claim.status === 'approved')))
+      .catch(() => setClaims([]))
+  }, [autoId, loadCurrencies])
 
   useEffect(() => {
     if (!currencyId && currencies.length > 0) {
@@ -76,6 +84,11 @@ export default function MaintenanceModal({
     value: currency.id,
     label: `${currency.code} (${currency.symbol})`,
   }))
+  const claimOptions = [
+    { value: '', label: t('autos.maintenances.no_claim') },
+    ...claims.map((claim) => ({ value: claim.id, label: claimTitle(claim) })),
+  ]
+  const claimLocked = presetClaimId !== undefined && presetClaimId !== null
 
   const handleSubmit = async () => {
     setError('')
@@ -104,6 +117,7 @@ export default function MaintenanceModal({
         institution_id: Number(institutionId),
         description: description.trim(),
         currency_id: Number(currencyId),
+        claim_id: claimId === '' ? null : Number(claimId),
       }
       const saved = isEditing && maintenance
         ? await api.autos.updateMaintenance(autoId, maintenance.id, body)
@@ -209,6 +223,23 @@ export default function MaintenanceModal({
                   searchPlaceholder={t('app.search')}
                   emptyLabel={t('app.no_results')}
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">{t('autos.maintenances.claim')}</label>
+                <Select
+                  options={claimOptions}
+                  value={claimId}
+                  onChange={(value) => setClaimId(value === '' ? '' : Number(value))}
+                  placeholder={t('autos.maintenances.no_claim')}
+                  searchable
+                  searchPlaceholder={t('app.search')}
+                  emptyLabel={t('app.no_results')}
+                  disabled={claimLocked}
+                />
+                <p className="mt-1 text-xs text-text-secondary">
+                  {claimLocked ? t('autos.maintenances.claim_locked_hint') : t('autos.maintenances.claim_hint')}
+                </p>
               </div>
 
               <p className="text-xs text-text-secondary">{t('autos.maintenances.detail_hint')}</p>

@@ -27,6 +27,13 @@ export interface SelectProps {
   emptyLabel?: string
   zIndex?: string
   disabled?: boolean
+  /** id del control para asociarlo con `<label htmlFor>` (UX-FORMS). */
+  id?: string
+  /** Nombre accesible cuando el `<label>` visible no alcanza. */
+  ariaLabel?: string
+  ariaInvalid?: boolean
+  ariaRequired?: boolean
+  ariaDescribedBy?: string
 }
 
 // normalizeText quita acentos y mayúsculas para que el buscador encuentre
@@ -44,6 +51,11 @@ export default function Select({
   emptyLabel = 'Sin resultados',
   zIndex = 'z-[90]',
   disabled = false,
+  id,
+  ariaLabel,
+  ariaInvalid,
+  ariaRequired,
+  ariaDescribedBy,
 }: SelectProps) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -111,6 +123,11 @@ export default function Select({
     <div className="relative" ref={ref}>
       <button
         type="button"
+        id={id}
+        aria-label={ariaLabel}
+        aria-invalid={ariaInvalid}
+        aria-required={ariaRequired}
+        aria-describedby={ariaDescribedBy}
         onClick={() => { if (!disabled) setOpen(!open) }}
         disabled={disabled}
         className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 border border-border rounded-ios-sm bg-card focus:outline-none focus:border-primary transition-colors text-left text-text ${

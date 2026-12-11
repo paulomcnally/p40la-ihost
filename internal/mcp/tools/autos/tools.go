@@ -99,10 +99,76 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_maintenance_register",
 		Description: "Registra un mantenimiento de un auto con fecha, kilometraje, taller, moneda y descripción; " +
-			"acepta líneas opcionales de mano de obra e insumos. " +
+			"acepta líneas opcionales de mano de obra e insumos y un claim_id opcional de un reclamo aprobado. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
 	}, t.maintenanceRegister)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_maintenances_list",
+		Description: "Lista los mantenimientos (reparaciones) de un auto con fecha, kilometraje, taller, moneda, " +
+			"mano de obra, insumos, total y el reclamo vinculado si existe. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autoMaintenancesList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_maintenances_get",
+		Description: "Devuelve un mantenimiento con sus líneas de mano de obra e insumos, costos y el reclamo " +
+			"vinculado. Requiere auto_id y maintenance_id. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autoMaintenancesGet)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_maintenances_update",
+		Description: "Edita un mantenimiento con merge parcial: fecha, kilometraje, taller, descripción, moneda y " +
+			"claim_id (0 para desasociar). Requiere auto_id y maintenance_id. dry_run viene activado por defecto; " +
+			"con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.autoMaintenancesUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_maintenances_delete",
+		Description: "Elimina un mantenimiento y sus líneas. Requiere auto_id y maintenance_id. dry_run viene " +
+			"activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.autoMaintenancesDelete)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_claims_list",
+		Description: "Lista los reclamos de seguro de un auto con estado, cobertura, póliza, aseguradora, fechas, " +
+			"montos y cantidad de reparaciones. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autoClaimsList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_claims_get",
+		Description: "Devuelve un reclamo con sus reparaciones asociadas y los totales de mano de obra, insumos y " +
+			"total por moneda. Requiere auto_id y claim_id. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.autoClaimsGet)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_claims_create",
+		Description: "Presenta un reclamo contra una póliza del auto. Requiere auto_id, service_id, occurred_on, " +
+			"submitted_on y description; la cobertura se copia de la póliza. claim_number y montos son opcionales. " +
+			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
+	}, t.autoClaimsCreate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_claims_update",
+		Description: "Edita un reclamo con merge parcial: número, fechas, descripción, estado, montos, moneda y " +
+			"notas. Al aprobar o rechazar exige resolved_on. Requiere auto_id y claim_id. dry_run viene activado " +
+			"por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.autoClaimsUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_claims_delete",
+		Description: "Elimina un reclamo. Falla con claim_has_repairs si tiene reparaciones asociadas. Requiere " +
+			"auto_id y claim_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.autoClaimsDelete)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_inspection_register",

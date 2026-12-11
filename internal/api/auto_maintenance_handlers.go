@@ -224,6 +224,14 @@ func respondAutoRecordError(w http.ResponseWriter, err error) {
 		respondError(w, http.StatusConflict, "inspection_ignored_read_only", err.Error())
 	case errors.Is(err, services.ErrMaintenanceItemNotFound):
 		respondError(w, http.StatusNotFound, "not_found", err.Error())
+	case errors.Is(err, services.ErrClaimNotFound):
+		respondError(w, http.StatusNotFound, "not_found", err.Error())
+	case errors.Is(err, services.ErrClaimNotApproved):
+		respondError(w, http.StatusBadRequest, "claim_not_approved", err.Error())
+	case errors.Is(err, services.ErrClaimHasRepairs):
+		respondError(w, http.StatusConflict, "claim_has_repairs", err.Error())
+	case errors.Is(err, services.ErrServiceHasClaims):
+		respondError(w, http.StatusConflict, "service_has_claims", err.Error())
 	case errors.Is(err, services.ErrInstitutionCategory):
 		respondError(w, http.StatusBadRequest, "institution_category", err.Error())
 	case errors.Is(err, services.ErrInstitutionNotFound):

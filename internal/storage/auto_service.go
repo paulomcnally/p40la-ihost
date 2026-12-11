@@ -175,6 +175,22 @@ func (s *AutoServiceStorage) Delete(ctx context.Context, autoID, serviceID int64
 	return nil
 }
 
+// GetCoverage devuelve el tipo de cobertura de una póliza asociada al auto.
+// El booleano indica si existe la fila en auto_services (SPEC-187).
+func (s *AutoServiceStorage) GetCoverage(ctx context.Context, autoID, serviceID int64) (string, bool, error) {
+	var coverage string
+	err := s.db.QueryRowContext(ctx, `
+		SELECT coverage_type FROM auto_services WHERE auto_id = ? AND service_id = ?
+	`, autoID, serviceID).Scan(&coverage)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", false, nil
+		}
+		return "", false, fmt.Errorf("obtener cobertura de la póliza: %w", err)
+	}
+	return coverage, true, nil
+}
+
 // ListAvailableServices devuelve servicios de auto de la categoría "insurance"
 // cuyo destino es el vehículo y cuya institución es visible para autos
 // (SPEC-167 REQ-017).

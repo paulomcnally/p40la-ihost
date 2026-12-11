@@ -211,6 +211,10 @@ func (h *ServiceHandlers) DeleteService(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err := h.service.Delete(r.Context(), id); err != nil {
+		if errors.Is(err, services.ErrServiceHasClaims) {
+			respondError(w, http.StatusConflict, "service_has_claims", err.Error())
+			return
+		}
 		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}

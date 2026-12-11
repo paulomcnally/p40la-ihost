@@ -18,6 +18,7 @@ var ErrServiceRequiresAuto = errors.New("el servicio tiene este vehículo como d
 type AutoServiceService struct {
 	autoServiceStorage *storage.AutoServiceStorage
 	serviceStorage     *storage.ServiceStorage
+	claims             *storage.AutoClaimStorage
 }
 
 // NewAutoServiceService crea un nuevo AutoServiceService.
@@ -29,6 +30,12 @@ func NewAutoServiceService(st *storage.AutoServiceStorage) *AutoServiceService {
 // del gasto al quitar una póliza (SPEC-167).
 func (s *AutoServiceService) SetServiceStorage(st *storage.ServiceStorage) {
 	s.serviceStorage = st
+}
+
+// SetClaimStorage inyecta el storage de reclamos para bloquear la
+// desasociación de pólizas con reclamos (SPEC-187).
+func (s *AutoServiceService) SetClaimStorage(st *storage.AutoClaimStorage) {
+	s.claims = st
 }
 
 // ListByAuto devuelve los seguros de un auto.
@@ -83,8 +90,18 @@ func (s *AutoServiceService) Update(ctx context.Context, autoID, serviceID int64
 }
 
 // Delete elimina un seguro de un auto. No permite quitar la póliza del
-// vehículo que es destino de un servicio de auto (SPEC-167 REQ-012).
+// vehículo que es destino de un servicio de auto (SPEC-167 REQ-012) ni una
+// póliza con reclamos (SPEC-187).
 func (s *AutoServiceService) Delete(ctx context.Context, autoID, serviceID int64) error {
+	if s.claims != nil {
+		count, err := s.claims.CountByAutoService(ctx, autoID, serviceID)
+		if err != nil {
+			return err
+		}
+		if count > 0 {
+			return ErrServiceHasClaims
+		}
+	}
 	if s.serviceStorage != nil {
 		svc, err := s.serviceStorage.GetByID(ctx, serviceID)
 		if err != nil {

@@ -1324,7 +1324,11 @@
       "delete_title": "Eliminar mantenimiento",
       "delete_subtitle": "¿Eliminar el mantenimiento del {date}?",
       "create_workshop": "Agregar taller",
-      "workshop_category_hint": "Se creará como institución de categoría {category}."
+      "workshop_category_hint": "Se creará como institución de categoría {category}.",
+      "claim": "Reclamo",
+      "no_claim": "Sin reclamo",
+      "claim_hint": "Asociá esta reparación a un reclamo aprobado del auto.",
+      "claim_locked_hint": "La reparación se registrará asociada a este reclamo."
     },
     "inspections": {
       "title": "Inspecciones mecánicas",
@@ -1453,6 +1457,88 @@
       "all_years": "Todos",
       "summary_title": "Este mes",
       "empty_year": "No hay cargas en {year}"
+    },
+    "claims": {
+      "tab": "Reclamos",
+      "count": "{count} reclamos",
+      "add": "Presentar reclamo",
+      "submit": "Presentar reclamo",
+      "edit": "Editar reclamo",
+      "delete_title": "Eliminar reclamo",
+      "delete_subtitle": "Se eliminará el reclamo {title}. Esta acción no se puede deshacer.",
+      "empty_title": "Todavía no hay reclamos",
+      "empty_hint": "Registrá un siniestro contra una póliza del vehículo para seguir su estado y vincular reparaciones.",
+      "empty_filter": "No hay reclamos con ese estado.",
+      "no_policy_hint": "Primero agregá una póliza de seguro al vehículo.",
+      "fields": {
+        "policy": "Póliza",
+        "coverage": "Cobertura",
+        "claim_number": "N.º de siniestro / reclamo",
+        "occurred_on": "Fecha del hecho",
+        "submitted_on": "Fecha de presentación",
+        "description": "Descripción",
+        "claimed_amount": "Monto reclamado",
+        "approved_amount": "Monto aprobado",
+        "currency": "Moneda",
+        "notes": "Notas",
+        "status": "Estado",
+        "resolved_on": "Fecha de resolución"
+      },
+      "status": {
+        "submitted": "Presentado",
+        "approved": "Aprobado",
+        "rejected": "Rechazado"
+      },
+      "toasts": {
+        "created": "Reclamo creado",
+        "updated": "Reclamo actualizado",
+        "deleted": "Reclamo eliminado",
+        "save_error": "No se pudo guardar el reclamo",
+        "delete_error": "No se pudo eliminar el reclamo"
+      },
+      "errors": {
+        "policy_required": "Elegí una póliza",
+        "date_required": "Completá las fechas del hecho y de presentación",
+        "date_order": "La fecha de presentación no puede ser anterior a la del hecho",
+        "date_future": "La fecha no puede ser futura",
+        "description_required": "La descripción es obligatoria",
+        "resolved_required": "Indicá la fecha de resolución",
+        "amount_invalid": "El monto no es válido",
+        "claim_not_approved": "El reclamo no está aprobado",
+        "claim_has_repairs": "El reclamo tiene reparaciones asociadas",
+        "service_has_claims": "La póliza tiene reclamos asociados"
+      },
+      "repairs": {
+        "title": "Reparaciones asociadas",
+        "count": "{count} reparaciones",
+        "empty": "Sin reparaciones asociadas",
+        "empty_approved_hint": "Registrá una reparación y agregá mano de obra e insumos desde su detalle.",
+        "register": "Registrar reparación",
+        "labor": "Mano de obra",
+        "supplies": "Insumos",
+        "total": "Total",
+        "view": "Ver detalle",
+        "not_approved_hint": "El reclamo debe estar aprobado para asociar reparaciones."
+      },
+      "detail": {
+        "title": "Reclamo",
+        "policy": "Póliza",
+        "insurer": "Aseguradora",
+        "coverage": "Cobertura",
+        "occurred_on": "Fecha del hecho",
+        "submitted_on": "Fecha de presentación",
+        "resolved_on": "Fecha de resolución",
+        "claimed_amount": "Monto reclamado",
+        "approved_amount": "Monto aprobado",
+        "notes": "Notas",
+        "not_found": "Reclamo no encontrado"
+      },
+      "filter": {
+        "all": "Todos",
+        "submitted": "Presentados",
+        "approved": "Aprobados",
+        "rejected": "Rechazados"
+      }
     }
   },
   "settings": {

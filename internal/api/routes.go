@@ -260,6 +260,13 @@ func BuildRouter(handler *Handler, auth *services.AuthService, staticDir string)
 	mux.Handle("DELETE /api/autos/{id}/services/{service_id}", authMiddleware(http.HandlerFunc(handler.autoService.DeleteAutoService)))
 	mux.Handle("GET /api/autos/{id}/available-services", authMiddleware(http.HandlerFunc(handler.autoService.ListAvailableServices)))
 
+	// APIs de reclamos de seguros de autos (SPEC-187)
+	mux.Handle("GET /api/autos/{id}/claims", authMiddleware(http.HandlerFunc(handler.autoClaim.ListClaims)))
+	mux.Handle("POST /api/autos/{id}/claims", authMiddleware(http.HandlerFunc(handler.autoClaim.CreateClaim)))
+	mux.Handle("GET /api/autos/{id}/claims/{claim_id}", authMiddleware(http.HandlerFunc(handler.autoClaim.GetClaim)))
+	mux.Handle("PUT /api/autos/{id}/claims/{claim_id}", authMiddleware(http.HandlerFunc(handler.autoClaim.UpdateClaim)))
+	mux.Handle("DELETE /api/autos/{id}/claims/{claim_id}", authMiddleware(http.HandlerFunc(handler.autoClaim.DeleteClaim)))
+
 	// APIs de categorías de instituciones
 	mux.Handle("GET /api/institution-categories", authMiddleware(http.HandlerFunc(handler.institutionCategory.ListCategories)))
 	mux.Handle("GET /api/institution-categories/{id}", authMiddleware(http.HandlerFunc(handler.institutionCategory.GetCategory)))

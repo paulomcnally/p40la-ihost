@@ -388,6 +388,7 @@ export interface AutoMaintenanceInput {
   institution_id: number
   description: string
   currency_id: number
+  claim_id?: number | null
 }
 
 export interface AutoMaintenance {
@@ -403,6 +404,9 @@ export interface AutoMaintenance {
   total_cost: number
   currency_id: number
   currency_code: string
+  claim_id?: number | null
+  claim_number?: string
+  claim_status?: AutoClaimStatus
   items: AutoMaintenanceItem[]
   attachments: AutoAttachment[]
   created_at: string
@@ -419,6 +423,72 @@ export interface AutoMaintenanceList {
   items: AutoMaintenance[]
   latest_mileage: number
   totals_by_currency: AutoMaintenanceCurrencyTotal[]
+}
+
+export type AutoClaimStatus = 'submitted' | 'approved' | 'rejected'
+export type AutoClaimCoverage = 'daños_a_terceros' | 'full_cover'
+
+export interface AutoClaim {
+  id: number
+  auto_id: number
+  service_id: number
+  coverage_type: AutoClaimCoverage
+  claim_number: string
+  occurred_on: string
+  submitted_on: string
+  description: string
+  status: AutoClaimStatus
+  claimed_amount: number
+  approved_amount: number
+  currency_id: number
+  currency_code: string
+  resolved_on?: string | null
+  notes: string
+  service_name: string
+  institution_name: string
+  policy_number: string
+  repair_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface AutoClaimRepair {
+  id: number
+  performed_at: string
+  institution_name: string
+  description: string
+  labor_cost: number
+  supplies_cost: number
+  total_cost: number
+  currency_id: number
+  currency_code: string
+}
+
+export interface AutoClaimCurrencyTotal {
+  currency_id: number
+  currency_code: string
+  labor_cost: number
+  supplies_cost: number
+  total: number
+}
+
+export interface AutoClaimDetail extends AutoClaim {
+  repairs: AutoClaimRepair[]
+  totals_by_currency: AutoClaimCurrencyTotal[]
+}
+
+export interface AutoClaimInput {
+  service_id?: number
+  claim_number: string
+  occurred_on: string
+  submitted_on: string
+  description: string
+  status?: AutoClaimStatus
+  claimed_amount: number
+  approved_amount: number
+  currency_id: number
+  resolved_on?: string | null
+  notes: string
 }
 
 export type AutoInspectionResult = 'approved' | 'rejected' | 'ignored'

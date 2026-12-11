@@ -26,10 +26,12 @@ func (s *AutoMaintenanceStorage) ListByAuto(ctx context.Context, autoID int64) (
 		SELECT
 			m.id, m.auto_id, m.performed_at, m.mileage, m.institution_id,
 			m.description, m.currency_id, COALESCE(i.name, ''), COALESCE(c.code, ''),
+			m.claim_id, COALESCE(ac.claim_number, ''), COALESCE(ac.status, ''),
 			m.created_at, m.updated_at
 		FROM auto_maintenances m
 		LEFT JOIN institutions i ON i.id = m.institution_id
 		LEFT JOIN currencies c ON c.id = m.currency_id
+		LEFT JOIN auto_claims ac ON ac.id = m.claim_id
 		WHERE m.auto_id = ?
 		ORDER BY m.performed_at DESC, m.id DESC
 	`, autoID)
@@ -57,10 +59,12 @@ func (s *AutoMaintenanceStorage) GetByID(ctx context.Context, autoID, id int64) 
 		SELECT
 			m.id, m.auto_id, m.performed_at, m.mileage, m.institution_id,
 			m.description, m.currency_id, COALESCE(i.name, ''), COALESCE(c.code, ''),
+			m.claim_id, COALESCE(ac.claim_number, ''), COALESCE(ac.status, ''),
 			m.created_at, m.updated_at
 		FROM auto_maintenances m
 		LEFT JOIN institutions i ON i.id = m.institution_id
 		LEFT JOIN currencies c ON c.id = m.currency_id
+		LEFT JOIN auto_claims ac ON ac.id = m.claim_id
 		WHERE m.auto_id = ? AND m.id = ?
 	`, autoID, id)
 
@@ -85,12 +89,13 @@ func (s *AutoMaintenanceStorage) Create(
 	institutionID int64,
 	description string,
 	currencyID int64,
+	claimID *int64,
 ) (*models.AutoMaintenance, error) {
 	result, err := s.db.ExecContext(ctx, `
 		INSERT INTO auto_maintenances
-			(auto_id, performed_at, mileage, institution_id, description, currency_id)
-		VALUES (?, ?, ?, ?, ?, ?)
-	`, autoID, performedAt, mileage, institutionID, description, currencyID)
+			(auto_id, performed_at, mileage, institution_id, description, currency_id, claim_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
+	`, autoID, performedAt, mileage, institutionID, description, currencyID, normalizeClaimID(claimID))
 	if err != nil {
 		return nil, fmt.Errorf("crear mantenimiento: %w", err)
 	}
@@ -110,13 +115,14 @@ func (s *AutoMaintenanceStorage) Update(
 	institutionID int64,
 	description string,
 	currencyID int64,
+	claimID *int64,
 ) (bool, error) {
 	result, err := s.db.ExecContext(ctx, `
 		UPDATE auto_maintenances
 		SET performed_at = ?, mileage = ?, institution_id = ?, description = ?,
-			currency_id = ?, updated_at = CURRENT_TIMESTAMP
+			currency_id = ?, claim_id = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE auto_id = ? AND id = ?
-	`, performedAt, mileage, institutionID, description, currencyID, autoID, id)
+	`, performedAt, mileage, institutionID, description, currencyID, normalizeClaimID(claimID), autoID, id)
 	if err != nil {
 		return false, fmt.Errorf("actualizar mantenimiento: %w", err)
 	}
@@ -303,14 +309,27 @@ type autoMaintenanceScanner interface {
 
 func scanAutoMaintenance(scanner autoMaintenanceScanner) (models.AutoMaintenanceDetail, error) {
 	var item models.AutoMaintenanceDetail
+	var claimID sql.NullInt64
 	if err := scanner.Scan(
 		&item.ID, &item.AutoID, &item.PerformedAt, &item.Mileage, &item.InstitutionID,
 		&item.Description, &item.CurrencyID, &item.InstitutionName, &item.CurrencyCode,
+		&claimID, &item.ClaimNumber, &item.ClaimStatus,
 		&item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return item, fmt.Errorf("escanear mantenimiento: %w", err)
 	}
+	if claimID.Valid {
+		item.ClaimID = &claimID.Int64
+	}
 	return item, nil
+}
+
+// normalizeClaimID convierte un puntero a 0 o negativo en NULL para desasociar.
+func normalizeClaimID(claimID *int64) *int64 {
+	if claimID == nil || *claimID <= 0 {
+		return nil
+	}
+	return claimID
 }
 
 func scanAutoMaintenanceRow(row *sql.Row) (*models.AutoMaintenanceDetail, error) {

@@ -1324,7 +1324,11 @@
       "delete_title": "Delete maintenance",
       "delete_subtitle": "Delete the maintenance from {date}?",
       "create_workshop": "Add workshop",
-      "workshop_category_hint": "It will be created as a {category} institution."
+      "workshop_category_hint": "It will be created as a {category} institution.",
+      "claim": "Claim",
+      "no_claim": "No claim",
+      "claim_hint": "Link this repair to an approved claim of the vehicle.",
+      "claim_locked_hint": "The repair will be registered linked to this claim."
     },
     "inspections": {
       "title": "Mechanical inspections",
@@ -1453,6 +1457,88 @@
       "all_years": "All",
       "summary_title": "This month",
       "empty_year": "No fuel logs in {year}"
+    },
+    "claims": {
+      "tab": "Claims",
+      "count": "{count} claims",
+      "add": "File a claim",
+      "submit": "File a claim",
+      "edit": "Edit claim",
+      "delete_title": "Delete claim",
+      "delete_subtitle": "The claim {title} will be deleted. This action cannot be undone.",
+      "empty_title": "No claims yet",
+      "empty_hint": "Record an incident against a vehicle policy to track its status and link repairs.",
+      "empty_filter": "There are no claims with that status.",
+      "no_policy_hint": "Add an insurance policy to the vehicle first.",
+      "fields": {
+        "policy": "Policy",
+        "coverage": "Coverage",
+        "claim_number": "Claim / incident no.",
+        "occurred_on": "Date of incident",
+        "submitted_on": "Date filed",
+        "description": "Description",
+        "claimed_amount": "Claimed amount",
+        "approved_amount": "Approved amount",
+        "currency": "Currency",
+        "notes": "Notes",
+        "status": "Status",
+        "resolved_on": "Resolution date"
+      },
+      "status": {
+        "submitted": "Filed",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "toasts": {
+        "created": "Claim created",
+        "updated": "Claim updated",
+        "deleted": "Claim deleted",
+        "save_error": "Could not save the claim",
+        "delete_error": "Could not delete the claim"
+      },
+      "errors": {
+        "policy_required": "Select a policy",
+        "date_required": "Complete the incident and filing dates",
+        "date_order": "The filing date cannot be earlier than the incident date",
+        "date_future": "The date cannot be in the future",
+        "description_required": "Description is required",
+        "resolved_required": "Enter the resolution date",
+        "amount_invalid": "The amount is invalid",
+        "claim_not_approved": "The claim is not approved",
+        "claim_has_repairs": "The claim has linked repairs",
+        "service_has_claims": "The policy has linked claims"
+      },
+      "repairs": {
+        "title": "Linked repairs",
+        "count": "{count} repairs",
+        "empty": "No linked repairs",
+        "empty_approved_hint": "Register a repair and add labor and supplies from its detail.",
+        "register": "Register repair",
+        "labor": "Labor",
+        "supplies": "Supplies",
+        "total": "Total",
+        "view": "View detail",
+        "not_approved_hint": "The claim must be approved to link repairs."
+      },
+      "detail": {
+        "title": "Claim",
+        "policy": "Policy",
+        "insurer": "Insurer",
+        "coverage": "Coverage",
+        "occurred_on": "Date of incident",
+        "submitted_on": "Date filed",
+        "resolved_on": "Resolution date",
+        "claimed_amount": "Claimed amount",
+        "approved_amount": "Approved amount",
+        "notes": "Notes",
+        "not_found": "Claim not found"
+      },
+      "filter": {
+        "all": "All",
+        "submitted": "Filed",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      }
     }
   },
   "settings": {

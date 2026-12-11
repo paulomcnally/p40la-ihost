@@ -16,6 +16,273 @@
       }
     },
     {
+      "name": "auto_claims_create",
+      "description": "Presenta un reclamo contra una póliza del auto. Requiere auto_id, service_id, occurred_on, submitted_on y description; la cobertura se copia de la póliza. claim_number y montos son opcionales. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_number": {
+            "description": "Número de siniestro o reclamo (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "claimed_amount": {
+            "description": "Monto reclamado (opcional, \u003e= 0)",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "currency_id": {
+            "description": "ID de la moneda; por defecto la de la póliza",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "description": {
+            "description": "Descripción del hecho (obligatorio)",
+            "type": "string"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "notes": {
+            "description": "Notas (opcional)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occurred_on": {
+            "description": "Fecha del hecho YYYY-MM-DD, no futura (obligatorio)",
+            "type": "string"
+          },
+          "service_id": {
+            "description": "ID del servicio de seguro (póliza) asociado al auto (obligatorio)",
+            "type": "integer"
+          },
+          "submitted_on": {
+            "description": "Fecha de presentación YYYY-MM-DD, no futura y no anterior al hecho (obligatorio)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auto_id",
+          "service_id",
+          "occurred_on",
+          "submitted_on",
+          "description"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_claims_delete",
+      "description": "Elimina un reclamo. Falla con claim_has_repairs si tiene reparaciones asociadas. Requiere auto_id y claim_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_claims_get",
+      "description": "Devuelve un reclamo con sus reparaciones asociadas y los totales de mano de obra, insumos y total por moneda. Requiere auto_id y claim_id. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_claims_list",
+      "description": "Lista los reclamos de seguro de un auto con estado, cobertura, póliza, aseguradora, fechas, montos y cantidad de reparaciones. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_claims_update",
+      "description": "Edita un reclamo con merge parcial: número, fechas, descripción, estado, montos, moneda y notas. Al aprobar o rechazar exige resolved_on. Requiere auto_id y claim_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "approved_amount": {
+            "description": "Monto aprobado (solo con status approved)",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID del reclamo (obligatorio)",
+            "type": "integer"
+          },
+          "claim_number": {
+            "description": "Número de siniestro o reclamo",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "claimed_amount": {
+            "description": "Monto reclamado",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "currency_id": {
+            "description": "ID de la moneda",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "description": {
+            "description": "Descripción del hecho",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "notes": {
+            "description": "Notas",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occurred_on": {
+            "description": "Fecha del hecho YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resolved_on": {
+            "description": "Fecha de resolución YYYY-MM-DD (obligatoria al aprobar o rechazar)",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "description": "submitted, approved o rejected",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "submitted_on": {
+            "description": "Fecha de presentación YYYY-MM-DD",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "claim_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "auto_fuel_logs_create",
       "description": "Registra una carga de combustible. Requiere auto_id, filled_on, quantity, unit (liters|gallons), amount, currency_id e institution_id de una gasolinera (categoría gas_station). fuel_type es opcional y por defecto toma el del auto. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
       "input_schema": {
@@ -403,6 +670,167 @@
         "required": [
           "auto_id",
           "inspection_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_maintenances_delete",
+      "description": "Elimina un mantenimiento y sus líneas. Requiere auto_id y maintenance_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "maintenance_id": {
+            "description": "ID del mantenimiento (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "maintenance_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_maintenances_get",
+      "description": "Devuelve un mantenimiento con sus líneas de mano de obra e insumos, costos y el reclamo vinculado. Requiere auto_id y maintenance_id. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "maintenance_id": {
+            "description": "ID del mantenimiento (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "maintenance_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_maintenances_list",
+      "description": "Lista los mantenimientos (reparaciones) de un auto con fecha, kilometraje, taller, moneda, mano de obra, insumos, total y el reclamo vinculado si existe. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_maintenances_update",
+      "description": "Edita un mantenimiento con merge parcial: fecha, kilometraje, taller, descripción, moneda y claim_id (0 para desasociar). Requiere auto_id y maintenance_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID de un reclamo aprobado; 0 o null para desasociar",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "currency_id": {
+            "description": "ID de la moneda",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "description": {
+            "description": "Descripción",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "institution_id": {
+            "description": "ID del taller mecánico",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "maintenance_id": {
+            "description": "ID del mantenimiento (obligatorio)",
+            "type": "integer"
+          },
+          "mileage": {
+            "description": "Kilometraje",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "performed_at": {
+            "description": "Fecha YYYY-MM-DD, no futura",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "maintenance_id"
         ],
         "type": "object"
       },
@@ -946,13 +1374,20 @@
     },
     {
       "name": "autos_maintenance_register",
-      "description": "Registra un mantenimiento de un auto con fecha, kilometraje, taller, moneda y descripción; acepta líneas opcionales de mano de obra e insumos. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "description": "Registra un mantenimiento de un auto con fecha, kilometraje, taller, moneda y descripción; acepta líneas opcionales de mano de obra e insumos y un claim_id opcional de un reclamo aprobado. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
           "auto_id": {
             "description": "ID del auto (obligatorio)",
             "type": "integer"
+          },
+          "claim_id": {
+            "description": "ID de un reclamo aprobado del mismo auto (opcional)",
+            "type": [
+              "null",
+              "integer"
+            ]
           },
           "currency_id": {
             "description": "ID de la moneda (obligatorio)",

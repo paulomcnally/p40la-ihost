@@ -122,6 +122,10 @@ func (h *AutoServiceHandlers) DeleteAutoService(w http.ResponseWriter, r *http.R
 			respondError(w, http.StatusConflict, "service_requires_auto", err.Error())
 			return
 		}
+		if errors.Is(err, services.ErrServiceHasClaims) {
+			respondError(w, http.StatusConflict, "service_has_claims", err.Error())
+			return
+		}
 		respondError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}

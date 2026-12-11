@@ -23,6 +23,7 @@ type AutoMaintenanceService struct {
 	institutions *storage.InstitutionStorage
 	currencies   *storage.CurrencyStorage
 	attachments  *AutoAttachmentService
+	claims       *storage.AutoClaimStorage
 	now          func() time.Time
 }
 
@@ -42,6 +43,12 @@ func NewAutoMaintenanceService(
 		attachments:  attachments,
 		now:          time.Now,
 	}
+}
+
+// SetClaimStorage inyecta el storage de reclamos para validar el vínculo
+// reparación ↔ reclamo (SPEC-187).
+func (s *AutoMaintenanceService) SetClaimStorage(st *storage.AutoClaimStorage) {
+	s.claims = st
 }
 
 // List devuelve los mantenimientos de un auto, el último kilometraje y los
@@ -110,7 +117,7 @@ func (s *AutoMaintenanceService) Create(ctx context.Context, autoID int64, input
 
 	created, err := s.storage.Create(
 		ctx, autoID, input.PerformedAt, input.Mileage, input.InstitutionID,
-		input.Description, input.CurrencyID,
+		input.Description, input.CurrencyID, input.ClaimID,
 	)
 	if err != nil {
 		return nil, err
@@ -130,7 +137,7 @@ func (s *AutoMaintenanceService) Update(ctx context.Context, autoID, id int64, i
 
 	exists, err := s.storage.Update(
 		ctx, autoID, id, input.PerformedAt, input.Mileage, input.InstitutionID,
-		input.Description, input.CurrencyID,
+		input.Description, input.CurrencyID, input.ClaimID,
 	)
 	if err != nil {
 		return nil, err
@@ -197,6 +204,31 @@ func (s *AutoMaintenanceService) validate(ctx context.Context, auto *models.Auto
 	}
 	if !exists || key != institutionCategoryWorkshop {
 		return fmt.Errorf("%w: se esperaba un taller mecánico", ErrInstitutionCategory)
+	}
+	if err := s.validateClaim(ctx, auto.ID, input.ClaimID); err != nil {
+		return err
+	}
+	return nil
+}
+
+// validateClaim verifica que el reclamo exista, pertenezca al auto y esté
+// aprobado. Un puntero nil o un ID <= 0 significa "sin reclamo".
+func (s *AutoMaintenanceService) validateClaim(ctx context.Context, autoID int64, claimID *int64) error {
+	if claimID == nil || *claimID <= 0 {
+		return nil
+	}
+	if s.claims == nil {
+		return claimInvalidRequest("el vínculo con reclamos no está configurado")
+	}
+	claim, err := s.claims.GetByID(ctx, autoID, *claimID)
+	if err != nil {
+		return err
+	}
+	if claim == nil {
+		return ErrClaimNotFound
+	}
+	if claim.Status != models.ClaimStatusApproved {
+		return ErrClaimNotApproved
 	}
 	return nil
 }

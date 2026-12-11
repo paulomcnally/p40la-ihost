@@ -1,14 +1,14 @@
 ---
 title: "Tools de autos"
 sidebar_position: 5
-description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el registro de mantenimientos, inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
+description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el CRUD de mantenimientos y reclamos de seguros, el registro de inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
 ---
 
 # Tools de autos
 
-Las veinte tools —catorce de escritura y seis de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
+Las veintinueve tools —diecinueve de escritura y diez de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
 
-El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals`, `/api/autos/{id}/claims` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
 
 ## Resumen
 
@@ -34,6 +34,15 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`
 | `auto_inspections_update` | Escritura | Edita una inspección con merge parcial | Sí |
 | `auto_inspections_delete` | Escritura | Elimina una inspección y sus adjuntos | No (repetir devuelve `not_found`) |
 | `autos_insurance_register` | Escritura | Asocia un servicio de seguro al auto | No (repetir devuelve `already_exists`) |
+| `auto_maintenances_list` | Lectura | Lista las reparaciones de un auto con costos y reclamo vinculado | — |
+| `auto_maintenances_get` | Lectura | Devuelve una reparación con sus líneas y su reclamo | — |
+| `auto_maintenances_update` | Escritura | Edita una reparación con merge parcial, incluido `claim_id` | Sí |
+| `auto_maintenances_delete` | Escritura | Elimina una reparación y sus líneas | No (repetir devuelve `not_found`) |
+| `auto_claims_list` | Lectura | Lista los reclamos de seguro del auto | — |
+| `auto_claims_get` | Lectura | Devuelve un reclamo con sus reparaciones y totales por moneda | — |
+| `auto_claims_create` | Escritura | Presenta un reclamo contra una póliza del auto | No |
+| `auto_claims_update` | Escritura | Edita un reclamo con merge parcial y estados | Sí |
+| `auto_claims_delete` | Escritura | Elimina un reclamo sin reparaciones | No (repetir devuelve `not_found`) |
 
 ## `autos_list`
 
@@ -1530,6 +1539,74 @@ Asocia un servicio de seguro a un auto.
 ### Servicios disponibles y estado vacío
 
 `GET /api/autos/{id}/available-services` aplica el mismo filtro que la tool: no ofrece servicios de casa, de una institución no visible para autos ni de otro vehículo. Si la lista queda vacía, la UI de pólizas muestra un estado vacío con el enlace **Crear servicio de auto** a `/services/new?scope=auto&auto=<id>`, que preselecciona el tipo `Auto` y el vehículo. Para crearlo desde MCP, usá `services_create` con `scope=auto` y `auto`/`auto_id`; si la institución es aseguradora, agregá `policy`. El schema de `autos_insurance_register` no cambia: el filtro es del endpoint y de la UI.
+
+
+## `auto_maintenances_list`
+
+Lista las reparaciones (`auto_maintenances`) de un auto con fecha, kilometraje, taller, moneda, mano de obra, insumos, total y el reclamo vinculado (`claim_id`, `claim_number`, `claim_status`). Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "count": 1,
+  "items": [
+    {
+      "id": 7,
+      "performed_at": "2026-12-01",
+      "mileage": 45000,
+      "institution_name": "Taller Demo",
+      "labor_cost": 600,
+      "supplies_cost": 300,
+      "total_cost": 900,
+      "claim_id": 3,
+      "claim_number": "SIN-DEMO-001",
+      "claim_status": "approved"
+    }
+  ],
+  "latest_mileage": 45000,
+  "totals_by_currency": [{"currency_id": 1, "currency_code": "NIO", "total": 900}]
+}
+```
+
+## `auto_maintenances_get`
+
+Devuelve una reparación con sus líneas de mano de obra e insumos, los costos calculados y el reclamo vinculado. Requiere `auto_id` y `maintenance_id`. Solo lectura.
+
+## `auto_maintenances_update`
+
+Edita una reparación con merge parcial: `performed_at`, `mileage`, `institution_id`, `description`, `currency_id` y `claim_id`. Enviar `claim_id: 0` o `null` la desasocia. El backend exige que el reclamo exista, pertenezca al auto y esté aprobado; si no, responde `claim_not_approved` o `not_found`. Declara `dry_run` (`true` por defecto) y `idempotentHint=true`.
+
+## `auto_maintenances_delete`
+
+Elimina una reparación y sus líneas. Requiere `auto_id` y `maintenance_id`; con `dry_run=false` exige `P40LA_MCP_ALLOW_WRITES=true`. Repetir devuelve `not_found`.
+
+## `auto_claims_list`
+
+Lista los reclamos de seguro de un auto ordenados por fecha del hecho descendente, con estado, cobertura, póliza y aseguradora, número de siniestro, fechas, montos, moneda y `repair_count`. Solo lectura.
+
+## `auto_claims_get`
+
+Devuelve un reclamo con sus reparaciones asociadas y `totals_by_currency` (mano de obra, insumos y total por moneda, sin sumar monedas distintas). Requiere `auto_id` y `claim_id`. Solo lectura.
+
+## `auto_claims_create`
+
+Presenta un reclamo contra una póliza asociada al auto. Requiere `auto_id`, `service_id`, `occurred_on`, `submitted_on` y `description`. La cobertura (`coverage_type`) la copia el backend desde la póliza y no se envía; `claim_number`, `claimed_amount`, `currency_id` y `notes` son opcionales. El estado inicial es `submitted`. Declara `dry_run` (`true` por defecto).
+
+## `auto_claims_update`
+
+Edita un reclamo con merge parcial: número, fechas, descripción, estado (`submitted`, `approved` o `rejected`), montos, moneda, fecha de resolución y notas. Al aprobar o rechazar exige `resolved_on`; al volver a `submitted` limpia `resolved_on` y `approved_amount`. Si el reclamo aprobado tiene reparaciones, no se puede desaprobar (`claim_has_repairs`). Declara `dry_run` e `idempotentHint=true`.
+
+## `auto_claims_delete`
+
+Elimina un reclamo sin reparaciones asociadas. Con reparaciones responde `409 claim_has_repairs`. Requiere `auto_id` y `claim_id`; con `dry_run=false` exige `P40LA_MCP_ALLOW_WRITES=true`.
 
 ## Compuerta de escritura
 
