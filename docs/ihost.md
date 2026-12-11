@@ -35,6 +35,9 @@ La primera vez que el contenedor arranca sin usuarios registrados, mostrará un 
 2. Descarga la nueva imagen `paulomcnally/p40la-ihost:latest`.
 3. Vuelve a crear el contenedor usando el **mismo volumen** en `/app/data` para conservar el usuario y la configuración.
 
+La actualización también puede automatizarse desde la máquina del operador con
+Chrome/CDP: ver [`docs/deployment/ihost-auto-update.md`](deployment/ihost-auto-update.md).
+
 ## Variables de entorno
 
 | Variable | Valor por defecto | Descripción |

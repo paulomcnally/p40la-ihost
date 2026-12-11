@@ -147,6 +147,48 @@ run_release() {
   printf '%s' "${rc}"
 }
 
+# Ejecuta release.sh con variables de entorno controladas (SPEC-190).
+# Los pares VAR=valor iniciales se exportan; el resto son argumentos del script.
+# Limpia las variables del agente/CI para que `auto` sea determinista.
+run_release_env() {
+  local dir="$1"
+  shift
+  local -a env_pairs=()
+  while [[ $# -gt 0 && "$1" == *=* ]]; do
+    env_pairs+=("$1")
+    shift
+  done
+
+  local rc=0
+  (
+    cd "${dir}/repo"
+    unset CI PAPERCLIP_RUN_ID PAPERCLIP_TASK_ID OPENCODE DISPLAY WAYLAND_DISPLAY \
+      P40LA_OPEN_BROWSER P40LA_IHOST_UPDATE XDG_CONFIG_HOME XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+    PATH="${dir}/bin:${PATH}"
+    export PATH
+    local pair
+    for pair in "${env_pairs[@]}"; do
+      export "${pair%%=*}=${pair#*=}"
+    done
+    ./scripts/release.sh "$@"
+  ) >"${dir}/out.log" 2>&1 || rc=$?
+  printf '%s' "${rc}"
+}
+
+# Reemplaza los stubs de navegador para registrar cada apertura.
+stub_browser() {
+  local dir="$1"
+  local opener
+  for opener in google-chrome xdg-open; do
+    cat > "${dir}/bin/${opener}" <<EOF
+#!/usr/bin/env bash
+printf '%s %s\n' "${opener}" "\$*" >> '${dir}/browser.invocations'
+exit 0
+EOF
+    chmod +x "${dir}/bin/${opener}"
+  done
+}
+
 contains() {
   grep -qF -- "$2" "$1"
 }
@@ -627,7 +669,7 @@ EOF
     chmod +x "${fx}/bin/${opener}"
   done
 
-  rc=$(run_release "${fx}")
+  rc=$(run_release_env "${fx}" P40LA_OPEN_BROWSER=1 DISPLAY=:0)
 
   # El navegador desacoplado arranca de forma asíncrona: espera acotada a que
   # el hijo registre su PID antes de evaluar el lock.
@@ -662,6 +704,168 @@ EOF
   fi
 else
   printf 'skip test AGE-69 (flock no disponible)\n'
+fi
+
+# -----------------------------------------------------------------------------
+# SPEC-190: compuerta del navegador en release.sh
+# -----------------------------------------------------------------------------
+
+fx=$(new_fixture 'browser-disabled')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+stub_browser "${fx}"
+
+rc=$(run_release_env "${fx}" P40LA_OPEN_BROWSER=0)
+if [[ "${rc}" -eq 0 ]] \
+  && [[ ! -s "${fx}/browser.invocations" ]] \
+  && contains "${fx}/out.log" 'Navegador: apertura omitida' \
+  && contains "${fx}/out.log" 'actions/runs/123456'; then
+  pass "P40LA_OPEN_BROWSER=0: no abre Chrome y deja las URLs en el log"
+else
+  fail "P40LA_OPEN_BROWSER=0: no abre Chrome y deja las URLs en el log" "${fx}/out.log"
+fi
+
+for gate_var in CI PAPERCLIP_RUN_ID OPENCODE; do
+  fx=$(new_fixture "browser-auto-${gate_var}")
+  touch_commit "${fx}" 'cmd/server/main.go'
+  write_gh_stub "${fx}" "success"
+  stub_browser "${fx}"
+
+  rc=$(run_release_env "${fx}" P40LA_OPEN_BROWSER=auto "${gate_var}=demo")
+  if [[ "${rc}" -eq 0 ]] \
+    && [[ ! -s "${fx}/browser.invocations" ]] \
+    && contains "${fx}/out.log" 'Navegador: apertura omitida'; then
+    pass "P40LA_OPEN_BROWSER=auto con ${gate_var}: no abre Chrome"
+  else
+    fail "P40LA_OPEN_BROWSER=auto con ${gate_var}: no abre Chrome" "${fx}/out.log"
+  fi
+done
+
+fx=$(new_fixture 'browser-auto-no-display')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+stub_browser "${fx}"
+
+rc=$(run_release_env "${fx}" P40LA_OPEN_BROWSER=auto)
+if [[ "${rc}" -eq 0 ]] \
+  && [[ ! -s "${fx}/browser.invocations" ]] \
+  && contains "${fx}/out.log" 'Navegador: apertura omitida'; then
+  pass "P40LA_OPEN_BROWSER=auto sin DISPLAY: no abre Chrome"
+else
+  fail "P40LA_OPEN_BROWSER=auto sin DISPLAY: no abre Chrome" "${fx}/out.log"
+fi
+
+fx=$(new_fixture 'browser-forced')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+stub_browser "${fx}"
+
+rc=$(run_release_env "${fx}" P40LA_OPEN_BROWSER=1 DISPLAY=:0)
+
+# La apertura es desacoplada: espera acotada a que el stub registre la llamada.
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [[ -s "${fx}/browser.invocations" ]] && break
+  sleep 0.2
+done
+
+if [[ "${rc}" -eq 0 ]] \
+  && [[ -s "${fx}/browser.invocations" ]] \
+  && contains "${fx}/browser.invocations" 'actions/runs/123456'; then
+  pass "P40LA_OPEN_BROWSER=1 con DISPLAY: abre el workflow"
+else
+  fail "P40LA_OPEN_BROWSER=1 con DISPLAY: abre el workflow" "${fx}/out.log"
+fi
+
+# -----------------------------------------------------------------------------
+# SPEC-190: disparo de la actualización del iHost
+# -----------------------------------------------------------------------------
+
+write_systemctl_stub() {
+  local dir="$1"
+  local exit_code="${2:-0}"
+
+  cat > "${dir}/bin/systemctl" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> '${dir}/systemctl.calls'
+exit ${exit_code}
+EOF
+  chmod +x "${dir}/bin/systemctl"
+}
+
+fx=$(new_fixture 'ihost-update-trigger')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+write_systemctl_stub "${fx}" 0
+mkdir -p "${fx}/xdg/systemd/user"
+printf '[Unit]\nDescription=demo\n' > "${fx}/xdg/systemd/user/p40la-ihost-update.service"
+
+rc=$(run_release_env "${fx}" XDG_CONFIG_HOME="${fx}/xdg")
+if [[ "${rc}" -eq 0 ]] \
+  && contains "${fx}/out.log" 'Actualización del iHost: disparada' \
+  && contains "${fx}/systemctl.calls" '--user start --no-block p40la-ihost-update.service'; then
+  pass "release: dispara el update con systemctl --user start --no-block"
+else
+  fail "release: dispara el update con systemctl --user start --no-block" "${fx}/out.log"
+fi
+
+fx=$(new_fixture 'ihost-update-opt-out')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+write_systemctl_stub "${fx}" 0
+mkdir -p "${fx}/xdg/systemd/user"
+printf '[Unit]\nDescription=demo\n' > "${fx}/xdg/systemd/user/p40la-ihost-update.service"
+
+rc=$(run_release_env "${fx}" XDG_CONFIG_HOME="${fx}/xdg" P40LA_IHOST_UPDATE=0)
+if [[ "${rc}" -eq 0 ]] \
+  && [[ ! -s "${fx}/systemctl.calls" ]] \
+  && contains "${fx}/out.log" 'Actualización del iHost: omitida (P40LA_IHOST_UPDATE=0)'; then
+  pass "release: P40LA_IHOST_UPDATE=0 no dispara el update"
+else
+  fail "release: P40LA_IHOST_UPDATE=0 no dispara el update" "${fx}/out.log"
+fi
+
+fx=$(new_fixture 'ihost-update-unit-missing')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+write_systemctl_stub "${fx}" 0
+
+rc=$(run_release_env "${fx}" XDG_CONFIG_HOME="${fx}/xdg-vacio")
+if [[ "${rc}" -eq 0 ]] \
+  && [[ ! -s "${fx}/systemctl.calls" ]] \
+  && contains "${fx}/out.log" 'Actualización del iHost: servicio no instalado'; then
+  pass "release: unidad ausente avisa y no falla"
+else
+  fail "release: unidad ausente avisa y no falla" "${fx}/out.log"
+fi
+
+fx=$(new_fixture 'ihost-update-systemctl-fails')
+touch_commit "${fx}" 'cmd/server/main.go'
+write_gh_stub "${fx}" "success"
+write_systemctl_stub "${fx}" 1
+mkdir -p "${fx}/xdg/systemd/user"
+printf '[Unit]\nDescription=demo\n' > "${fx}/xdg/systemd/user/p40la-ihost-update.service"
+
+rc=$(run_release_env "${fx}" XDG_CONFIG_HOME="${fx}/xdg")
+if [[ "${rc}" -eq 0 ]] \
+  && contains "${fx}/out.log" 'No se pudo disparar la actualización del iHost'; then
+  pass "release: un fallo de systemctl no aborta el release"
+else
+  fail "release: un fallo de systemctl no aborta el release" "${fx}/out.log"
+fi
+
+fx=$(new_fixture 'ihost-update-no-artifacts')
+touch_commit "${fx}" 'docs/specs/SPEC-999-solo-docs.md'
+write_systemctl_stub "${fx}" 0
+mkdir -p "${fx}/xdg/systemd/user"
+printf '[Unit]\nDescription=demo\n' > "${fx}/xdg/systemd/user/p40la-ihost-update.service"
+
+rc=$(run_release_env "${fx}" XDG_CONFIG_HOME="${fx}/xdg")
+if [[ "${rc}" -eq 0 ]] \
+  && [[ ! -s "${fx}/systemctl.calls" ]] \
+  && contains "${fx}/out.log" 'Nada para liberar'; then
+  pass "release sin artefactos: no dispara el update"
+else
+  fail "release sin artefactos: no dispara el update" "${fx}/out.log"
 fi
 
 fx=$(new_fixture 'main-behind-origin')
