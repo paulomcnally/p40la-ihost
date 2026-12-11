@@ -127,6 +127,7 @@ bootstrap_profile() {
   chmod 0700 "${PROFILE}"
   cp -a "${source}/." "${PROFILE}/"
   chmod 0700 "${PROFILE}" 2>/dev/null || true
+  find "${PROFILE}" -type f -exec chmod 0600 {} + 2>/dev/null || true
 
   # Las cookies v11 (keyring) no se descifran con --password-store=basic
   # (SPEC-190 §4.1). Verifica la sesión y, si falla, indica re-loguear.
