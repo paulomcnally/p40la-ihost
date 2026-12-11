@@ -1699,6 +1699,14 @@ Lista el historial cronológico de un reclamo, del hecho más reciente al más a
 
 Devuelve un evento del historial con su evidencia. Requiere `auto_id`, `claim_id` y `event_id`; los tres deben ser mayores que `0`. Solo lectura.
 
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `claim_id` | integer | Sí | ID del reclamo; debe ser mayor que `0` |
+| `event_id` | integer | Sí | ID del evento; debe ser mayor que `0` |
+
 ### Salida
 
 ```json
@@ -1826,6 +1834,23 @@ Edita un evento con **merge parcial**: lo omitido conserva su valor actual.
   "event_id": 18,
   "description": "Daño en la puerta delantera derecha y en el espejo demo.",
   "dry_run": false
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "event": {
+    "event_on": "2026-12-01",
+    "title": "Choque en estacionamiento demo",
+    "description": "Daño en la puerta delantera derecha y en el espejo demo."
+  }
 }
 ```
 
@@ -2092,6 +2117,19 @@ Elimina una evidencia de un evento y su archivo. Tiene `dry_run=true` por defect
   "event_id": 18,
   "attachment_id": 42,
   "dry_run": false
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "attachment_id": 42
 }
 ```
 
