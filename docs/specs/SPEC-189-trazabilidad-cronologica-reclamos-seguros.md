@@ -1,7 +1,7 @@
 ---
 title: "Trazabilidad cronológica de reclamos de seguros con evidencia"
 id: "SPEC-189"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
@@ -11,7 +11,7 @@ github_issue: 192
 # Trazabilidad cronológica de reclamos de seguros con evidencia
 
 **ID**: SPEC-189  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11
@@ -788,3 +788,5 @@ Las 122 existentes quedan afectadas solo por dependencia de manifiesto (sus cont
 | Fecha | Autor | Descripción |
 |-------|-------|-------------|
 | 2026-12-11 | opencode | Creación inicial de la especificación (SPEC-189), investigada con subagentes de código, impacto MCP y UI. |
+| 2026-12-11 | opencode | Implementación de eventos, evidencia, timeline, modal, visor, i18n y MCP (commits `bd1e41cf`, `c5d7ef4d`). |
+| 2026-12-11 | DevOps | QA PASS (AGE-128) y Security APROBADO (AGE-130); spec preparada para release. |
