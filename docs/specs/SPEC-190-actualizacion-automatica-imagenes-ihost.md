@@ -1,7 +1,7 @@
 ---
 title: "Actualización automática de imágenes Docker en el iHost vía Chrome/CDP"
 id: "SPEC-190"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
@@ -11,7 +11,7 @@ github_issue: 193
 # Actualización automática de imágenes Docker en el iHost vía Chrome/CDP
 
 **ID**: SPEC-190  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11
@@ -661,3 +661,6 @@ No se agregan, renombran ni eliminan tools; no cambia `docs/mcp/tools/contracts.
 | 2026-12-11 | opencode | Issue #193 creado; spec lista para implementar (`pending_execution`) |
 | 2026-12-11 | Developer | Implementación completa en `feature/SPEC-190` (`in_progress`): scripts, tests, runbook y `release.sh` |
 | 2026-12-11 | Developer | Fix QA: limpieza de `DevToolsActivePort` + validación `/json/version`, guard de `--bootstrap` por `SingletonLock`/`cmdline`, `pendientes=0` sin exigir `running`, `--dry-run` alineado con CA-UPDATE-014 y tests de regresión |
+| 2026-12-11 | QA | PASS en criterios verificables (AGE-133); quedan como gate de release `CA-UPDATE-002/004/005/017/019` y `CA-TEST-USER-FLOW` (login y update real) |
+| 2026-12-11 | Security | APROBADO sin hallazgos bloqueantes (AGE-136); riesgos residuales R1–R6 documentados |
+| 2026-12-11 | DevOps | Preparar release: `pending_release`, merge a `main` y publicación vía `release.sh` |
