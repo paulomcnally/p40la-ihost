@@ -19,6 +19,7 @@ var (
 	ErrInstitutionNotFound       = errors.New("la institución no existe")
 	ErrCurrencyNotFound          = errors.New("la moneda no existe")
 	ErrClaimNotFound             = errors.New("el reclamo no existe")
+	ErrClaimEventNotFound        = errors.New("el evento del reclamo no existe")
 	ErrClaimNotApproved          = errors.New("el reclamo no está aprobado")
 	ErrClaimHasRepairs           = errors.New("el reclamo tiene reparaciones asociadas")
 	ErrServiceHasClaims          = errors.New("el servicio tiene reclamos asociados")

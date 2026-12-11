@@ -267,6 +267,19 @@ func BuildRouter(handler *Handler, auth *services.AuthService, staticDir string)
 	mux.Handle("PUT /api/autos/{id}/claims/{claim_id}", authMiddleware(http.HandlerFunc(handler.autoClaim.UpdateClaim)))
 	mux.Handle("DELETE /api/autos/{id}/claims/{claim_id}", authMiddleware(http.HandlerFunc(handler.autoClaim.DeleteClaim)))
 
+	// Eventos y evidencia de reclamos de seguros (SPEC-189)
+	if handler.autoClaimEvent != nil {
+		mux.Handle("GET /api/autos/{id}/claims/{claim_id}/events", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.ListEvents)))
+		mux.Handle("POST /api/autos/{id}/claims/{claim_id}/events", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.CreateEvent)))
+		mux.Handle("GET /api/autos/{id}/claims/{claim_id}/events/{event_id}", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.GetEvent)))
+		mux.Handle("PUT /api/autos/{id}/claims/{claim_id}/events/{event_id}", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.UpdateEvent)))
+		mux.Handle("DELETE /api/autos/{id}/claims/{claim_id}/events/{event_id}", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.DeleteEvent)))
+		mux.Handle("GET /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.ListAttachments)))
+		mux.Handle("POST /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.UploadAttachment)))
+		mux.Handle("GET /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.DownloadAttachment)))
+		mux.Handle("DELETE /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}", authMiddleware(http.HandlerFunc(handler.autoClaimEvent.DeleteAttachment)))
+	}
+
 	// APIs de categorías de instituciones
 	mux.Handle("GET /api/institution-categories", authMiddleware(http.HandlerFunc(handler.institutionCategory.ListCategories)))
 	mux.Handle("GET /api/institution-categories/{id}", authMiddleware(http.HandlerFunc(handler.institutionCategory.GetCategory)))

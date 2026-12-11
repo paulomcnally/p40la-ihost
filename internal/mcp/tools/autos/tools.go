@@ -171,6 +171,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
 	}, t.autoClaimsDelete)
 
+	t.registerClaimEvents(server)
+
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_inspection_register",
 		Description: "Registra una inspección mecánica de un auto con fecha, año del ciclo, centro de inspección, resultado y notas. " +

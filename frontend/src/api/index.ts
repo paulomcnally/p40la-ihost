@@ -1,4 +1,4 @@
-import type { Home, Currency, Service, ServiceInput, ServiceCycle, Bill, AutoRental, AutoFinanceSummary, AutoFinanceDetail, BillHistoryEntry, Settings, Institution, InstitutionCategory, AnalyzerInfo, Auto, AutoService, AutoFuelLog, AutoFuelLogInput, ServiceAuto, AutoAttachment, AutoMaintenance, AutoMaintenanceInput, AutoMaintenanceItem, AutoMaintenanceItemInput, AutoMaintenanceList, AutoInspection, AutoInspectionList, AutoInspectionAlert, AutoInspectionIgnoreInput, AutoClaim, AutoClaimDetail, AutoClaimInput, Alert, Notification, Child, Salary, PensionCategory, PensionCategoryKeyword, PensionImportPreview, PensionImportBatch, PensionImportConfirmRow, PensionImportConfirmResult, SupportRecord, SalaryPayment, MonthClosing, ChildSupportConfig, PensionFinanceSummary, Debt, DebtBill, DebtHistoryResponse, DebtInformationTemplate, DebtInformationField, DebtPaymentInformation, DebtInformationToken, DebtInformationVariable, DebtInformationValue, Bank, BankAccount, BankTransferFormat, BankTransferKind, CategoryGroup, BudgetCategory, Account, Assignment, BudgetTransaction, BudgetMonthView, RecurringRule, SuggestedAssignment, Transfer, AutomationAccount, AutomationAccountOption, AutomationPlugin, AutomationBill, AutomationWebhookLog, AutomationCredentialField, AutomationBillItem, AutomationAccountInput, ServiceBillDetail, ServiceBillSummaryResponse, ServiceProjectionResponse, DocumentRecognition, ConfirmRecognitionInput, AssociationResult } from '../types'
+import type { Home, Currency, Service, ServiceInput, ServiceCycle, Bill, AutoRental, AutoFinanceSummary, AutoFinanceDetail, BillHistoryEntry, Settings, Institution, InstitutionCategory, AnalyzerInfo, Auto, AutoService, AutoFuelLog, AutoFuelLogInput, ServiceAuto, AutoAttachment, AutoMaintenance, AutoMaintenanceInput, AutoMaintenanceItem, AutoMaintenanceItemInput, AutoMaintenanceList, AutoInspection, AutoInspectionList, AutoInspectionAlert, AutoInspectionIgnoreInput, AutoClaim, AutoClaimDetail, AutoClaimInput, AutoClaimEvent, AutoClaimEventAttachment, AutoClaimEventInput, Alert, Notification, Child, Salary, PensionCategory, PensionCategoryKeyword, PensionImportPreview, PensionImportBatch, PensionImportConfirmRow, PensionImportConfirmResult, SupportRecord, SalaryPayment, MonthClosing, ChildSupportConfig, PensionFinanceSummary, Debt, DebtBill, DebtHistoryResponse, DebtInformationTemplate, DebtInformationField, DebtPaymentInformation, DebtInformationToken, DebtInformationVariable, DebtInformationValue, Bank, BankAccount, BankTransferFormat, BankTransferKind, CategoryGroup, BudgetCategory, Account, Assignment, BudgetTransaction, BudgetMonthView, RecurringRule, SuggestedAssignment, Transfer, AutomationAccount, AutomationAccountOption, AutomationPlugin, AutomationBill, AutomationWebhookLog, AutomationCredentialField, AutomationBillItem, AutomationAccountInput, ServiceBillDetail, ServiceBillSummaryResponse, ServiceProjectionResponse, DocumentRecognition, ConfirmRecognitionInput, AssociationResult } from '../types'
 
 import { rentalApi } from './rental'
 import { homeMaintenanceApi } from './homeMaintenance'
@@ -310,7 +310,28 @@ export const api = {
       create: (id: number, body: AutoClaimInput) => post<AutoClaimDetail>(`/api/autos/${id}/claims`, body),
       update: (id: number, claimId: number, body: AutoClaimInput) => put<AutoClaimDetail>(`/api/autos/${id}/claims/${claimId}`, body),
       delete: (id: number, claimId: number) => del(`/api/autos/${id}/claims/${claimId}`),
+      events: {
+        list: (id: number, claimId: number) => get<AutoClaimEvent[]>(`/api/autos/${id}/claims/${claimId}/events`),
+        get: (id: number, claimId: number, eventId: number) =>
+          get<AutoClaimEvent>(`/api/autos/${id}/claims/${claimId}/events/${eventId}`),
+        create: (id: number, claimId: number, body: AutoClaimEventInput) =>
+          post<AutoClaimEvent>(`/api/autos/${id}/claims/${claimId}/events`, body),
+        update: (id: number, claimId: number, eventId: number, body: AutoClaimEventInput) =>
+          put<AutoClaimEvent>(`/api/autos/${id}/claims/${claimId}/events/${eventId}`, body),
+        delete: (id: number, claimId: number, eventId: number) =>
+          del(`/api/autos/${id}/claims/${claimId}/events/${eventId}`),
+        attachments: {
+          list: (id: number, claimId: number, eventId: number) =>
+            get<AutoClaimEventAttachment[]>(`/api/autos/${id}/claims/${claimId}/events/${eventId}/attachments`),
+          add: (id: number, claimId: number, eventId: number, file: File) =>
+            postFormData<AutoClaimEventAttachment>(`/api/autos/${id}/claims/${claimId}/events/${eventId}/attachments`, file),
+          delete: (id: number, claimId: number, eventId: number, attachmentId: number) =>
+            del(`/api/autos/${id}/claims/${claimId}/events/${eventId}/attachments/${attachmentId}`),
+        },
+      },
     },
+    claimEventAttachmentUrl: (id: number, claimId: number, eventId: number, attachmentId: number, download = false) =>
+      `/api/autos/${id}/claims/${claimId}/events/${eventId}/attachments/${attachmentId}${download ? '?download=1' : ''}`,
     addService: (id: number, body: { service_id: number; coverage_type: string; policy_number: string; certificate?: string; insurer_number: string }) => post(`/api/autos/${id}/services`, body),
     updateService: (id: number, serviceId: number, body: { coverage_type: string; policy_number: string; certificate?: string; insurer_number: string }) => put(`/api/autos/${id}/services/${serviceId}`, body),
     removeService: (id: number, serviceId: number) => del(`/api/autos/${id}/services/${serviceId}`),

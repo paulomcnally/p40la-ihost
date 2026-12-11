@@ -519,7 +519,9 @@
         "internal/models/auto_claim.go",
         "internal/api/auto_claim_handlers.go",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}",
@@ -610,7 +612,9 @@
         "internal/storage/auto_claim.go",
         "internal/models/auto_claim.go",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/available-services",
@@ -3631,7 +3635,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/claims"
@@ -3679,7 +3685,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/claims/{claim_id}"
@@ -3727,7 +3735,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "POST /api/autos/{id}/claims"
@@ -3775,7 +3785,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "PUT /api/autos/{id}/claims/{claim_id}"
@@ -3823,7 +3835,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "DELETE /api/autos/{id}/claims/{claim_id}"
@@ -3871,7 +3885,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/maintenances"
@@ -3919,7 +3935,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "GET /api/autos/{id}/maintenances/{maintenance_id}"
@@ -3967,7 +3985,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "PUT /api/autos/{id}/maintenances/{maintenance_id}"
@@ -4015,7 +4035,9 @@
         "migrations/0075_auto_claims.up.sql",
         "migrations/0075_auto_claims.down.sql",
         "migrations/0076_auto_claim_statuses.up.sql",
-        "migrations/0076_auto_claim_statuses.down.sql"
+        "migrations/0076_auto_claim_statuses.down.sql",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
       ],
       "endpoints": [
         "DELETE /api/autos/{id}/maintenances/{maintenance_id}"
@@ -4030,6 +4052,342 @@
         "internal/storage/auto_claim_test.go",
         "internal/db/migrate_075_test.go",
         "internal/db/migrate_076_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_events_list",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/claims/{claim_id}/events"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_events_get",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/claims/{claim_id}/events/{event_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_events_create",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "POST /api/autos/{id}/claims/{claim_id}/events"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_events_update",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "PUT /api/autos/{id}/claims/{claim_id}/events/{event_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_events_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "DELETE /api/autos/{id}/claims/{claim_id}/events/{event_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_event_attachment_list",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_event_attachment_add",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "POST /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
+      ]
+    },
+    {
+      "name": "auto_claim_event_attachment_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claim_events.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/tools.go",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_event_handlers.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/routes.go",
+        "internal/api/handlers.go",
+        "internal/services/auto_claim_event.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim_event.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim_event.go",
+        "internal/models/auto_claim.go",
+        "cmd/server/main.go",
+        "migrations/0077_auto_claim_events.up.sql",
+        "migrations/0077_auto_claim_events.down.sql"
+      ],
+      "endpoints": [
+        "DELETE /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claim_events_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_event_handlers_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_event_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_event_test.go",
+        "internal/db/migrate_077_test.go"
       ]
     }
   ],

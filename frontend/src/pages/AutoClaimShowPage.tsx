@@ -8,12 +8,16 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { Icon } from '../components/Icons'
 import LoadingSpinner from '../components/LoadingSpinner'
 import CardMenu from '../components/CardMenu'
+import CreateMenu from '../components/CreateMenu'
 import DeleteModal from '../components/DeleteModal'
 import MaintenanceModal from '../components/MaintenanceModal'
 import ClaimModal from '../components/auto/ClaimModal'
 import ClaimStatusBadge from '../components/auto/ClaimStatusBadge'
+import ClaimTimeline from '../components/auto/ClaimTimeline'
+import ClaimEventModal from '../components/auto/ClaimEventModal'
+import ClaimEvidenceViewer from '../components/auto/ClaimEvidenceViewer'
 import { useToast } from '../components/Toast'
-import type { Auto, AutoClaimDetail } from '../types'
+import type { Auto, AutoClaimDetail, AutoClaimEvent } from '../types'
 import { claimDaysInProgress, claimDaysInProgressText, claimTitle } from '../utils/autoClaim'
 import { resolveCurrency } from '../utils/currency'
 
@@ -30,8 +34,27 @@ export default function AutoClaimShowPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [repairOpen, setRepairOpen] = useState(false)
+  const [events, setEvents] = useState<AutoClaimEvent[]>([])
+  const [eventsLoading, setEventsLoading] = useState(true)
+  const [eventsError, setEventsError] = useState(false)
+  const [eventModal, setEventModal] = useState<'new' | AutoClaimEvent | null>(null)
+  const [eventDelete, setEventDelete] = useState<AutoClaimEvent | null>(null)
+  const [viewer, setViewer] = useState<{ eventId: number; attachmentId: number } | null>(null)
 
   usePageTitle(t('autos.claims.detail.title'))
+
+  const loadEvents = useCallback(async () => {
+    try {
+      const items = await api.autos.claims.events.list(Number(id), Number(claimId))
+      setEvents(items ?? [])
+      setEventsError(false)
+    } catch {
+      setEvents([])
+      setEventsError(true)
+    } finally {
+      setEventsLoading(false)
+    }
+  }, [id, claimId])
 
   const loadDetail = useCallback(async () => {
     const [autoData, claimData] = await Promise.all([
@@ -40,7 +63,8 @@ export default function AutoClaimShowPage() {
     ])
     setAuto(autoData)
     setClaim(claimData)
-  }, [id, claimId])
+    await loadEvents()
+  }, [id, claimId, loadEvents])
 
   useEffect(() => {
     loadCurrencies()
@@ -64,6 +88,19 @@ export default function AutoClaimShowPage() {
     }
   }, [claim, id, navigate, showToast, t])
 
+  const handleDeleteEvent = useCallback(async () => {
+    if (!eventDelete) return
+    try {
+      await api.autos.claims.events.delete(Number(id), Number(claimId), eventDelete.id)
+      showToast(t('autos.claims.events.toasts.deleted'), 'success')
+      setEventDelete(null)
+      await loadEvents()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t('autos.claims.events.toasts.delete_error'), 'error')
+      setEventDelete(null)
+    }
+  }, [claimId, eventDelete, id, loadEvents, showToast, t])
+
   if (loading) return <LoadingSpinner />
   if (!claim || !auto) {
     return (
@@ -74,6 +111,7 @@ export default function AutoClaimShowPage() {
   }
 
   const title = claimTitle(claim)
+  const viewerEvent = viewer ? events.find((item) => item.id === viewer.eventId) ?? null : null
   const coverageLabel = t(claim.coverage_type === 'full_cover' ? 'services.coverage_full' : 'services.coverage_third_party')
   const menuOptions = [
     { label: t('app.edit'), icon: 'edit', onClick: () => setEditOpen(true) },
@@ -138,6 +176,47 @@ export default function AutoClaimShowPage() {
             <p className="text-sm text-text-secondary">{t('autos.claims.detail.notes')}</p>
             <p className="mt-1 break-words text-sm">{claim.notes}</p>
           </div>
+        )}
+      </section>
+
+      <section className="mb-6 rounded-ios bg-card p-4 shadow-ios sm:p-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="flex items-center gap-2 text-lg font-bold">
+            <Icon name="clock" className="h-5 w-5 text-text-secondary" />
+            {t('autos.claims.events.section_title')}
+            <span className="rounded-full bg-bg px-2 py-0.5 text-xs text-text-secondary ring-1 ring-border">
+              {events.length}
+            </span>
+          </h3>
+          <CreateMenu
+            title={t('autos.claims.events.add')}
+            options={[{ label: t('autos.claims.events.add'), icon: 'plus', onClick: () => setEventModal('new') }]}
+          />
+        </div>
+
+        {eventsLoading ? (
+          <div className="flex items-center justify-center py-6 text-text-secondary">
+            <LoadingSpinner />
+          </div>
+        ) : eventsError ? (
+          <p className="py-6 text-center text-sm text-danger">{t('autos.claims.events.load_error')}</p>
+        ) : events.length === 0 ? (
+          <div className="py-6 text-center">
+            <div className="mx-auto mb-3 h-12 w-12 text-text-secondary opacity-50">
+              <Icon name="clock" className="h-full w-full" />
+            </div>
+            <p className="font-medium">{t('autos.claims.events.empty_title')}</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-text-secondary">{t('autos.claims.events.empty_hint')}</p>
+          </div>
+        ) : (
+          <ClaimTimeline
+            autoId={Number(id)}
+            claimId={claim.id}
+            events={events}
+            onEdit={(item) => setEventModal(item)}
+            onDelete={(item) => setEventDelete(item)}
+            onOpenViewer={(item, attachmentId) => setViewer({ eventId: item.id, attachmentId })}
+          />
         )}
       </section>
 
@@ -253,6 +332,43 @@ export default function AutoClaimShowPage() {
           subtitle={t('autos.claims.delete_subtitle').replace('{title}', title)}
           onConfirm={handleDelete}
           onCancel={() => setDeleteOpen(false)}
+        />
+      )}
+
+      {eventModal && (
+        <ClaimEventModal
+          autoId={Number(id)}
+          claimId={claim.id}
+          event={eventModal === 'new' ? null : eventModal}
+          claimOccurredOn={claim.occurred_on}
+          onSaved={() => {
+            setEventModal(null)
+            loadEvents()
+          }}
+          onClose={() => setEventModal(null)}
+          onEvidenceChanged={() => {
+            loadEvents()
+          }}
+        />
+      )}
+
+      {eventDelete && (
+        <DeleteModal
+          title={t('autos.claims.events.delete_title')}
+          subtitle={t('autos.claims.events.delete_subtitle').replace('{title}', eventDelete.title)}
+          onConfirm={handleDeleteEvent}
+          onCancel={() => setEventDelete(null)}
+        />
+      )}
+
+      {viewerEvent && viewer && (
+        <ClaimEvidenceViewer
+          autoId={Number(id)}
+          claimId={claim.id}
+          eventId={viewerEvent.id}
+          attachments={viewerEvent.attachments ?? []}
+          initialAttachmentId={viewer.attachmentId}
+          onClose={() => setViewer(null)}
         />
       )}
     </div>

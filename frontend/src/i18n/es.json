@@ -1544,7 +1544,80 @@
         "in_progress": "En progreso",
         "approved": "Aprobados",
         "cancelled": "Cancelados"
-      }
+      },
+      "events": {
+        "section_title": "Historial",
+        "section_count": "{count} eventos",
+        "add": "Agregar evento",
+        "edit": "Editar evento",
+        "empty_title": "Todavía no hay eventos",
+        "empty_hint": "Registrá el choque, la documentación entregada, las visitas al taller y la reparación para reconstruir la secuencia del reclamo.",
+        "load_error": "No se pudo cargar el historial del reclamo.",
+        "fields": {
+          "title": "Título",
+          "date": "Fecha del evento",
+          "description": "Descripción"
+        },
+        "errors": {
+          "title_required": "El título es obligatorio",
+          "title_too_long": "El título no puede superar los 120 caracteres",
+          "date_required": "Indicá la fecha del evento",
+          "date_invalid": "La fecha del evento no es válida",
+          "date_future": "La fecha del evento no puede ser futura",
+          "date_before_claim": "La fecha no puede ser anterior a la del hecho del reclamo",
+          "description_too_long": "La descripción no puede superar los 2000 caracteres",
+          "save_error": "No se pudo guardar el evento"
+        },
+        "toasts": {
+          "created": "Evento agregado",
+          "updated": "Evento actualizado",
+          "deleted": "Evento eliminado",
+          "delete_error": "No se pudo eliminar el evento",
+          "evidence_uploaded": "Evidencia subida",
+          "evidence_deleted": "Evidencia eliminada"
+        },
+        "delete_title": "Eliminar evento",
+        "delete_subtitle": "Se eliminará el evento {title} con toda su evidencia. Esta acción no se puede deshacer.",
+        "gap": "{count} días",
+        "gap_aria": "{count} días entre eventos",
+        "show_more": "Ver más",
+        "show_less": "Ver menos",
+        "evidence": {
+          "title": "Evidencia",
+          "add_file": "Agregar archivo",
+          "take_photo": "Tomar foto",
+          "pending": "{count} archivos en cola para subir",
+          "uploading": "Subiendo...",
+          "upload_error": "No se pudo subir la evidencia",
+          "retry": "Reintentar",
+          "delete_title": "Eliminar evidencia",
+          "delete_subtitle": "Se eliminará {name}. Esta acción no se puede deshacer.",
+          "delete_error": "No se pudo eliminar la evidencia",
+          "hint": "Hasta 25 MB por archivo: imágenes, PDF, MP4/MOV/WebM. Máximo 20 por evento.",
+          "too_large": "El archivo supera el máximo de 25 MB",
+          "invalid_type": "El archivo no es una imagen, un PDF o un video válido",
+          "empty": "Sin evidencia adjunta",
+          "limit": "El evento alcanzó el máximo de 20 adjuntos"
+        },
+        "media": {
+          "image": "Imagen",
+          "document": "Documento",
+          "video": "Video",
+          "more": "+{count}",
+          "more_aria": "{count} imágenes más",
+          "open_image": "Abrir imagen {name}",
+          "open_video": "Abrir video {name}",
+          "open_document": "Abrir documento {name}"
+        },
+        "viewer_label": "Visor de evidencia",
+        "viewer_prev": "Evidencia anterior",
+        "viewer_next": "Evidencia siguiente",
+        "viewer_position": "{current} de {total}",
+        "photo_alt": "Evidencia: {title}",
+        "video_unsupported": "Tu navegador no puede reproducir este video; podés descargarlo.",
+        "download": "Descargar"
+      },
+      "number_optional_hint": "Opcional. Podés agregarlo cuando la aseguradora lo asigne."
     }
   },
   "settings": {

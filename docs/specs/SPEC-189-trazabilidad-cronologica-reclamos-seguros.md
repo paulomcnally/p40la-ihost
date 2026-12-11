@@ -1,7 +1,7 @@
 ---
 title: "Trazabilidad cronológica de reclamos de seguros con evidencia"
 id: "SPEC-189"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
@@ -11,7 +11,7 @@ github_issue: 192
 # Trazabilidad cronológica de reclamos de seguros con evidencia
 
 **ID**: SPEC-189  
-**Estado**: pending_execution  
+**Estado**: in_progress  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11

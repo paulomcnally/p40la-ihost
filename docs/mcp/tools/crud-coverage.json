@@ -281,13 +281,16 @@
       "kind": "crud",
       "specs": [
         "SPEC-187",
-        "SPEC-188"
+        "SPEC-188",
+        "SPEC-189"
       ],
       "migrations": [
         "0075_auto_claims.up.sql",
         "0075_auto_claims.down.sql",
         "0076_auto_claim_statuses.up.sql",
-        "0076_auto_claim_statuses.down.sql"
+        "0076_auto_claim_statuses.down.sql",
+        "0077_auto_claim_events.up.sql",
+        "0077_auto_claim_events.down.sql"
       ],
       "operations": {
         "create": "auto_claims_create",
@@ -320,6 +323,35 @@
         "update": "auto_maintenances_update",
         "delete": "auto_maintenances_delete"
       }
+    },
+    {
+      "entity": "auto_claim_events",
+      "kind": "crud",
+      "specs": [
+        "SPEC-189"
+      ],
+      "migrations": [
+        "0077_auto_claim_events.up.sql",
+        "0077_auto_claim_events.down.sql"
+      ],
+      "operations": {
+        "create": "auto_claim_events_create",
+        "read": "auto_claim_events_get",
+        "list": "auto_claim_events_list",
+        "update": "auto_claim_events_update",
+        "delete": "auto_claim_events_delete"
+      }
+    },
+    {
+      "entity": "auto_claim_event_attachments",
+      "kind": "support",
+      "specs": [
+        "SPEC-189"
+      ],
+      "migrations": [
+        "0077_auto_claim_events.up.sql",
+        "0077_auto_claim_events.down.sql"
+      ]
     }
   ]
 }

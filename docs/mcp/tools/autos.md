@@ -1,14 +1,16 @@
 ---
 title: "Tools de autos"
 sidebar_position: 5
-description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el CRUD de mantenimientos y reclamos de seguros, el registro de inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
+description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, el CRUD de mantenimientos y reclamos de seguros, el historial cronológico de reclamos y su evidencia, el registro de inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
 ---
 
 # Tools de autos
 
-Las veintinueve tools —diecinueve de escritura y diez de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
+Las treinta y siete tools —veinticuatro de escritura y trece de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
 
-El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals`, `/api/autos/{id}/claims` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+Cada reclamo de seguro puede registrar además un **historial cronológico** de hechos (`auto_claim_events`) con fecha, título, descripción opcional y **evidencia** adjunta (`auto_claim_event_attachments`): imágenes, PDF y video. El formato es abierto, sin categorías: el título describe el hecho. Los binarios viven en `DATA_DIR/autos/{autoID}/claims/{claimID}/events/{eventID}/` y **nunca** en SQLite; borrar un reclamo elimina en cascada sus eventos y adjuntos y limpia el directorio, y borrar el auto limpia todo el árbol. El MCP lista metadatos y sube archivos pequeños; la descarga se hace por HTTP con `GET /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}`, que soporta `Range` y `?download=1`.
+
+El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals`, `/api/autos/{id}/claims`, `/api/autos/{id}/claims/{claim_id}/events` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
 
 ## Resumen
 
@@ -40,9 +42,17 @@ El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`
 | `auto_maintenances_delete` | Escritura | Elimina una reparación y sus líneas | No (repetir devuelve `not_found`) |
 | `auto_claims_list` | Lectura | Lista los reclamos de seguro del auto | — |
 | `auto_claims_get` | Lectura | Devuelve un reclamo con sus reparaciones y totales por moneda | — |
+| `auto_claim_events_list` | Lectura | Lista el historial cronológico del reclamo con la evidencia de cada evento | — |
+| `auto_claim_events_get` | Lectura | Devuelve un evento del historial con su evidencia | — |
+| `auto_claim_event_attachment_list` | Lectura | Lista la evidencia de un evento del historial | — |
 | `auto_claims_create` | Escritura | Presenta un reclamo contra una póliza del auto | No |
 | `auto_claims_update` | Escritura | Edita un reclamo con merge parcial y estados | Sí |
 | `auto_claims_delete` | Escritura | Elimina un reclamo sin reparaciones | No (repetir devuelve `not_found`) |
+| `auto_claim_events_create` | Escritura | Registra un hecho en el historial del reclamo | No |
+| `auto_claim_events_update` | Escritura | Edita un evento con merge parcial | Sí |
+| `auto_claim_events_delete` | Escritura | Elimina un evento, su evidencia y sus archivos | No (repetir devuelve `not_found`) |
+| `auto_claim_event_attachment_add` | Escritura | Adjunta evidencia inline al evento | Sí (deduplica por `sha256`) |
+| `auto_claim_event_attachment_delete` | Escritura | Elimina una evidencia y su archivo | No (repetir devuelve `attachment_not_found`) |
 
 ## `autos_list`
 
@@ -1608,9 +1618,505 @@ Edita un reclamo con merge parcial: número, fechas, descripción, estado (`in_p
 
 Elimina un reclamo sin reparaciones asociadas. Con reparaciones responde `409 claim_has_repairs`. Requiere `auto_id` y `claim_id`; con `dry_run=false` exige `P40LA_MCP_ALLOW_WRITES=true`.
 
+## Historial cronológico y evidencia del reclamo (SPEC-189)
+
+Cada reclamo de seguro puede registrar **hechos cronológicos** con fecha, título, descripción opcional y evidencia. El formato es abierto: no hay tipo ni categoría de evento, el título describe el hecho. La evidencia admite imágenes (JPEG, PNG, WebP, HEIC/HEIF), documentos PDF y video (MP4, QuickTime, WebM). Los metadatos viven en las tablas `auto_claim_events` y `auto_claim_event_attachments` (migración `0077_auto_claim_events`); los binarios se guardan en `DATA_DIR/autos/{autoID}/claims/{claimID}/events/{eventID}/` y **nunca** en SQLite. Borrar un reclamo elimina en cascada sus eventos y adjuntos y limpia el directorio; borrar el auto limpia todo el árbol.
+
+El MCP consulta metadatos y sube archivos pequeños. La descarga se hace por HTTP con `GET /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}`: soporta `Range` y `?download=1`, y responde con `nosniff`. Los endpoints de escritura son `POST /api/autos/{id}/claims/{claim_id}/events`, `PUT`/`DELETE /api/autos/{id}/claims/{claim_id}/events/{event_id}`, `POST /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments` (multipart) y `DELETE /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}`.
+
+## `auto_claim_events_list`
+
+Lista el historial cronológico de un reclamo, del hecho más reciente al más antiguo, con la evidencia de cada evento. Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `claim_id` | integer | Sí | ID del reclamo; debe ser mayor que `0` |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3
+}
+```
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "count": 2,
+  "items": [
+    {
+      "id": 21,
+      "claim_id": 3,
+      "event_on": "2026-12-03",
+      "title": "Ingreso al taller demo",
+      "description": "El auto ingresó al Taller Demo A para reparación.",
+      "created_at": "2026-12-03T09:00:00Z",
+      "updated_at": "2026-12-03T09:00:00Z",
+      "attachments": []
+    },
+    {
+      "id": 18,
+      "claim_id": 3,
+      "event_on": "2026-12-01",
+      "title": "Choque en estacionamiento demo",
+      "description": "Daño en la puerta delantera derecha.",
+      "created_at": "2026-12-01T18:30:00Z",
+      "updated_at": "2026-12-01T18:30:00Z",
+      "attachments": [
+        {
+          "id": 41,
+          "event_id": 18,
+          "media_type": "image",
+          "file_name": "foto-demo-01.jpg",
+          "mime_type": "image/jpeg",
+          "size_bytes": 204800,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "created_at": "2026-12-01T18:31:00Z"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Reglas
+
+- Ordena por `event_on` descendente y desempata por `id` descendente.
+- `count` es la cantidad de eventos devueltos, no el total del sistema.
+- `attachments[]` trae **solo metadatos**: `media_type` (`image`, `document` o `video`), `file_name`, `mime_type`, `size_bytes`, `sha256` y `created_at`. No incluye el binario ni una URL de descarga.
+- Un `auto_id` o `claim_id` inexistente devuelve `not_found`. Un reclamo sin eventos devuelve `count: 0` e `items: []`.
+- No modifica datos ni depende de la compuerta de escritura.
+
+## `auto_claim_events_get`
+
+Devuelve un evento del historial con su evidencia. Requiere `auto_id`, `claim_id` y `event_id`; los tres deben ser mayores que `0`. Solo lectura.
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "event": {
+    "id": 18,
+    "claim_id": 3,
+    "event_on": "2026-12-01",
+    "title": "Choque en estacionamiento demo",
+    "description": "Daño en la puerta delantera derecha.",
+    "created_at": "2026-12-01T18:30:00Z",
+    "updated_at": "2026-12-01T18:30:00Z",
+    "attachments": [
+      {
+        "id": 41,
+        "event_id": 18,
+        "media_type": "image",
+        "file_name": "foto-demo-01.jpg",
+        "mime_type": "image/jpeg",
+        "size_bytes": 204800,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "created_at": "2026-12-01T18:31:00Z"
+      }
+    ]
+  }
+}
+```
+
+Un `event_id` que no pertenece al reclamo devuelve `not_found`.
+
+## `auto_claim_events_create`
+
+Registra un hecho en el historial del reclamo. No es idempotente: repetir la llamada crea otro evento.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `claim_id` | integer | Sí | ID del reclamo; debe ser mayor que `0` |
+| `event_on` | string `YYYY-MM-DD` | Sí | Fecha del hecho; no puede ser futura ni anterior al hecho del reclamo |
+| `title` | string | Sí | Título del hecho, máximo 120 caracteres |
+| `description` | string | No | Descripción, máximo 2000 caracteres |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_on": "2026-12-05",
+  "title": "Entrega de documentación al seguro",
+  "description": "Se entregó presupuesto-demo.pdf en la aseguradora demo.",
+  "dry_run": true
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "auto_id": 1,
+  "claim_id": 3,
+  "event": {
+    "event_on": "2026-12-05",
+    "title": "Entrega de documentación al seguro",
+    "description": "Se entregó presupuesto-demo.pdf en la aseguradora demo."
+  }
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "created",
+  "dry_run": false,
+  "event": {
+    "id": 22,
+    "claim_id": 3,
+    "event_on": "2026-12-05",
+    "title": "Entrega de documentación al seguro",
+    "description": "Se entregó presupuesto-demo.pdf en la aseguradora demo.",
+    "created_at": "2026-12-05T10:00:00Z",
+    "updated_at": "2026-12-05T10:00:00Z",
+    "attachments": []
+  }
+}
+```
+
+### Reglas
+
+- `dry_run=true` (default) valida fecha y título, verifica que el reclamo exista y devuelve `planned`; no crea nada.
+- La fecha se valida contra `P40LA_TIMEZONE` y no puede ser futura; tampoco puede ser anterior al hecho del reclamo (`occurred_on`), regla que aplica el backend al escribir.
+- `title` y `description` se recortan; el título vacío devuelve `invalid_request` y el título o la descripción que superan el máximo también.
+- **No es idempotente**: repetir el alta crea otro evento. Antes de reintentar, verificá con `auto_claim_events_list`.
+
+## `auto_claim_events_update`
+
+Edita un evento con **merge parcial**: lo omitido conserva su valor actual.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `claim_id` | integer | Sí | ID del reclamo |
+| `event_id` | integer | Sí | ID del evento |
+| `event_on` | string `YYYY-MM-DD` | No | Nueva fecha; no futura ni anterior al hecho del reclamo |
+| `title` | string | No | Nuevo título; no puede quedar vacío |
+| `description` | string | No | Nueva descripción; vacía la limpia |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "description": "Daño en la puerta delantera derecha y en el espejo demo.",
+  "dry_run": false
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "updated",
+  "dry_run": false,
+  "event": {
+    "id": 18,
+    "claim_id": 3,
+    "event_on": "2026-12-01",
+    "title": "Choque en estacionamiento demo",
+    "description": "Daño en la puerta delantera derecha y en el espejo demo.",
+    "created_at": "2026-12-01T18:30:00Z",
+    "updated_at": "2026-12-06T08:15:00Z",
+    "attachments": [
+      {
+        "id": 41,
+        "event_id": 18,
+        "media_type": "image",
+        "file_name": "foto-demo-01.jpg",
+        "mime_type": "image/jpeg",
+        "size_bytes": 204800,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "created_at": "2026-12-01T18:31:00Z"
+      }
+    ]
+  }
+}
+```
+
+### Reglas
+
+- La tool lee el evento actual y completa con esos valores los campos omitidos; el evento resultante se revalida completo.
+- `description: ""` limpia la descripción; `title` vacío devuelve `invalid_request`.
+- `dry_run=true` (default) devuelve `status: "planned"` con `auto_id`, `claim_id`, `event_id` y el `event` resultante del merge; la lectura previa ya devuelve `not_found` si el evento no pertenece al reclamo.
+- Es idempotente: repetir la misma edición deja el evento en el mismo estado.
+
+## `auto_claim_events_delete`
+
+Elimina un evento del historial, su evidencia y sus archivos. Tiene `dry_run=true` por defecto.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `claim_id` | integer | Sí | ID del reclamo |
+| `event_id` | integer | Sí | ID del evento |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 21
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 21
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 21
+}
+```
+
+### Reglas
+
+- Verifica que el evento exista para el reclamo **también** con `dry_run=true`; si no, devuelve `not_found` sin escribir.
+- El borrado elimina las filas de evidencia por cascada y el directorio `events/{event_id}` con sus archivos.
+- Borrar el reclamo elimina en cascada todos sus eventos y adjuntos y limpia el directorio del reclamo; borrar el auto limpia todo el árbol de evidencia.
+- Repetir la llamada devuelve `not_found`.
+
+## `auto_claim_event_attachment_list`
+
+Lista la evidencia de un evento: tipo, nombre, MIME, tamaño y `sha256`. Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `claim_id` | integer | Sí | ID del reclamo |
+| `event_id` | integer | Sí | ID del evento |
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "count": 2,
+  "items": [
+    {
+      "id": 41,
+      "event_id": 18,
+      "media_type": "image",
+      "file_name": "foto-demo-01.jpg",
+      "mime_type": "image/jpeg",
+      "size_bytes": 204800,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "created_at": "2026-12-01T18:31:00Z"
+    },
+    {
+      "id": 42,
+      "event_id": 18,
+      "media_type": "document",
+      "file_name": "presupuesto-demo.pdf",
+      "mime_type": "application/pdf",
+      "size_bytes": 102400,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "created_at": "2026-12-01T18:32:00Z"
+    }
+  ]
+}
+```
+
+### Reglas
+
+- Devuelve solo metadatos, nunca el contenido ni una URL de descarga. La descarga se hace por HTTP con `Range` y `?download=1`.
+- `count` es la cantidad de adjuntos del evento (máximo 20).
+- Un evento o reclamo inexistente devuelve `not_found`.
+- No modifica datos ni depende de la compuerta de escritura.
+
+## `auto_claim_event_attachment_add`
+
+Adjunta a un evento una foto, un PDF o un video pequeño. El contenido viaja en base64 con un máximo de **512 KiB decodificados**; el backend valida la firma real y deduplica por `sha256`.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `claim_id` | integer | Sí | ID del reclamo |
+| `event_id` | integer | Sí | ID del evento |
+| `file_name` | string | Sí | Nombre con extensión, por ejemplo `foto-demo-01.jpg` |
+| `mime_type` | string | No | MIME declarado; si se envía, debe coincidir con la firma real |
+| `data_base64` | string | Sí | Contenido real del archivo en base64; máximo 512 KiB decodificados |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "file_name": "presupuesto-demo.pdf",
+  "data_base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZz4+CmVuZG9iagp0cmFpbGVyCjw8L1Jvb3QgMSAwIFI+PgolJUVPRgo=",
+  "dry_run": true
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "file_name": "presupuesto-demo.pdf",
+  "media_type": "document",
+  "mime_type": "application/pdf",
+  "size_bytes": 102400,
+  "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "attachment_count": 1
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "added",
+  "dry_run": false,
+  "attachment": {
+    "id": 42,
+    "event_id": 18,
+    "media_type": "document",
+    "file_name": "presupuesto-demo.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 102400,
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "created_at": "2026-12-01T18:32:00Z"
+  },
+  "attachment_count": 2
+}
+```
+
+### Salida cuando el `sha256` ya existe
+
+```json
+{
+  "status": "duplicate",
+  "dry_run": true,
+  "attachment": {
+    "id": 42,
+    "event_id": 18,
+    "media_type": "document",
+    "file_name": "presupuesto-demo.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 102400,
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "created_at": "2026-12-01T18:32:00Z"
+  },
+  "attachment_count": 1
+}
+```
+
+### Reglas
+
+- `data_base64` se decodifica antes de llamar a la API; si no es base64 válido o supera 512 KiB decodificados, devuelve `invalid_request` con un hint para subir el archivo desde la UI.
+- La firma real debe ser JPEG, PNG, WebP, HEIC/HEIF, PDF, MP4, QuickTime o WebM. Un contenido distinto devuelve `attachment_invalid`; si `mime_type` no coincide con la firma, también.
+- Deduplica por `sha256` dentro del evento: un contenido idéntico devuelve `status: "duplicate"` con el adjunto existente, sin error ni escritura, aunque `dry_run` sea `true`.
+- Máximo **20 adjuntos por evento** (`attachment_limit`). Para liberar cupo, borrá evidencia con `auto_claim_event_attachment_delete`.
+- El límite de 512 KiB es de la vía inline del MCP; la API acepta hasta 25 MB por archivo. Los **videos y archivos grandes se suben desde la UI**.
+- `dry_run=true` (default) valida firma, cupo y duplicado, y verifica que el evento exista, antes de devolver el plan.
+- Es idempotente solo por contenido: repetir el mismo archivo devuelve `duplicate`; dos archivos distintos crean dos adjuntos.
+
+## `auto_claim_event_attachment_delete`
+
+Elimina una evidencia de un evento y su archivo. Tiene `dry_run=true` por defecto.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto |
+| `claim_id` | integer | Sí | ID del reclamo |
+| `event_id` | integer | Sí | ID del evento |
+| `attachment_id` | integer | Sí | ID del adjunto |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "attachment_id": 42,
+  "dry_run": false
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "auto_id": 1,
+  "claim_id": 3,
+  "event_id": 18,
+  "attachment_id": 42
+}
+```
+
+### Reglas
+
+- Verifica que el adjunto pertenezca al evento **también** con `dry_run=true`; si no, devuelve `attachment_not_found` sin escribir.
+- Borra la fila y el archivo del volumen de datos.
+- Repetir la llamada devuelve `attachment_not_found`.
+
 ## Compuerta de escritura
 
-Las catorce tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
+Las veinticuatro tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
 
 | Transporte | Lectura y `dry_run=true` | `dry_run=false` |
 |---|---|---|
@@ -1635,15 +2141,18 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 
 | Código | Cuándo |
 |---|---|
-| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id`/`log_id`/`institution_id` menores o iguales a `0`, `inspection_year` fuera del rango permitido, o un auto/moneda/institución inexistente que rechaza la API. En cargas de combustible también cubre `filled_on` mal formada, `quantity`/`amount` no positivos, `unit` fuera de `liters`/`gallons`, `fuel_type` fuera de `gasoline`/`diesel`, auto eléctrico y `institution_id` que no es una gasolinera |
-| `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura; en alquileres, `start_date`/`end_date` mal formadas o `end_date` anterior a `start_date` |
+| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id`/`log_id`/`institution_id`/`event_id`/`attachment_id` menores o iguales a `0`, `inspection_year` fuera del rango permitido, o un auto/moneda/institución inexistente que rechaza la API. En cargas de combustible también cubre `filled_on` mal formada, `quantity`/`amount` no positivos, `unit` fuera de `liters`/`gallons`, `fuel_type` fuera de `gasoline`/`diesel`, auto eléctrico y `institution_id` que no es una gasolinera. En eventos de reclamo cubre título vacío o de más de 120 caracteres, descripción de más de 2000, `data_base64` inválido o de más de 512 KiB decodificados |
+| `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura; en alquileres, `start_date`/`end_date` mal formadas o `end_date` anterior a `start_date`; en eventos de reclamo, `event_on` mal formada, futura o anterior al hecho del reclamo |
 | `invalid_value` | `daily_amount` negativo o `status` de alquiler fuera de `pending`/`paid` |
 | `invalid_period` | `year` fuera de `2000..2100` o `month` fuera de `1..12` en `autos_finance_summary` |
-| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto; en cargas de combustible, `log_id` no pertenece al auto |
+| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto; en cargas de combustible, `log_id` no pertenece al auto; en eventos de reclamo, `event_id` no pertenece al reclamo |
 | `prerequisite_missing` | El `service_id` no está disponible para asociar al auto: no es un servicio `scope=auto` del mismo vehículo con institución visible para autos, o ya no está en la lista de disponibles |
 | `already_exists` | El auto ya tiene ese `service_id` como seguro |
 | `inspection_year_conflict` | El año de inspección ya tiene una inspección aprobada o un registro ignorado |
 | `inspection_ignored_read_only` | La API rechaza editar un registro ignorado; la tool `auto_inspections_update` lo traduce a `invalid_request` con hint |
+| `attachment_invalid` | La evidencia no es JPEG, PNG, WebP, HEIC/HEIF, PDF, MP4, QuickTime ni WebM, o el `mime_type` declarado no coincide con la firma real |
+| `attachment_limit` | El evento ya tiene el máximo de 20 adjuntos |
+| `attachment_not_found` | El adjunto no existe o no pertenece al evento |
 | `writes_disabled` | `dry_run=false` sin la compuerta de escritura |
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | La API no responde o hay un error de red |
@@ -1659,6 +2168,8 @@ Las tools son adaptadores delgados: validan forma y hacen el preflight de `dry_r
 - **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica. Un año se puede **ignorar** entre `auto.year + 2` y el año actual, siempre que no tenga una aprobada ni otro ignorado; una rechazada sí se puede ignorar. El registro ignorado no tiene fecha, centro, costo, moneda ni adjuntos, y su motivo se guarda en `notes`.
 - **Seguro**: cobertura `daños_a_terceros`/`full_cover`, póliza y número de aseguradora obligatorios, y servicio `scope=auto` del mismo vehículo con institución visible para autos (`auto`/`both`).
 - **Alquiler**: rango inclusivo con `end_date >= start_date`, `daily_amount >= 0`, moneda existente y estado `pending`/`paid`; `total = daily_amount × days`.
+- **Evento de reclamo**: `event_on` con formato `YYYY-MM-DD`, no futura y no anterior a `occurred_on` del reclamo; título obligatorio de hasta 120 caracteres y descripción opcional de hasta 2000. El formato es abierto: no hay tipo ni categoría de evento.
+- **Evidencia de reclamo**: archivo no vacío y de hasta 25 MB por archivo en la API, máximo 20 adjuntos por evento, tipo detectado por firma real (JPEG, PNG, WebP, HEIC/HEIF, PDF, MP4, QuickTime o WebM) y deduplicación por `sha256` dentro del evento. La vía inline del MCP acepta hasta 512 KiB decodificados; los videos y archivos grandes se suben desde la UI. El binario vive en el volumen de datos, nunca en SQLite.
 - **Resumen financiero**: ingresos de alquileres pagados prorrateados por día, gastos de facturas de servicios auto y mantenimientos, neto y pendientes por moneda; `year`/`month` válidos.
 
 ## `autos_inspection_alerts`
@@ -1718,11 +2229,12 @@ Es la forma más rápida de responder «¿qué autos tienen inspección pendient
 ## Flujo recomendado para un agente
 
 1. `autos_list` para ubicar el `auto_id`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección, `auto_fuel_logs_list` para las cargas de combustible y `autos_finance_summary` para el resumen del mes.
-2. Para una carga de combustible, verificar el `fuel_type` del auto con `autos_list` y resolver la gasolinera con `entities_search` (`entity: "institution"`, `scope: "auto"`).
-3. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
-4. Pedir confirmación explícita.
-5. Repetir con `dry_run=false` y la compuerta activa.
-6. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
-7. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list`, `auto_fuel_logs_list` o volviendo a consultar en la UI.
+2. Para el historial de un reclamo, ubicarlo con `auto_claims_list` y leerlo con `auto_claim_events_list`; creá el hecho con `auto_claim_events_create` y adjuntá evidencia pequeña con `auto_claim_event_attachment_add`. Los videos se suben desde la UI.
+3. Para una carga de combustible, verificar el `fuel_type` del auto con `autos_list` y resolver la gasolinera con `entities_search` (`entity: "institution"`, `scope: "auto"`).
+4. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
+5. Pedir confirmación explícita.
+6. Repetir con `dry_run=false` y la compuerta activa.
+7. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
+8. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list`, `auto_fuel_logs_list`, `auto_claim_events_list` o volviendo a consultar en la UI.
 
-`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create`, `auto_rentals_delete` y `auto_fuel_logs_create` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año; repetir `auto_fuel_logs_delete` devuelve `not_found`. `autos_update`, `auto_rentals_update` y `auto_fuel_logs_update` sí son idempotentes.
+`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create`, `auto_rentals_delete`, `auto_fuel_logs_create` y `auto_claim_events_create` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año; repetir `auto_fuel_logs_delete` o `auto_claim_events_delete` devuelve `not_found`; repetir `auto_claim_event_attachment_delete` devuelve `attachment_not_found`. `autos_update`, `auto_rentals_update`, `auto_fuel_logs_update` y `auto_claim_events_update` sí son idempotentes; `auto_claim_event_attachment_add` deduplica por `sha256` y devuelve `duplicate`.

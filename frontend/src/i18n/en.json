@@ -1544,7 +1544,80 @@
         "in_progress": "In progress",
         "approved": "Approved",
         "cancelled": "Cancelled"
-      }
+      },
+      "events": {
+        "section_title": "History",
+        "section_count": "{count} events",
+        "add": "Add event",
+        "edit": "Edit event",
+        "empty_title": "No events yet",
+        "empty_hint": "Record the crash, the documentation delivered, the workshop visits and the repair to reconstruct the claim sequence.",
+        "load_error": "The claim history could not be loaded.",
+        "fields": {
+          "title": "Title",
+          "date": "Event date",
+          "description": "Description"
+        },
+        "errors": {
+          "title_required": "Title is required",
+          "title_too_long": "Title cannot exceed 120 characters",
+          "date_required": "Enter the event date",
+          "date_invalid": "The event date is not valid",
+          "date_future": "The event date cannot be in the future",
+          "date_before_claim": "The date cannot be before the claim incident",
+          "description_too_long": "Description cannot exceed 2000 characters",
+          "save_error": "The event could not be saved"
+        },
+        "toasts": {
+          "created": "Event added",
+          "updated": "Event updated",
+          "deleted": "Event deleted",
+          "delete_error": "The event could not be deleted",
+          "evidence_uploaded": "Evidence uploaded",
+          "evidence_deleted": "Evidence deleted"
+        },
+        "delete_title": "Delete event",
+        "delete_subtitle": "The event {title} and all its evidence will be deleted. This action cannot be undone.",
+        "gap": "{count} days",
+        "gap_aria": "{count} days between events",
+        "show_more": "Show more",
+        "show_less": "Show less",
+        "evidence": {
+          "title": "Evidence",
+          "add_file": "Add file",
+          "take_photo": "Take photo",
+          "pending": "{count} files queued to upload",
+          "uploading": "Uploading...",
+          "upload_error": "The evidence could not be uploaded",
+          "retry": "Retry",
+          "delete_title": "Delete evidence",
+          "delete_subtitle": "{name} will be deleted. This action cannot be undone.",
+          "delete_error": "The evidence could not be deleted",
+          "hint": "Up to 25 MB per file: images, PDF, MP4/MOV/WebM. Maximum 20 per event.",
+          "too_large": "The file exceeds the 25 MB limit",
+          "invalid_type": "The file is not a valid image, PDF or video",
+          "empty": "No evidence attached",
+          "limit": "The event reached the 20 attachment limit"
+        },
+        "media": {
+          "image": "Image",
+          "document": "Document",
+          "video": "Video",
+          "more": "+{count}",
+          "more_aria": "{count} more images",
+          "open_image": "Open image {name}",
+          "open_video": "Open video {name}",
+          "open_document": "Open document {name}"
+        },
+        "viewer_label": "Evidence viewer",
+        "viewer_prev": "Previous evidence",
+        "viewer_next": "Next evidence",
+        "viewer_position": "{current} of {total}",
+        "photo_alt": "Evidence: {title}",
+        "video_unsupported": "Your browser cannot play this video; you can download it.",
+        "download": "Download"
+      },
+      "number_optional_hint": "Optional. You can add it once the insurer assigns it."
     }
   },
   "settings": {

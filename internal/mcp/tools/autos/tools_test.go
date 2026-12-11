@@ -52,6 +52,21 @@ type fakeAPI struct {
 	claimUpdateErr error
 	claimDeleted   *int64
 
+	claimEvents         []api.ClaimEvent
+	claimEventsErr      error
+	claimEvent          *api.ClaimEvent
+	claimEventGetErr    error
+	claimEventReq       *api.ClaimEventRequest
+	claimEventCreated   *api.ClaimEvent
+	claimEventCreateErr error
+	claimEventUpdated   *api.ClaimEvent
+	claimEventDeleteID  *int64
+	claimEventAtts      []api.ClaimEventAttachment
+	claimEventAttsErr   error
+	claimEventAtt       *api.ClaimEventAttachment
+	claimEventAttErr    error
+	claimEventAttDelID  *int64
+
 	itemCalls int
 	itemErrAt int
 	itemErr   error
@@ -259,6 +274,63 @@ func (f *fakeAPI) UpdateClaim(_ context.Context, autoID, claimID int64, req api.
 
 func (f *fakeAPI) DeleteClaim(_ context.Context, _, claimID int64) error {
 	f.claimDeleted = &claimID
+	return nil
+}
+
+func (f *fakeAPI) ListClaimEvents(context.Context, int64, int64) ([]api.ClaimEvent, error) {
+	return f.claimEvents, f.claimEventsErr
+}
+
+func (f *fakeAPI) GetClaimEvent(_ context.Context, _, _, eventID int64) (*api.ClaimEvent, error) {
+	if f.claimEventGetErr != nil {
+		return nil, f.claimEventGetErr
+	}
+	if f.claimEvent != nil {
+		return f.claimEvent, nil
+	}
+	return &api.ClaimEvent{ID: eventID, ClaimID: 3, EventOn: "2026-12-03", Title: "Evento Demo", Attachments: f.claimEventAtts}, nil
+}
+
+func (f *fakeAPI) CreateClaimEvent(_ context.Context, _, claimID int64, req api.ClaimEventRequest) (*api.ClaimEvent, error) {
+	f.claimEventReq = &req
+	if f.claimEventCreateErr != nil {
+		return nil, f.claimEventCreateErr
+	}
+	if f.claimEventCreated != nil {
+		return f.claimEventCreated, nil
+	}
+	return &api.ClaimEvent{ID: 5, ClaimID: claimID, EventOn: req.EventOn, Title: req.Title, Description: req.Description}, nil
+}
+
+func (f *fakeAPI) UpdateClaimEvent(_ context.Context, _, claimID, eventID int64, req api.ClaimEventRequest) (*api.ClaimEvent, error) {
+	f.claimEventReq = &req
+	if f.claimEventUpdated != nil {
+		return f.claimEventUpdated, nil
+	}
+	return &api.ClaimEvent{ID: eventID, ClaimID: claimID, EventOn: req.EventOn, Title: req.Title, Description: req.Description}, nil
+}
+
+func (f *fakeAPI) DeleteClaimEvent(_ context.Context, _, _, eventID int64) error {
+	f.claimEventDeleteID = &eventID
+	return nil
+}
+
+func (f *fakeAPI) ListClaimEventAttachments(context.Context, int64, int64, int64) ([]api.ClaimEventAttachment, error) {
+	return f.claimEventAtts, f.claimEventAttsErr
+}
+
+func (f *fakeAPI) AddClaimEventAttachment(_ context.Context, _, _, eventID int64, fileName string, data []byte) (*api.ClaimEventAttachment, error) {
+	if f.claimEventAttErr != nil {
+		return nil, f.claimEventAttErr
+	}
+	if f.claimEventAtt != nil {
+		return f.claimEventAtt, nil
+	}
+	return &api.ClaimEventAttachment{ID: 9, EventID: eventID, MediaType: "image", FileName: fileName, MimeType: "image/jpeg", SizeBytes: int64(len(data))}, nil
+}
+
+func (f *fakeAPI) DeleteClaimEventAttachment(_ context.Context, _, _, _, attachmentID int64) error {
+	f.claimEventAttDelID = &attachmentID
 	return nil
 }
 

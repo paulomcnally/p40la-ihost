@@ -16,6 +16,8 @@ type autoClaimServiceFixture struct {
 	maintenance  *AutoMaintenanceService
 	autoServices *AutoServiceService
 	services     *ServiceService
+	events       *AutoClaimEventService
+	dataDir      string
 	autoID       int64
 	serviceID    int64
 	currencyID   int64
@@ -82,6 +84,10 @@ func newAutoClaimServiceFixture(t *testing.T) *autoClaimServiceFixture {
 	fixedNow := time.Date(2026, time.December, 10, 12, 0, 0, 0, time.UTC)
 	claims := NewAutoClaimService(claimStorage, autoStorage, serviceStorage, autoServiceStorage, currencyStorage)
 	claims.now = func() time.Time { return fixedNow }
+	dataDir := t.TempDir()
+	events := NewAutoClaimEventService(storage.NewAutoClaimEventStorage(database), claimStorage, autoStorage, dataDir)
+	events.now = func() time.Time { return fixedNow }
+	claims.SetEventFilesCleaner(events)
 	attachments := NewAutoAttachmentService(attachmentStorage, autoStorage, t.TempDir())
 	maintenance := NewAutoMaintenanceService(maintenanceStorage, autoStorage, institutionStorage, currencyStorage, attachments)
 	maintenance.SetClaimStorage(claimStorage)
@@ -97,6 +103,8 @@ func newAutoClaimServiceFixture(t *testing.T) *autoClaimServiceFixture {
 		maintenance:  maintenance,
 		autoServices: autoServices,
 		services:     services,
+		events:       events,
+		dataDir:      dataDir,
 		autoID:       auto.ID,
 		serviceID:    service.ID,
 		currencyID:   currencies[0].ID,
