@@ -513,18 +513,30 @@
         "internal/storage/auto.go",
         "internal/storage/auto_maintenance.go",
         "internal/storage/auto_inspection.go",
-        "internal/storage/auto_service.go"
+        "internal/storage/auto_service.go",
+        "internal/services/auto_claim.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim.go",
+        "internal/api/auto_claim_handlers.go"
       ],
       "endpoints": [
         "GET /api/autos/{id}",
         "POST /api/autos/{id}/maintenances",
         "GET /api/autos/{id}/maintenances/{maintenance_id}",
-        "POST /api/autos/{id}/maintenances/{maintenance_id}/items"
+        "POST /api/autos/{id}/maintenances/{maintenance_id}/items",
+        "GET /api/autos/{id}/maintenances",
+        "PUT /api/autos/{id}/maintenances/{maintenance_id}",
+        "GET /api/autos/{id}/claims"
       ],
       "tests": [
         "internal/mcp/tools/autos/tools_test.go",
         "internal/mcp/tools/autos/protocol_test.go",
-        "internal/mcp/tools/all/contract_test.go"
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go",
+        "internal/mcp/tools/autos/claims_test.go",
+        "internal/mcp/tools/autos/maintenance_crud_test.go"
       ]
     },
     {
@@ -590,7 +602,10 @@
         "internal/storage/auto_service.go",
         "internal/models/service.go",
         "internal/models/auto_service.go",
-        "internal/storage/service.go"
+        "internal/storage/service.go",
+        "internal/services/auto_claim.go",
+        "internal/storage/auto_claim.go",
+        "internal/models/auto_claim.go"
       ],
       "endpoints": [
         "GET /api/autos/{id}/available-services",
@@ -602,7 +617,9 @@
         "internal/mcp/tools/autos/protocol_test.go",
         "internal/mcp/tools/all/contract_test.go",
         "internal/api/mcp_backend_contract_test.go",
-        "internal/storage/auto_service_available_test.go"
+        "internal/storage/auto_service_available_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/api/auto_claim_handlers_test.go"
       ]
     },
     {
@@ -3575,6 +3592,411 @@
         "internal/mcp/api/home_device_test.go",
         "internal/mcp/tools/all/contract_test.go",
         "internal/api/mcp_backend_contract_test.go"
+      ]
+    },
+    {
+      "name": "auto_claims_list",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claims.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/claims"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claims_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_claims_get",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claims.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/claims/{claim_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claims_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_claims_create",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claims.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "POST /api/autos/{id}/claims"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claims_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_claims_update",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claims.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "PUT /api/autos/{id}/claims/{claim_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claims_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_claims_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/claims.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "DELETE /api/autos/{id}/claims/{claim_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/claims_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_maintenances_list",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/maintenance_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/maintenances"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/maintenance_crud_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_maintenances_get",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/maintenance_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "GET /api/autos/{id}/maintenances/{maintenance_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/maintenance_crud_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_maintenances_update",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/maintenance_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "PUT /api/autos/{id}/maintenances/{maintenance_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/maintenance_crud_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
+      ]
+    },
+    {
+      "name": "auto_maintenances_delete",
+      "docs": [
+        "docs/mcp/tools/autos.md"
+      ],
+      "entrypoints": [
+        "internal/mcp/tools/autos/maintenance_crud.go"
+      ],
+      "dependencies": [
+        "internal/mcp/tools/autos/",
+        "internal/mcp/api/autos.go",
+        "internal/api/auto_claim_handlers.go",
+        "internal/api/auto_maintenance_handlers.go",
+        "internal/api/auto_service_handlers.go",
+        "internal/api/handlers.go",
+        "internal/api/routes.go",
+        "internal/services/auto_claim.go",
+        "internal/services/auto_maintenance.go",
+        "internal/services/auto_service.go",
+        "internal/services/service.go",
+        "internal/services/auto_records.go",
+        "internal/storage/auto_claim.go",
+        "internal/storage/auto_maintenance.go",
+        "internal/storage/auto_service.go",
+        "internal/storage/service.go",
+        "internal/models/auto_claim.go",
+        "internal/models/auto_maintenance.go",
+        "cmd/server/main.go",
+        "migrations/0075_auto_claims.up.sql",
+        "migrations/0075_auto_claims.down.sql"
+      ],
+      "endpoints": [
+        "DELETE /api/autos/{id}/maintenances/{maintenance_id}"
+      ],
+      "tests": [
+        "internal/mcp/tools/autos/maintenance_crud_test.go",
+        "internal/mcp/tools/autos/protocol_test.go",
+        "internal/mcp/tools/autos/tools_test.go",
+        "internal/mcp/tools/all/contract_test.go",
+        "internal/api/auto_claim_handlers_test.go",
+        "internal/services/auto_claim_test.go",
+        "internal/storage/auto_claim_test.go",
+        "internal/db/migrate_075_test.go"
       ]
     }
   ],

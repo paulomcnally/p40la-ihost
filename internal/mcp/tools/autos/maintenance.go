@@ -27,6 +27,7 @@ type MaintenanceInput struct {
 	InstitutionID int64                  `json:"institution_id" jsonschema:"ID del taller mecánico (obligatorio)"`
 	CurrencyID    int64                  `json:"currency_id" jsonschema:"ID de la moneda (obligatorio)"`
 	Description   *string                `json:"description,omitempty" jsonschema:"Descripción del mantenimiento (opcional)"`
+	ClaimID       *int64                 `json:"claim_id,omitempty" jsonschema:"ID de un reclamo aprobado del mismo auto (opcional)"`
 	Items         []MaintenanceItemInput `json:"items,omitempty" jsonschema:"Líneas opcionales de mano de obra e insumos (máximo 20)"`
 	DryRun        *bool                  `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
 }
@@ -68,6 +69,7 @@ func (t *Toolset) maintenanceRegister(ctx context.Context, _ *mcp.CallToolReques
 		InstitutionID: input.InstitutionID,
 		Description:   stringValue(input.Description, ""),
 		CurrencyID:    input.CurrencyID,
+		ClaimID:       input.ClaimID,
 	}
 
 	if dryRun {

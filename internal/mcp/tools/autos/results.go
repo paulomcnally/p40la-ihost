@@ -45,6 +45,7 @@ type WriteOutput struct {
 	Schedule    *api.InspectionSchedule `json:"schedule,omitempty"`
 	Insurance   *api.Insurance          `json:"insurance,omitempty"`
 	FuelLog     *api.AutoFuelLog        `json:"fuel_log,omitempty"`
+	Claim       *api.ClaimDetail        `json:"claim,omitempty"`
 }
 
 func autoOutput(auto *api.Auto) *AutoOutput {
@@ -95,6 +96,12 @@ func hintForCode(code string) string {
 		return "Ese año ya tiene una inspección aprobada o un registro ignorado; usá auto_inspections_list para verificarlo."
 	case "inspection_ignored_read_only":
 		return "Los registros ignorados no se editan; borralos con auto_inspections_delete y volvé a crearlos."
+	case "claim_not_approved":
+		return "Solo se pueden asociar reparaciones a un reclamo aprobado; usá auto_claims_get para verificarlo."
+	case "claim_has_repairs":
+		return "El reclamo tiene reparaciones asociadas; desasociá o borrá las reparaciones antes de eliminarlo o desaprobarlo."
+	case "service_has_claims":
+		return "La póliza tiene reclamos asociados; no se puede desasociar ni eliminar mientras existan."
 	default:
 		return ""
 	}

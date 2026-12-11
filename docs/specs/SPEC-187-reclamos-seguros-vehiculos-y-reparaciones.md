@@ -1,7 +1,7 @@
 ---
 title: "Reclamos en seguros de vehículos y vínculo con reparaciones"
 id: "SPEC-187"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-10"
 updated: "2026-12-10"
@@ -11,7 +11,7 @@ github_issue: 190
 # Reclamos en seguros de vehículos y vínculo con reparaciones
 
 **ID**: SPEC-187  
-**Estado**: pending_execution  
+**Estado**: in_progress  
 **Autor**: opencode  
 **Creado**: 2026-12-10  
 **Actualizado**: 2026-12-10

@@ -33,6 +33,25 @@ type fakeAPI struct {
 	maintDetail *api.Maintenance
 	maintGetErr error
 
+	maintenanceList      *api.MaintenanceList
+	maintenanceListErr   error
+	maintenanceUpdateReq *api.MaintenanceRequest
+	maintenanceUpdated   *api.Maintenance
+	maintenanceUpdateErr error
+	maintenanceDeleted   *int64
+
+	claims         []api.Claim
+	claimsErr      error
+	claimDetail    *api.ClaimDetail
+	claimGetErr    error
+	claimCreateReq *api.ClaimRequest
+	claimCreated   *api.ClaimDetail
+	claimCreateErr error
+	claimUpdateReq *api.ClaimRequest
+	claimUpdated   *api.ClaimDetail
+	claimUpdateErr error
+	claimDeleted   *int64
+
 	itemCalls int
 	itemErrAt int
 	itemErr   error
@@ -180,6 +199,67 @@ func (f *fakeAPI) CreateMaintenanceItem(_ context.Context, _, maintenanceID int6
 		return nil, f.itemErr
 	}
 	return &api.MaintenanceItem{ID: int64(100 + f.itemCalls), MaintenanceID: maintenanceID, ItemType: req.ItemType, Description: req.Description, Amount: req.Amount}, nil
+}
+
+func (f *fakeAPI) ListMaintenances(context.Context, int64) (*api.MaintenanceList, error) {
+	return f.maintenanceList, f.maintenanceListErr
+}
+
+func (f *fakeAPI) UpdateMaintenance(_ context.Context, autoID, maintenanceID int64, req api.MaintenanceRequest) (*api.Maintenance, error) {
+	f.maintenanceUpdateReq = &req
+	if f.maintenanceUpdateErr != nil {
+		return nil, f.maintenanceUpdateErr
+	}
+	if f.maintenanceUpdated != nil {
+		return f.maintenanceUpdated, nil
+	}
+	return &api.Maintenance{ID: maintenanceID, AutoID: autoID, PerformedAt: req.PerformedAt, Mileage: req.Mileage, InstitutionID: req.InstitutionID, Description: req.Description, CurrencyID: req.CurrencyID, ClaimID: req.ClaimID}, nil
+}
+
+func (f *fakeAPI) DeleteMaintenance(_ context.Context, _, maintenanceID int64) error {
+	f.maintenanceDeleted = &maintenanceID
+	return nil
+}
+
+func (f *fakeAPI) ListClaims(context.Context, int64) ([]api.Claim, error) {
+	return f.claims, f.claimsErr
+}
+
+func (f *fakeAPI) GetClaim(context.Context, int64, int64) (*api.ClaimDetail, error) {
+	if f.claimGetErr != nil {
+		return nil, f.claimGetErr
+	}
+	if f.claimDetail != nil {
+		return f.claimDetail, nil
+	}
+	return &api.ClaimDetail{Claim: api.Claim{ID: 3, AutoID: 1, ServiceID: 9, Status: "submitted", OccurredOn: "2026-12-01", SubmittedOn: "2026-12-02", Description: "Demo"}}, nil
+}
+
+func (f *fakeAPI) CreateClaim(_ context.Context, autoID int64, req api.ClaimRequest) (*api.ClaimDetail, error) {
+	f.claimCreateReq = &req
+	if f.claimCreateErr != nil {
+		return nil, f.claimCreateErr
+	}
+	if f.claimCreated != nil {
+		return f.claimCreated, nil
+	}
+	return &api.ClaimDetail{Claim: api.Claim{ID: 3, AutoID: autoID, ServiceID: req.ServiceID, OccurredOn: req.OccurredOn, SubmittedOn: req.SubmittedOn, Description: req.Description, Status: "submitted"}}, nil
+}
+
+func (f *fakeAPI) UpdateClaim(_ context.Context, autoID, claimID int64, req api.ClaimRequest) (*api.ClaimDetail, error) {
+	f.claimUpdateReq = &req
+	if f.claimUpdateErr != nil {
+		return nil, f.claimUpdateErr
+	}
+	if f.claimUpdated != nil {
+		return f.claimUpdated, nil
+	}
+	return &api.ClaimDetail{Claim: api.Claim{ID: claimID, AutoID: autoID, ServiceID: req.ServiceID, Status: req.Status, OccurredOn: req.OccurredOn, SubmittedOn: req.SubmittedOn, Description: req.Description}}, nil
+}
+
+func (f *fakeAPI) DeleteClaim(_ context.Context, _, claimID int64) error {
+	f.claimDeleted = &claimID
+	return nil
 }
 
 func (f *fakeAPI) CreateInspection(_ context.Context, _ int64, req api.InspectionRequest) (*api.Inspection, error) {

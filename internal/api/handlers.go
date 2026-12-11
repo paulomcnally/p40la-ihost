@@ -24,6 +24,7 @@ type Handler struct {
 	documentRecognition *DocumentRecognitionHandlers
 	auto                *AutoHandlers
 	autoService         *AutoServiceHandlers
+	autoClaim           *AutoClaimHandlers
 	autoMaintenance     *AutoMaintenanceHandlers
 	autoInspection      *AutoInspectionHandlers
 	autoAttachment      *AutoAttachmentHandlers
@@ -140,6 +141,11 @@ type setupStatusResponse struct {
 // de construir el Handler (SPEC-167 ampliación).
 func (h *Handler) SetAutoRentalHandlers(handlers *AutoRentalHandlers) {
 	h.autoRental = handlers
+}
+
+// SetAutoClaimHandlers inyecta los handlers de reclamos de seguros (SPEC-187).
+func (h *Handler) SetAutoClaimHandlers(handlers *AutoClaimHandlers) {
+	h.autoClaim = handlers
 }
 
 // SetPensionFinanceHandlers inyecta el handler de finanzas de pensión (SPEC-182).

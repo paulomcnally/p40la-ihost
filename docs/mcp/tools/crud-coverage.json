@@ -275,6 +275,48 @@
         "update": "residential_expenses_update",
         "delete": "residential_expenses_delete"
       }
+    },
+    {
+      "entity": "auto_claims",
+      "kind": "crud",
+      "specs": [
+        "SPEC-187"
+      ],
+      "migrations": [
+        "0075_auto_claims.up.sql",
+        "0075_auto_claims.down.sql"
+      ],
+      "operations": {
+        "create": "auto_claims_create",
+        "read": "auto_claims_get",
+        "list": "auto_claims_list",
+        "update": "auto_claims_update",
+        "delete": "auto_claims_delete"
+      }
+    },
+    {
+      "entity": "auto_maintenances",
+      "kind": "crud",
+      "specs": [
+        "SPEC-187"
+      ],
+      "migrations": [
+        "0042_create_auto_maintenance_inspection.up.sql",
+        "0042_create_auto_maintenance_inspection.down.sql",
+        "0043_auto_maintenance_institution_reference.up.sql",
+        "0043_auto_maintenance_institution_reference.down.sql",
+        "0044_auto_maintenance_items.up.sql",
+        "0044_auto_maintenance_items.down.sql",
+        "0075_auto_claims.up.sql",
+        "0075_auto_claims.down.sql"
+      ],
+      "operations": {
+        "create": "autos_maintenance_register",
+        "read": "auto_maintenances_get",
+        "list": "auto_maintenances_list",
+        "update": "auto_maintenances_update",
+        "delete": "auto_maintenances_delete"
+      }
     }
   ]
 }

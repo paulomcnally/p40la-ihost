@@ -13,6 +13,7 @@ type Props = {
   today?: Date
   onEdit: (item: AutoService) => void
   onDelete: (item: AutoService) => void
+  onClaim?: (item: AutoService) => void
 }
 
 type DetailRow = {
@@ -38,7 +39,7 @@ function chipToneClass(tone: 'warning' | 'success' | 'neutral' | 'danger'): stri
 }
 
 // AutoInsuranceCard muestra una póliza en una sola columna, en modo lectura.
-export default function AutoInsuranceCard({ autoId, item, cost, money, onEdit, onDelete, today }: Props) {
+export default function AutoInsuranceCard({ autoId, item, cost, money, onEdit, onDelete, onClaim, today }: Props) {
   const { t, lang } = useI18nStore()
   const countdown = policyCountdown(item.end_date, lang, today)
   const isExpired = Boolean(countdown?.expired)
@@ -128,6 +129,7 @@ export default function AutoInsuranceCard({ autoId, item, cost, money, onEdit, o
           inline
           size="lg"
           options={[
+            ...(onClaim ? [{ label: t('autos.claims.add'), icon: 'shield', onClick: () => onClaim(item) }] : []),
             { label: t('app.edit'), icon: 'edit', onClick: () => onEdit(item) },
             {
               label: t('app.delete'),

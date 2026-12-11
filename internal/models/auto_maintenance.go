@@ -20,6 +20,9 @@ type AutoMaintenance struct {
 	InstitutionID int64     `json:"institution_id"`
 	Description   string    `json:"description"`
 	CurrencyID    int64     `json:"currency_id"`
+	ClaimID       *int64    `json:"claim_id,omitempty"`
+	ClaimNumber   string    `json:"claim_number,omitempty"`
+	ClaimStatus   string    `json:"claim_status,omitempty"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
@@ -62,6 +65,7 @@ type AutoMaintenanceInput struct {
 	InstitutionID int64  `json:"institution_id"`
 	Description   string `json:"description"`
 	CurrencyID    int64  `json:"currency_id"`
+	ClaimID       *int64 `json:"claim_id,omitempty"`
 }
 
 // AutoMaintenanceCurrencyTotal es el total de mantenimientos por moneda.

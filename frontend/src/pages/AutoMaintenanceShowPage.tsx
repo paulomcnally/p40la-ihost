@@ -183,6 +183,18 @@ export default function AutoMaintenanceShowPage() {
           {maintenance.description && (
             <p className="text-sm text-text-secondary mt-2 break-words">{maintenance.description}</p>
           )}
+          {maintenance.claim_id && (
+            <button
+              type="button"
+              onClick={() => navigate(`/autos/${id}/claims/${maintenance.claim_id}`)}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-2.5 py-1 text-xs text-text-secondary transition-colors hover:border-primary/50 hover:text-text"
+            >
+              <Icon name="shield" className="h-3.5 w-3.5 flex-shrink-0" />
+              <span className="truncate">
+                {t('autos.maintenances.claim')}: {maintenance.claim_number || `#${maintenance.claim_id}`}
+              </span>
+            </button>
+          )}
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm">
             <span className="text-text-secondary">
               {t('autos.maintenances.labor_cost')}:{' '}

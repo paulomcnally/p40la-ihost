@@ -74,6 +74,14 @@ const BACK_ROUTES: { pattern: RegExp; to: string | ((pathname: string) => string
       return `/autos/${autoId}?tab=inspecciones`
     },
   },
+  {
+    pattern: /^\/autos\/\d+\/claims\/\d+$/,
+    desktopBack: true,
+    to: (pathname) => {
+      const autoId = pathname.split('/')[2]
+      return `/autos/${autoId}?tab=seguros&view=claims`
+    },
+  },
   { pattern: /^\/autos\/\d+$/, desktopBack: true, to: '/autos' },
   { pattern: /^\/autos\/(new|edit\/\d+)$/, to: '/autos' },
   { pattern: /^\/home\/(new|edit\/\d+)$/, to: '/home' },

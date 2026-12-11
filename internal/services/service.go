@@ -86,7 +86,14 @@ type ServiceService struct {
 	bills        *storage.BillStorage
 	autos        *storage.AutoStorage
 	autoServices *storage.AutoServiceStorage
+	claims       *storage.AutoClaimStorage
 	contracts    *ContractStore
+}
+
+// SetClaimStorage inyecta el storage de reclamos para bloquear el borrado
+// lógico de servicios con reclamos (SPEC-187).
+func (s *ServiceService) SetClaimStorage(st *storage.AutoClaimStorage) {
+	s.claims = st
 }
 
 // SetAutoStores inyecta los storages de autos y pólizas (SPEC-167).
@@ -428,6 +435,15 @@ func (s *ServiceService) validateScopeChange(ctx context.Context, existing, upda
 
 // Delete elimina lógicamente un servicio.
 func (s *ServiceService) Delete(ctx context.Context, id int64) error {
+	if s.claims != nil {
+		count, err := s.claims.CountByService(ctx, id)
+		if err != nil {
+			return err
+		}
+		if count > 0 {
+			return ErrServiceHasClaims
+		}
+	}
 	return s.services.SoftDelete(ctx, id)
 }
 

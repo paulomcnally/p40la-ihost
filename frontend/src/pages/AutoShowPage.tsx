@@ -20,6 +20,8 @@ import InspectionStatusBadge from '../components/InspectionStatusBadge'
 import { useToast } from '../components/Toast'
 import AutoFinancesTab from '../components/auto/AutoFinancesTab'
 import AutoInsuranceCard from '../components/auto/AutoInsuranceCard'
+import AutoClaimCard from '../components/auto/AutoClaimCard'
+import ClaimModal from '../components/auto/ClaimModal'
 import AutoFuelLogCard from '../components/auto/AutoFuelLogCard'
 import FuelLogModal from '../components/auto/FuelLogModal'
 import EntityPhoto from '../components/EntityPhoto'
@@ -32,6 +34,7 @@ import type {
   AutoInspection,
   AutoInspectionList,
   AutoFuelLog,
+  AutoClaim,
 } from '../types'
 import { resolveCurrency } from '../utils/currency'
 import { autoSubtitle } from '../utils/auto'
@@ -67,7 +70,24 @@ export default function AutoShowPage() {
   }
   const [auto, setAuto] = useState<Auto | null>(null)
   const [insurance, setInsurance] = useState<AutoService[]>([])
-  const [insuranceView, setInsuranceView] = useState<'active' | 'expired'>('active')
+  const [claims, setClaims] = useState<AutoClaim[]>([])
+  const [claimFilter, setClaimFilter] = useState<'all' | 'submitted' | 'approved' | 'rejected'>('all')
+  const [showClaimModal, setShowClaimModal] = useState(false)
+  const [editClaim, setEditClaim] = useState<AutoClaim | null>(null)
+  const [deleteClaimTarget, setDeleteClaimTarget] = useState<AutoClaim | null>(null)
+  const [claimPresetServiceId, setClaimPresetServiceId] = useState<number | null>(null)
+  const initialView = searchParams.get('view')
+  const [insuranceView, setInsuranceViewState] = useState<'active' | 'expired' | 'claims'>(
+    initialView === 'claims' || initialView === 'expired' ? initialView : 'active',
+  )
+  const setInsuranceView = (view: 'active' | 'expired' | 'claims') => {
+    setInsuranceViewState(view)
+    const next = new URLSearchParams(searchParams)
+    next.set('tab', 'seguros')
+    if (view === 'active') next.delete('view')
+    else next.set('view', view)
+    setSearchParams(next, { replace: true })
+  }
   const [fuelLogs, setFuelLogs] = useState<AutoFuelLog[]>([])
   const [serviceCosts, setServiceCosts] = useState<Record<number, ServiceCost>>({})
   const [rentals, setRentals] = useState<AutoRental[]>([])
@@ -128,6 +148,11 @@ export default function AutoShowPage() {
     setMaintenances(data)
   }, [id])
 
+  const loadClaims = useCallback(async () => {
+    const data = await api.autos.claims.list(Number(id))
+    setClaims(data || [])
+  }, [id])
+
   const loadInspections = useCallback(async () => {
     const data = await api.autos.listInspections(Number(id))
     setInspections(data)
@@ -145,7 +170,7 @@ export default function AutoShowPage() {
 
   useEffect(() => {
     loadCurrencies()
-    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections(), loadRentals(), loadFuelLogs()])
+    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections(), loadRentals(), loadFuelLogs(), loadClaims()])
       .finally(() => setLoading(false))
   }, [])
 
@@ -174,6 +199,33 @@ export default function AutoShowPage() {
     setDeleteMaintenanceTarget(null)
     loadMaintenances()
   }, [deleteMaintenanceTarget, id, loadMaintenances])
+
+  const handleClaimSaved = useCallback(async () => {
+    const wasEditing = Boolean(editClaim)
+    setShowClaimModal(false)
+    setEditClaim(null)
+    setClaimPresetServiceId(null)
+    await loadClaims()
+    showToast(t(wasEditing ? 'autos.claims.toasts.updated' : 'autos.claims.toasts.created'), 'success')
+  }, [editClaim, loadClaims, showToast, t])
+
+  const handleRemoveClaim = useCallback(async () => {
+    if (!deleteClaimTarget) return
+    try {
+      await api.autos.claims.delete(Number(id), deleteClaimTarget.id)
+      setDeleteClaimTarget(null)
+      await loadClaims()
+      showToast(t('autos.claims.toasts.deleted'), 'success')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t('autos.claims.toasts.delete_error'), 'error')
+    }
+  }, [deleteClaimTarget, id, loadClaims, showToast, t])
+
+  const openClaimModal = (claim?: AutoClaim, serviceId?: number) => {
+    setEditClaim(claim ?? null)
+    setClaimPresetServiceId(serviceId ?? null)
+    setShowClaimModal(true)
+  }
 
   const handleInspectionSaved = useCallback(() => {
     setShowInspectionModal(false)
@@ -246,7 +298,33 @@ export default function AutoShowPage() {
     return acc
   }, {} as Record<string, AutoService[]>)
   const insuranceGroups = Object.entries(groupedByInstitution)
-  const effectiveInsuranceView = insuranceView === 'expired' && expiredInsurance.length > 0 ? 'expired' : 'active'
+  const effectiveInsuranceView =
+    insuranceView === 'claims'
+      ? 'claims'
+      : insuranceView === 'expired' && expiredInsurance.length > 0
+        ? 'expired'
+        : 'active'
+  const filteredClaims = claimFilter === 'all' ? claims : claims.filter((claim) => claim.status === claimFilter)
+  const claimFilterOptions = [
+    { value: 'all', label: t('autos.claims.filter.all') },
+    { value: 'submitted', label: t('autos.claims.filter.submitted') },
+    { value: 'approved', label: t('autos.claims.filter.approved') },
+    { value: 'rejected', label: t('autos.claims.filter.rejected') },
+  ]
+  const addClaimMenu = (
+    <CardMenu
+      inline
+      size="lg"
+      options={[
+        {
+          label: t('autos.claims.add'),
+          icon: 'plus',
+          disabled: insurance.length === 0,
+          onClick: () => openClaimModal(),
+        },
+      ]}
+    />
+  )
   const addInsuranceMenu = (
     <CardMenu
       inline
@@ -372,20 +450,67 @@ export default function AutoShowPage() {
           </>
         ) : (
           <>
-            {expiredInsurance.length > 0 && (
-              <Tabs<'active' | 'expired'>
-                id="insurance-tabs"
-                className="mb-4"
-                value={effectiveInsuranceView}
-                onChange={setInsuranceView}
-                items={[
-                  { key: 'active', label: t('autos.insurance.tabs.active'), icon: 'check', count: currentInsurance.length },
-                  { key: 'expired', label: t('autos.insurance.tabs.expired'), icon: 'clock', count: expiredInsurance.length, dot: 'danger' },
-                ]}
-              />
-            )}
+            <Tabs<'active' | 'expired' | 'claims'>
+              id="insurance-tabs"
+              className="mb-4"
+              value={effectiveInsuranceView}
+              onChange={setInsuranceView}
+              items={[
+                { key: 'active', label: t('autos.insurance.tabs.active'), icon: 'check', count: currentInsurance.length },
+                ...(expiredInsurance.length > 0
+                  ? [{ key: 'expired' as const, label: t('autos.insurance.tabs.expired'), icon: 'clock', count: expiredInsurance.length, dot: 'danger' as const }]
+                  : []),
+                { key: 'claims', label: t('autos.claims.tab'), icon: 'shield', count: claims.length },
+              ]}
+            />
 
-            {effectiveInsuranceView === 'active' ? (
+            {effectiveInsuranceView === 'claims' ? (
+              <div>
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                  {claims.length > 0 ? (
+                    <div className="w-full sm:w-48">
+                      <label className="mb-1 block text-sm text-text-secondary">{t('autos.claims.fields.status')}</label>
+                      <Select
+                        options={claimFilterOptions}
+                        value={claimFilter}
+                        onChange={(value) => setClaimFilter(value as typeof claimFilter)}
+                      />
+                    </div>
+                  ) : (
+                    <span />
+                  )}
+                  {addClaimMenu}
+                </div>
+
+                {claims.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <div className="mx-auto mb-3 h-12 w-12 text-text-secondary opacity-50">
+                      <Icon name="shield" className="h-full w-full" />
+                    </div>
+                    <p className="font-medium text-text">{t('autos.claims.empty_title')}</p>
+                    <p className="mt-1 text-sm text-text-secondary">{t('autos.claims.empty_hint')}</p>
+                    <div className="mt-4 flex justify-center">{addClaimMenu}</div>
+                  </div>
+                ) : filteredClaims.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <p className="text-text-secondary">{t('autos.claims.empty_filter')}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {filteredClaims.map((claim) => (
+                      <AutoClaimCard
+                        key={claim.id}
+                        autoId={auto.id}
+                        claim={claim}
+                        money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
+                        onEdit={(target) => openClaimModal(target)}
+                        onDelete={setDeleteClaimTarget}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : effectiveInsuranceView === 'active' ? (
               currentInsurance.length === 0 ? (
                 <div className="text-center py-8">
                   <div className="w-12 h-12 mx-auto mb-3 text-warning opacity-80">
@@ -433,6 +558,7 @@ export default function AutoShowPage() {
                               money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
                               onEdit={setEditInsurance}
                               onDelete={(target) => setDeleteTarget({ serviceId: target.service_id, serviceName: target.service_name })}
+                              onClaim={(target) => openClaimModal(undefined, target.service_id)}
                             />
                           ))}
                         </div>
@@ -452,6 +578,7 @@ export default function AutoShowPage() {
                     money={(amount, currencyId) => formatMoney(amount, currencyLabel(currencyId))}
                     onEdit={setEditInsurance}
                     onDelete={(target) => setDeleteTarget({ serviceId: target.service_id, serviceName: target.service_name })}
+                    onClaim={(target) => openClaimModal(undefined, target.service_id)}
                   />
                 ))}
               </div>
@@ -663,6 +790,18 @@ export default function AutoShowPage() {
                 </div>
                 {item.description && (
                   <p className="text-sm text-text-secondary mt-1 break-words">{item.description}</p>
+                )}
+                {item.claim_id && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/autos/${auto.id}/claims/${item.claim_id}`)}
+                    className="mt-1 inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs text-text-secondary transition-colors hover:border-primary/50 hover:text-text"
+                  >
+                    <Icon name="shield" className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span className="truncate">
+                      {t('autos.maintenances.claim')}: {item.claim_number || `#${item.claim_id}`}
+                    </span>
+                  </button>
                 )}
                 {item.items.length > 0 && (
                   <div className="mt-1 space-y-0.5 text-xs text-text-secondary">
@@ -960,6 +1099,28 @@ export default function AutoShowPage() {
             .replace('{station}', deleteFuelLogTarget.institution_name)}
           onConfirm={handleRemoveFuelLog}
           onCancel={() => setDeleteFuelLogTarget(null)}
+        />
+      )}
+
+      {showClaimModal && (
+        <ClaimModal
+          autoId={auto.id}
+          claim={editClaim}
+          presetServiceId={claimPresetServiceId}
+          onSaved={handleClaimSaved}
+          onCancel={() => {
+            setShowClaimModal(false)
+            setEditClaim(null)
+            setClaimPresetServiceId(null)
+          }}
+        />
+      )}
+      {deleteClaimTarget && (
+        <DeleteModal
+          title={t('autos.claims.delete_title')}
+          subtitle={t('autos.claims.delete_subtitle').replace('{title}', deleteClaimTarget.claim_number || deleteClaimTarget.occurred_on)}
+          onConfirm={handleRemoveClaim}
+          onCancel={() => setDeleteClaimTarget(null)}
         />
       )}
 

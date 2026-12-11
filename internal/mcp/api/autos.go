@@ -16,7 +16,15 @@ type AutosAPI interface {
 	ListAvailableServices(ctx context.Context, autoID int64) ([]AvailableService, error)
 	CreateMaintenance(ctx context.Context, autoID int64, req MaintenanceRequest) (*Maintenance, error)
 	GetMaintenance(ctx context.Context, autoID, maintenanceID int64) (*Maintenance, error)
+	ListMaintenances(ctx context.Context, autoID int64) (*MaintenanceList, error)
+	UpdateMaintenance(ctx context.Context, autoID, maintenanceID int64, req MaintenanceRequest) (*Maintenance, error)
+	DeleteMaintenance(ctx context.Context, autoID, maintenanceID int64) error
 	CreateMaintenanceItem(ctx context.Context, autoID, maintenanceID int64, req MaintenanceItemRequest) (*MaintenanceItem, error)
+	ListClaims(ctx context.Context, autoID int64) ([]Claim, error)
+	GetClaim(ctx context.Context, autoID, claimID int64) (*ClaimDetail, error)
+	CreateClaim(ctx context.Context, autoID int64, req ClaimRequest) (*ClaimDetail, error)
+	UpdateClaim(ctx context.Context, autoID, claimID int64, req ClaimRequest) (*ClaimDetail, error)
+	DeleteClaim(ctx context.Context, autoID, claimID int64) error
 	CreateInspection(ctx context.Context, autoID int64, req InspectionRequest) (*Inspection, error)
 	IgnoreInspection(ctx context.Context, autoID int64, req InspectionIgnoreRequest) (*Inspection, error)
 	ListInspections(ctx context.Context, autoID int64) (*InspectionList, error)
@@ -79,6 +87,7 @@ type MaintenanceRequest struct {
 	InstitutionID int64  `json:"institution_id"`
 	Description   string `json:"description"`
 	CurrencyID    int64  `json:"currency_id"`
+	ClaimID       *int64 `json:"claim_id,omitempty"`
 }
 
 // MaintenanceItemRequest es el contrato de POST
@@ -113,6 +122,93 @@ type Maintenance struct {
 	SuppliesCost    float64           `json:"supplies_cost"`
 	TotalCost       float64           `json:"total_cost"`
 	Items           []MaintenanceItem `json:"items"`
+	ClaimID         *int64            `json:"claim_id,omitempty"`
+	ClaimNumber     string            `json:"claim_number,omitempty"`
+	ClaimStatus     string            `json:"claim_status,omitempty"`
+}
+
+// MaintenanceCurrencyTotal es el total de mantenimientos por moneda.
+type MaintenanceCurrencyTotal struct {
+	CurrencyID   int64   `json:"currency_id"`
+	CurrencyCode string  `json:"currency_code"`
+	Total        float64 `json:"total"`
+}
+
+// MaintenanceList es la respuesta de GET /api/autos/{id}/maintenances.
+type MaintenanceList struct {
+	Items            []Maintenance              `json:"items"`
+	LatestMileage    int64                      `json:"latest_mileage"`
+	TotalsByCurrency []MaintenanceCurrencyTotal `json:"totals_by_currency"`
+}
+
+// ClaimRequest es el contrato de POST/PUT /api/autos/{id}/claims.
+type ClaimRequest struct {
+	ServiceID      int64   `json:"service_id,omitempty"`
+	CoverageType   string  `json:"coverage_type,omitempty"`
+	ClaimNumber    string  `json:"claim_number,omitempty"`
+	OccurredOn     string  `json:"occurred_on,omitempty"`
+	SubmittedOn    string  `json:"submitted_on,omitempty"`
+	Description    string  `json:"description,omitempty"`
+	Status         string  `json:"status,omitempty"`
+	ClaimedAmount  float64 `json:"claimed_amount,omitempty"`
+	ApprovedAmount float64 `json:"approved_amount,omitempty"`
+	CurrencyID     int64   `json:"currency_id,omitempty"`
+	ResolvedOn     *string `json:"resolved_on,omitempty"`
+	Notes          string  `json:"notes,omitempty"`
+}
+
+// Claim es un reclamo de seguro de vehículo.
+type Claim struct {
+	ID              int64   `json:"id"`
+	AutoID          int64   `json:"auto_id"`
+	ServiceID       int64   `json:"service_id"`
+	CoverageType    string  `json:"coverage_type"`
+	ClaimNumber     string  `json:"claim_number"`
+	OccurredOn      string  `json:"occurred_on"`
+	SubmittedOn     string  `json:"submitted_on"`
+	Description     string  `json:"description"`
+	Status          string  `json:"status"`
+	ClaimedAmount   float64 `json:"claimed_amount"`
+	ApprovedAmount  float64 `json:"approved_amount"`
+	CurrencyID      int64   `json:"currency_id"`
+	CurrencyCode    string  `json:"currency_code"`
+	ResolvedOn      *string `json:"resolved_on"`
+	Notes           string  `json:"notes"`
+	ServiceName     string  `json:"service_name"`
+	InstitutionName string  `json:"institution_name"`
+	PolicyNumber    string  `json:"policy_number"`
+	RepairCount     int64   `json:"repair_count"`
+	CreatedAt       string  `json:"created_at"`
+	UpdatedAt       string  `json:"updated_at"`
+}
+
+// ClaimRepair es una reparación vinculada al reclamo.
+type ClaimRepair struct {
+	ID              int64   `json:"id"`
+	PerformedAt     string  `json:"performed_at"`
+	InstitutionName string  `json:"institution_name"`
+	Description     string  `json:"description"`
+	LaborCost       float64 `json:"labor_cost"`
+	SuppliesCost    float64 `json:"supplies_cost"`
+	TotalCost       float64 `json:"total_cost"`
+	CurrencyID      int64   `json:"currency_id"`
+	CurrencyCode    string  `json:"currency_code"`
+}
+
+// ClaimCurrencyTotal es el total de reparaciones por moneda.
+type ClaimCurrencyTotal struct {
+	CurrencyID   int64   `json:"currency_id"`
+	CurrencyCode string  `json:"currency_code"`
+	LaborCost    float64 `json:"labor_cost"`
+	SuppliesCost float64 `json:"supplies_cost"`
+	Total        float64 `json:"total"`
+}
+
+// ClaimDetail agrega reparaciones y totales al reclamo.
+type ClaimDetail struct {
+	Claim
+	Repairs          []ClaimRepair        `json:"repairs"`
+	TotalsByCurrency []ClaimCurrencyTotal `json:"totals_by_currency"`
 }
 
 // InspectionRequest es el contrato de POST /api/autos/{id}/inspections.
@@ -345,6 +441,78 @@ func (c *Client) CreateMaintenanceItem(ctx context.Context, autoID, maintenanceI
 		return nil, err
 	}
 	return &item, nil
+}
+
+// ListMaintenances devuelve los mantenimientos de un auto con sus totales.
+func (c *Client) ListMaintenances(ctx context.Context, autoID int64) (*MaintenanceList, error) {
+	var list MaintenanceList
+	path := fmt.Sprintf("/api/autos/%d/maintenances", autoID)
+	if err := c.doJSON(ctx, "GET", path, nil, &list, nil); err != nil {
+		return nil, err
+	}
+	return &list, nil
+}
+
+// UpdateMaintenance actualiza un mantenimiento existente.
+func (c *Client) UpdateMaintenance(ctx context.Context, autoID, maintenanceID int64, req MaintenanceRequest) (*Maintenance, error) {
+	var maintenance Maintenance
+	path := fmt.Sprintf("/api/autos/%d/maintenances/%d", autoID, maintenanceID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &maintenance, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &maintenance, nil
+}
+
+// DeleteMaintenance elimina un mantenimiento.
+func (c *Client) DeleteMaintenance(ctx context.Context, autoID, maintenanceID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/maintenances/%d", autoID, maintenanceID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
+}
+
+// ListClaims devuelve los reclamos de un auto.
+func (c *Client) ListClaims(ctx context.Context, autoID int64) ([]Claim, error) {
+	var items []Claim
+	path := fmt.Sprintf("/api/autos/%d/claims", autoID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &items, nil); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// GetClaim devuelve el detalle de un reclamo.
+func (c *Client) GetClaim(ctx context.Context, autoID, claimID int64) (*ClaimDetail, error) {
+	var claim ClaimDetail
+	path := fmt.Sprintf("/api/autos/%d/claims/%d", autoID, claimID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &claim, nil); err != nil {
+		return nil, err
+	}
+	return &claim, nil
+}
+
+// CreateClaim registra un reclamo.
+func (c *Client) CreateClaim(ctx context.Context, autoID int64, req ClaimRequest) (*ClaimDetail, error) {
+	var claim ClaimDetail
+	path := fmt.Sprintf("/api/autos/%d/claims", autoID)
+	if err := c.doJSON(ctx, http.MethodPost, path, req, &claim, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &claim, nil
+}
+
+// UpdateClaim actualiza un reclamo.
+func (c *Client) UpdateClaim(ctx context.Context, autoID, claimID int64, req ClaimRequest) (*ClaimDetail, error) {
+	var claim ClaimDetail
+	path := fmt.Sprintf("/api/autos/%d/claims/%d", autoID, claimID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &claim, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &claim, nil
+}
+
+// DeleteClaim elimina un reclamo.
+func (c *Client) DeleteClaim(ctx context.Context, autoID, claimID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/claims/%d", autoID, claimID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }
 
 // CreateInspection registra una inspección mecánica.

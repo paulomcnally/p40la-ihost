@@ -234,6 +234,32 @@ func (contractAPI) CreateMaintenanceItem(context.Context, int64, int64, api.Main
 	return &api.MaintenanceItem{}, nil
 }
 
+func (contractAPI) ListMaintenances(context.Context, int64) (*api.MaintenanceList, error) {
+	return &api.MaintenanceList{}, nil
+}
+
+func (contractAPI) UpdateMaintenance(context.Context, int64, int64, api.MaintenanceRequest) (*api.Maintenance, error) {
+	return &api.Maintenance{}, nil
+}
+
+func (contractAPI) DeleteMaintenance(context.Context, int64, int64) error { return nil }
+
+func (contractAPI) ListClaims(context.Context, int64) ([]api.Claim, error) { return nil, nil }
+
+func (contractAPI) GetClaim(context.Context, int64, int64) (*api.ClaimDetail, error) {
+	return &api.ClaimDetail{}, nil
+}
+
+func (contractAPI) CreateClaim(context.Context, int64, api.ClaimRequest) (*api.ClaimDetail, error) {
+	return &api.ClaimDetail{}, nil
+}
+
+func (contractAPI) UpdateClaim(context.Context, int64, int64, api.ClaimRequest) (*api.ClaimDetail, error) {
+	return &api.ClaimDetail{}, nil
+}
+
+func (contractAPI) DeleteClaim(context.Context, int64, int64) error { return nil }
+
 func (contractAPI) CreateInspection(context.Context, int64, api.InspectionRequest) (*api.Inspection, error) {
 	return &api.Inspection{}, nil
 }

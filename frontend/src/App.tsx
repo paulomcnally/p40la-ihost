@@ -45,6 +45,7 @@ import InstitutionShowPage from './pages/InstitutionShowPage'
 import AutosPage from './pages/AutosPage'
 import AutoFormPage from './pages/AutoFormPage'
 import AutoShowPage from './pages/AutoShowPage'
+import AutoClaimShowPage from './pages/AutoClaimShowPage'
 import AutoMaintenanceShowPage from './pages/AutoMaintenanceShowPage'
 import AutoInspectionShowPage from './pages/AutoInspectionShowPage'
 import AutomationPage from './pages/AutomationPage'
@@ -181,6 +182,7 @@ function App() {
                   <Route path="autos/new" element={<AutoFormPage />} />
                   <Route path="autos/edit/:id" element={<AutoFormPage />} />
                   <Route path="autos/:id/maintenances/:maintenanceId" element={<AutoMaintenanceShowPage />} />
+                  <Route path="autos/:id/claims/:claimId" element={<AutoClaimShowPage />} />
                   <Route path="autos/:id/inspections/:inspectionId" element={<AutoInspectionShowPage />} />
                   <Route path="autos/:id" element={<AutoShowPage />} />
                   <Route path="pension/hijos" element={<HijosPage />} />
