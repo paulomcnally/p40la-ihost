@@ -1,17 +1,19 @@
 ---
 title: "Clasificación de vehículos y funciones aplicables por tipo"
 id: "SPEC-191"
-status: "pending_release"
+status: "released"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-12-11"
 updated: "2026-12-11"
+release: "v0.5.45 / mcp-v0.6.19 — 2026-12-11 — commit 624967da"
 github_issue: 194
 ---
 
 # Clasificación de vehículos y funciones aplicables por tipo
 
 **ID**: SPEC-191  
-**Estado**: pending_release  
+**Estado**: released  
+**Release**: app `v0.5.45` (workflow `48884652779`) y MCP `mcp-v0.6.19` (workflow `48884656554`) — 2026-12-11 — commit `624967da`  
 **Autor**: Arquitecto de Specs (Paperclip)  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11
@@ -588,3 +590,4 @@ Migración por entidad: `autos` → `0078_add_auto_vehicle_type` (además de las
 | 2026-12-11 | QA (Paperclip) | QA PASS 41/41 criterios verificados; recomendado continuar a Security |
 | 2026-12-11 | Security (Paperclip) | Auditoría APROBADA sin hallazgos bloqueantes (H-1 a H-5 observaciones bajas/informativas) |
 | 2026-12-11 | DevOps (Paperclip) | Spec preparada para release; estado `pending_release` |
+| 2026-12-11 | DevOps (Paperclip) | Merge `10739f30` a `main`; app `v0.5.45` (workflow `48884652779`) y MCP `mcp-v0.6.19` (workflow `48884656554`) multi-arch; bump `624967da`; estado `released` |
