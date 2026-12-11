@@ -151,6 +151,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 		Name: "auto_claims_create",
 		Description: "Presenta un reclamo contra una póliza del auto. Requiere auto_id, service_id, occurred_on, " +
 			"submitted_on y description; la cobertura se copia de la póliza. claim_number y montos son opcionales. " +
+			"El estado inicial es in_progress (En progreso) y no se envía. " +
 			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
 	}, t.autoClaimsCreate)
