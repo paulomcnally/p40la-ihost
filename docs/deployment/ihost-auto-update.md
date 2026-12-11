@@ -113,8 +113,11 @@ una vez. Al cerrar la ventana, Chrome hace flush de las cookies.
 ./scripts/ihost-login.sh --bootstrap ~/.config/google-chrome
 ```
 
-Copia un perfil existente y verifica la sesión en headless. Se niega si hay un
-Chrome usando ese perfil de origen. **Importante**: las cookies `v11` de un
+Copia un perfil existente y verifica la sesión en headless. Se niega (exit 1)
+si hay un Chrome usando ese perfil de origen: lo detecta por `--user-data-dir`
+visible en el `cmdline`, por el `SingletonLock` del perfil con PID vivo y por
+procesos Chrome que lo mencionan, así que también cubre al Chrome por defecto
+(`~/.config/google-chrome`), que no pasa `--user-data-dir`. **Importante**: las cookies `v11` de un
 perfil con keyring no se descifran con `--password-store=basic`; si la
 verificación falla, el camino correcto es `./scripts/ihost-login.sh` sin
 `--bootstrap` y loguearse una vez.
@@ -189,6 +192,8 @@ El state file contiene `started_at`, `finished_at`, `result`, `exit_code`,
 | El timer no corre | `Linger=no` o unidad no instalada | `loginctl enable-linger` y `ihost-update-install.sh`. |
 | `systemctl --user` falla sin sesión | Falta el bus del usuario | El release exporta `XDG_RUNTIME_DIR`/`DBUS_SESSION_BUS_ADDRESS`; el timer requiere linger. |
 | `--bootstrap` no conserva la sesión | Perfil `v11` (keyring) | Re-loguear con `ihost-login.sh`. |
+| `--bootstrap` dice que hay un Chrome usando el perfil | Chrome abierto con ese perfil (aunque sea el de por defecto) | Cerralo y repetí. Un `SingletonLock` de un Chrome que crasheó no bloquea. |
+| Dos corridas seguidas fallan con `4` por CDP | `DevToolsActivePort` viejo en el perfil | Actualizá el script: borra el archivo antes del `spawn` y valida `/json/version`. |
 | La API cambió | `POST /upgrade` es una API interna no documentada | Capturá el contrato real desde DevTools (Network) y ajustá `requestUpgrade()`; usá `--debug-api`. |
 
 ### Lock

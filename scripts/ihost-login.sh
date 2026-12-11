@@ -110,14 +110,57 @@ show_check() {
   return 1
 }
 
+# Un SingletonLock de Chrome es un symlink `<hostname>-<pid>` que solo existe
+# mientras el navegador usa ese perfil. Un lock stale (PID muerto) no bloquea.
+singleton_lock_alive() {
+  local lock="$1" target pid
+  [[ -e "${lock}" || -L "${lock}" ]] || return 1
+  target="$(readlink "${lock}" 2>/dev/null || true)"
+  [[ -n "${target}" ]] || return 1
+  pid="${target##*-}"
+  [[ "${pid}" =~ ^[0-9]+$ ]] || return 1
+  kill -0 "${pid}" 2>/dev/null || return 1
+  # Reduce falsos positivos por reutilización del PID.
+  if [[ -r "/proc/${pid}/cmdline" ]]; then
+    tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null | grep -qi 'chrom' || return 1
+  fi
+  return 0
+}
+
+# El Chrome por defecto no pasa `--user-data-dir`, así que `pgrep` no lo ve:
+# se revisa también el SingletonLock y el cmdline de los procesos Chrome.
+profile_in_use() {
+  local source="$1" entry cmdline
+
+  if command -v pgrep >/dev/null 2>&1 \
+    && pgrep -af -- "--user-data-dir=${source}" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if [[ -d /proc ]]; then
+    for entry in /proc/[0-9]*; do
+      [[ -r "${entry}/cmdline" ]] || continue
+      cmdline="$(tr '\0' ' ' < "${entry}/cmdline" 2>/dev/null || true)"
+      if [[ "${cmdline}" == *chrom* && "${cmdline}" == *"${source}"* ]]; then
+        return 0
+      fi
+    done
+  fi
+
+  if singleton_lock_alive "${source}/SingletonLock"; then
+    return 0
+  fi
+
+  return 1
+}
+
 bootstrap_profile() {
   local source="${BOOTSTRAP_SOURCE:-$HOME/.config/google-chrome}"
   if [[ ! -d "${source}" ]]; then
     fail "el perfil de origen no existe: ${source}"
   fi
 
-  if command -v pgrep >/dev/null 2>&1 \
-    && pgrep -af -- "--user-data-dir=${source}" >/dev/null 2>&1; then
+  if profile_in_use "${source}"; then
     fail "hay un Chrome usando ${source}; cerralo antes de hacer --bootstrap."
   fi
 

@@ -563,26 +563,47 @@ export async function resolveChromeBinary(env = process.env) {
   return null;
 }
 
-async function waitForDevToolsEndpoint(profileDir, timeoutMs = CHROME_START_TIMEOUT_MS) {
-  const portFile = path.join(profileDir, 'DevToolsActivePort');
+const DEVTOOLS_PORT_FILE = 'DevToolsActivePort';
+
+/**
+ * Chrome no borra `DevToolsActivePort` al terminar: una corrida anterior sobre el
+ * mismo perfil deja el puerto muerto y la siguiente leería ese archivo antes de
+ * que el Chrome nuevo lo reescriba (FAIL-1 de QA SPEC-190). Siempre se limpia
+ * antes del spawn y el endpoint se valida contra `/json/version`.
+ */
+async function clearDevToolsActivePort(profileDir) {
+  await fs.rm(path.join(profileDir, DEVTOOLS_PORT_FILE), { force: true }).catch(() => {});
+}
+
+async function probeDevToolsEndpoint(port) {
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/json/version`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) return null;
+    const info = await res.json();
+    return info && typeof info.webSocketDebuggerUrl === 'string' ? info.webSocketDebuggerUrl : null;
+  } catch {
+    return null;
+  }
+}
+
+async function waitForDevToolsEndpoint(profileDir, timeoutMs = CHROME_START_TIMEOUT_MS, child = null) {
+  const portFile = path.join(profileDir, DEVTOOLS_PORT_FILE);
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    // Si Chrome murió (perfil bloqueado, binario roto), no tiene sentido esperar.
+    if (child && (child.exitCode !== null || child.signalCode !== null)) return null;
     if (existsSync(portFile)) {
       const content = await fs.readFile(portFile, 'utf8').catch(() => '');
       const lines = content.split('\n').map((line) => line.trim());
       const port = lines[0];
       if (/^\d+$/.test(port)) {
-        if (lines[1] && lines[1].startsWith('/')) {
-          return { port: Number(port), webSocketDebuggerUrl: `ws://127.0.0.1:${port}${lines[1]}` };
-        }
-        try {
-          const res = await fetch(`http://127.0.0.1:${port}/json/version`);
-          const info = await res.json();
-          if (info && typeof info.webSocketDebuggerUrl === 'string') {
-            return { port: Number(port), webSocketDebuggerUrl: info.webSocketDebuggerUrl };
-          }
-        } catch {
-          // El puerto aún no responde; se reintenta.
+        // El archivo puede ser de una corrida anterior: solo vale si el puerto
+        // responde. `/json/version` devuelve además la URL autoritativa.
+        const liveUrl = await probeDevToolsEndpoint(port);
+        if (liveUrl) {
+          return { port: Number(port), webSocketDebuggerUrl: liveUrl };
         }
       }
     }
@@ -620,6 +641,17 @@ async function terminateChild(child) {
     // Ya murió.
   }
   await waitForExit(child, 3000);
+}
+
+async function connectCdp(wsUrl, logger) {
+  try {
+    return await CdpConnection.connect(wsUrl, 5000);
+  } catch (err) {
+    // Reintento único: Chrome puede tardar un instante en aceptar el WebSocket.
+    logger.debug(`sesión: reintento de conexión CDP (${err.message})`);
+    await sleep(500);
+    return CdpConnection.connect(wsUrl, 5000);
+  }
 }
 
 class CdpConnection {
@@ -758,6 +790,11 @@ const STORAGE_SCAN_EXPRESSION = `(() => {
   return out;
 })()`;
 
+function tokenCaptureTimeoutMs() {
+  const raw = Number(process.env.IHOST_TOKEN_TIMEOUT_MS || 0);
+  return Number.isFinite(raw) && raw > 0 ? raw : TOKEN_CAPTURE_TIMEOUT_MS;
+}
+
 async function captureSessionToken({ baseUrl, profileDir, logger, onChild }) {
   const chromeBin = await resolveChromeBinary();
   if (!chromeBin) {
@@ -766,6 +803,10 @@ async function captureSessionToken({ baseUrl, profileDir, logger, onChild }) {
       'Chrome/Chromium no encontrado (definí CHROME_BIN o instalá google-chrome).',
     );
   }
+
+  // FAIL-1 (QA SPEC-190): un `DevToolsActivePort` de una corrida anterior
+  // apuntaría a un puerto muerto y solo la primera corrida funcionaría.
+  await clearDevToolsActivePort(profileDir);
 
   const child = spawn(chromeBin, chromeArgs(profileDir), {
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -780,15 +821,15 @@ async function captureSessionToken({ baseUrl, profileDir, logger, onChild }) {
 
   let connection = null;
   try {
-    const endpoint = await waitForDevToolsEndpoint(profileDir);
+    const endpoint = await waitForDevToolsEndpoint(profileDir, CHROME_START_TIMEOUT_MS, child);
     if (!endpoint) {
       throw new CliError(
         EXIT_CODES.USAGE,
-        `Chrome no expuso DevToolsActivePort en 10 s: ${stderrTail.slice(-500) || 'sin stderr'}`,
+        `Chrome no expuso un endpoint CDP válido en 10 s: ${stderrTail.slice(-500) || 'sin stderr'}`,
       );
     }
 
-    connection = await CdpConnection.connect(endpoint.webSocketDebuggerUrl, 5000);
+    connection = await connectCdp(endpoint.webSocketDebuggerUrl, logger);
     const { targetId } = await connection.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await connection.send('Target.attachToTarget', { targetId, flatten: true });
     await connection.send('Page.enable', {}, sessionId);
@@ -825,8 +866,8 @@ async function captureSessionToken({ baseUrl, profileDir, logger, onChild }) {
     try {
       return await withTimeout(
         tokenPromise,
-        TOKEN_CAPTURE_TIMEOUT_MS,
-        'sin Authorization en 20 s',
+        tokenCaptureTimeoutMs(),
+        `sin Authorization en ${Math.round(tokenCaptureTimeoutMs() / 1000)} s`,
       );
     } catch {
       // Un reintento con reload antes del fallback de storage.
@@ -837,7 +878,7 @@ async function captureSessionToken({ baseUrl, profileDir, logger, onChild }) {
     try {
       return await withTimeout(
         tokenPromise,
-        TOKEN_CAPTURE_TIMEOUT_MS,
+        tokenCaptureTimeoutMs(),
         'sin Authorization tras recargar',
       );
     } catch {
@@ -1213,7 +1254,11 @@ export async function main(argv = process.argv.slice(2)) {
 
     if (pending.length === 0) {
       logger.log('sin actualizaciones pendientes');
-      const verification = await verifyAfter(ctx, selected, state.targets, healthUrl, logger);
+      // Nada se actualizó: un target detenido legítimamente no es un fallo de
+      // verificación (QA SPEC-190, observación 2). Sí se valida el health.
+      const verification = await verifyAfter(ctx, selected, state.targets, healthUrl, logger, {
+        requireRunning: false,
+      });
       state.health = verification.health;
       state.result = 'sin_cambios';
       state.exitCode = EXIT_CODES.OK;
@@ -1320,7 +1365,8 @@ export async function main(argv = process.argv.slice(2)) {
   }
 }
 
-async function verifyAfter(ctx, selected, records, healthUrl, logger) {
+async function verifyAfter(ctx, selected, records, healthUrl, logger, options = {}) {
+  const requireRunning = options.requireRunning !== false;
   const list = await listContainers(ctx).catch((err) => {
     throw new CliError(EXIT_CODES.VERIFY, `no se pudo releer los contenedores: ${err.message}`);
   });
@@ -1336,7 +1382,7 @@ async function verifyAfter(ctx, selected, records, healthUrl, logger) {
       continue;
     }
     if (record) record.after = snapshot(current);
-    if (current.status !== 'running') {
+    if (requireRunning && current.status !== 'running') {
       problems.push(`${container.container_name}: status=${current.status ?? 'desconocido'}`);
     }
     if (classifyUpgradeState(stateOf(current)) === UPGRADE_STATE.PENDING) {

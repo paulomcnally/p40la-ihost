@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, readFile, utimes, rm, chmod, stat } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, utimes, rm, chmod, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +37,7 @@ import {
   redactAuthorization,
   redactSecrets,
   releaseLock,
+  resolveChromeBinary,
   selectTargets,
   shouldSkipUpgrade,
 } from './ihost-update.mjs';
@@ -638,3 +639,91 @@ test('el script no contiene referencias a IA ni LLM (flujo determinista)', async
   const source = await readFile(SCRIPT, 'utf8');
   assert.equal(/openai|anthropic|claude|llm|opencode/.test(source), false);
 });
+
+// -----------------------------------------------------------------------------
+// FAIL-1 de QA (SPEC-190): DevToolsActivePort stale entre corridas
+// -----------------------------------------------------------------------------
+
+const FAKE_CHROME_SOURCE = `#!/usr/bin/env node
+import { existsSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+const arg = process.argv.find((item) => item.startsWith('--user-data-dir='));
+const dir = arg ? arg.slice('--user-data-dir='.length) : '.';
+const marker = process.env.FAKE_CHROME_MARKER;
+const stale = existsSync(path.join(dir, 'DevToolsActivePort'));
+if (marker) writeFileSync(marker, stale ? 'stale' : 'clean');
+writeFileSync(path.join(dir, 'DevToolsActivePort'), '1\\n/devtools/browser/demo\\n');
+process.exit(1);
+`;
+
+test('FAIL-1: el DevToolsActivePort previo se borra antes de lanzar Chrome', async () => {
+  await withFake({}, async ({ fake, workspace }) => {
+    const stub = path.join(workspace.root, 'fake-chrome.mjs');
+    await writeFile(stub, FAKE_CHROME_SOURCE, { mode: 0o755 });
+    const marker = path.join(workspace.root, 'chrome-marker.txt');
+    await mkdir(workspace.profile, { recursive: true });
+    await writeFile(path.join(workspace.profile, 'DevToolsActivePort'), '1\n/devtools/browser/stale\n');
+
+    const env = {
+      IHOST_BASE_URL: fake.baseUrl,
+      IHOST_HEALTH_URL: fake.healthUrl,
+      CHROME_BIN: stub,
+      FAKE_CHROME_MARKER: marker,
+    };
+
+    const first = await runScript(workspace, ['--dry-run'], env);
+    assert.equal(first.code, EXIT_CODES.USAGE);
+    assert.equal((await readFile(marker, 'utf8')).trim(), 'clean');
+
+    // El stub deja un DevToolsActivePort como Chrome real: la segunda corrida
+    // tampoco debe verlo.
+    const second = await runScript(workspace, ['--dry-run'], env);
+    assert.equal(second.code, EXIT_CODES.USAGE);
+    assert.equal((await readFile(marker, 'utf8')).trim(), 'clean');
+    assert.doesNotMatch(second.stderr, /error abriendo el WebSocket/);
+  });
+});
+
+const REAL_CHROME = await resolveChromeBinary();
+
+test(
+  'FAIL-1 (regresión): dos corridas reales seguidas sobre el mismo perfil salen 3, no 4',
+  { skip: REAL_CHROME ? false : 'Chrome no instalado' },
+  async () => {
+    await withFake({}, async ({ fake, workspace }) => {
+      const env = {
+        IHOST_BASE_URL: fake.baseUrl,
+        IHOST_HEALTH_URL: fake.healthUrl,
+        CHROME_BIN: REAL_CHROME,
+        // Acorta la espera de Authorization: el caso solo comprueba CDP.
+        IHOST_TOKEN_TIMEOUT_MS: '1500',
+      };
+
+      const first = await runScript(workspace, ['--dry-run'], env);
+      assert.equal(first.code, EXIT_CODES.AUTH, `primera corrida: ${first.stderr}`);
+      assert.match(first.stderr, /ihost-login\.sh/);
+
+      const second = await runScript(workspace, ['--dry-run'], env);
+      assert.equal(second.code, EXIT_CODES.AUTH, `segunda corrida: ${second.stderr}`);
+      assert.doesNotMatch(second.stderr, /CDP:/);
+    });
+  },
+);
+
+// -----------------------------------------------------------------------------
+// Observación 2 de QA (SPEC-190): sin pendientes, un target detenido no es fallo
+// -----------------------------------------------------------------------------
+
+test('sin pendientes y un target detenido: 0 y sin_cambios (no 6)', async () => {
+  const containers = BASE_CONTAINERS.map((item) =>
+    item.container_name === 'paulomcnally/p40la-ihost' ? { ...item, status: 'stopped' } : item,
+  );
+  await withFake({ containers }, async ({ fake, workspace }) => {
+    const result = await runScript(workspace, [], fakeEnv(fake));
+    assert.equal(result.code, 0);
+    const state = JSON.parse(await readFile(workspace.stateFile, 'utf8'));
+    assert.equal(state.result, 'sin_cambios');
+    assert.equal(state.exit_code, 0);
+  });
+});
+
