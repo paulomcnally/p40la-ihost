@@ -1485,9 +1485,15 @@
         "resolved_on": "Resolution date"
       },
       "status": {
-        "submitted": "Filed",
-        "approved": "Approved",
-        "rejected": "Rejected"
+        "in_progress": "In progress",
+        "cancelled": "Cancelled",
+        "approved": "Approved"
+      },
+      "days": {
+        "label": "Days in progress",
+        "zero": "Today",
+        "one": "1 day",
+        "other": "{count} days"
       },
       "toasts": {
         "created": "Claim created",
@@ -1535,9 +1541,9 @@
       },
       "filter": {
         "all": "All",
-        "submitted": "Filed",
+        "in_progress": "In progress",
         "approved": "Approved",
-        "rejected": "Rejected"
+        "cancelled": "Cancelled"
       }
     }
   },

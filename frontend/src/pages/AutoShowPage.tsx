@@ -71,7 +71,7 @@ export default function AutoShowPage() {
   const [auto, setAuto] = useState<Auto | null>(null)
   const [insurance, setInsurance] = useState<AutoService[]>([])
   const [claims, setClaims] = useState<AutoClaim[]>([])
-  const [claimFilter, setClaimFilter] = useState<'all' | 'submitted' | 'approved' | 'rejected'>('all')
+  const [claimFilter, setClaimFilter] = useState<'all' | 'in_progress' | 'approved' | 'cancelled'>('all')
   const [showClaimModal, setShowClaimModal] = useState(false)
   const [editClaim, setEditClaim] = useState<AutoClaim | null>(null)
   const [deleteClaimTarget, setDeleteClaimTarget] = useState<AutoClaim | null>(null)
@@ -307,9 +307,9 @@ export default function AutoShowPage() {
   const filteredClaims = claimFilter === 'all' ? claims : claims.filter((claim) => claim.status === claimFilter)
   const claimFilterOptions = [
     { value: 'all', label: t('autos.claims.filter.all') },
-    { value: 'submitted', label: t('autos.claims.filter.submitted') },
+    { value: 'in_progress', label: t('autos.claims.filter.in_progress') },
     { value: 'approved', label: t('autos.claims.filter.approved') },
-    { value: 'rejected', label: t('autos.claims.filter.rejected') },
+    { value: 'cancelled', label: t('autos.claims.filter.cancelled') },
   ]
   const addClaimMenu = (
     <CardMenu

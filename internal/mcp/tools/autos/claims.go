@@ -41,11 +41,11 @@ type AutoClaimsUpdateInput struct {
 	OccurredOn     *string  `json:"occurred_on,omitempty" jsonschema:"Fecha del hecho YYYY-MM-DD"`
 	SubmittedOn    *string  `json:"submitted_on,omitempty" jsonschema:"Fecha de presentación YYYY-MM-DD"`
 	Description    *string  `json:"description,omitempty" jsonschema:"Descripción del hecho"`
-	Status         *string  `json:"status,omitempty" jsonschema:"submitted, approved o rejected"`
+	Status         *string  `json:"status,omitempty" jsonschema:"in_progress, cancelled o approved"`
 	ClaimedAmount  *float64 `json:"claimed_amount,omitempty" jsonschema:"Monto reclamado"`
 	ApprovedAmount *float64 `json:"approved_amount,omitempty" jsonschema:"Monto aprobado (solo con status approved)"`
 	CurrencyID     *int64   `json:"currency_id,omitempty" jsonschema:"ID de la moneda"`
-	ResolvedOn     *string  `json:"resolved_on,omitempty" jsonschema:"Fecha de resolución YYYY-MM-DD (obligatoria al aprobar o rechazar)"`
+	ResolvedOn     *string  `json:"resolved_on,omitempty" jsonschema:"Fecha de resolución YYYY-MM-DD (obligatoria al aprobar o cancelar)"`
 	Notes          *string  `json:"notes,omitempty" jsonschema:"Notas"`
 	DryRun         *bool    `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
 }
@@ -218,8 +218,8 @@ func (t *Toolset) autoClaimsUpdate(ctx context.Context, _ *mcp.CallToolRequest, 
 	}
 	if in.Status != nil {
 		status := strings.ToLower(strings.TrimSpace(*in.Status))
-		if status != "submitted" && status != "approved" && status != "rejected" {
-			return toolError("invalid_value", "status debe ser submitted, approved o rejected", "")
+		if status != "in_progress" && status != "cancelled" && status != "approved" {
+			return toolError("invalid_value", "status debe ser in_progress, cancelled o approved", "")
 		}
 		req.Status = status
 	}
@@ -248,8 +248,13 @@ func (t *Toolset) autoClaimsUpdate(ctx context.Context, _ *mcp.CallToolRequest, 
 	if in.Notes != nil {
 		req.Notes = strings.TrimSpace(*in.Notes)
 	}
-	if req.Status == "submitted" {
+	if req.Status == "in_progress" {
 		req.ResolvedOn = nil
+		req.ApprovedAmount = 0
+	} else if req.ResolvedOn == nil {
+		return toolError("invalid_request", "la fecha de resolución es requerida al aprobar o cancelar", "Enviá resolved_on con una fecha YYYY-MM-DD que no sea futura.")
+	}
+	if req.Status != "approved" {
 		req.ApprovedAmount = 0
 	}
 

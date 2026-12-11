@@ -127,7 +127,7 @@ func TestAutoClaimServiceCreateCopiesCoverage(t *testing.T) {
 	if claim.CoverageType != "full_cover" {
 		t.Fatalf("cobertura copiada: %q", claim.CoverageType)
 	}
-	if claim.Status != models.ClaimStatusSubmitted {
+	if claim.Status != models.ClaimStatusInProgress {
 		t.Fatalf("estado inicial: %q", claim.Status)
 	}
 	if claim.ResolvedOn != nil || claim.ApprovedAmount != 0 {
@@ -135,6 +135,17 @@ func TestAutoClaimServiceCreateCopiesCoverage(t *testing.T) {
 	}
 	if claim.Repairs == nil || len(claim.Repairs) != 0 {
 		t.Fatalf("reparaciones vacías: %+v", claim.Repairs)
+	}
+
+	// El estado inicial se fuerza aunque el cliente envíe otro.
+	forced := f.input()
+	forced.Status = models.ClaimStatusApproved
+	other, err := f.claims.Create(ctx, f.autoID, forced)
+	if err != nil {
+		t.Fatalf("Create con estado explícito: %v", err)
+	}
+	if other.Status != models.ClaimStatusInProgress {
+		t.Fatalf("el alta debe forzar in_progress, got %q", other.Status)
 	}
 }
 
@@ -217,21 +228,49 @@ func TestAutoClaimServiceStatusTransitions(t *testing.T) {
 
 	back, err := f.claims.Update(ctx, f.autoID, claim.ID, models.AutoClaimInput{
 		OccurredOn: claim.OccurredOn, SubmittedOn: claim.SubmittedOn, Description: claim.Description,
-		Status: models.ClaimStatusSubmitted, CurrencyID: f.currencyID, ClaimedAmount: 120000,
+		Status: models.ClaimStatusInProgress, CurrencyID: f.currencyID, ClaimedAmount: 120000,
 	})
 	if err != nil {
-		t.Fatalf("volver a presentado: %v", err)
+		t.Fatalf("volver a en progreso: %v", err)
 	}
 	if back.ResolvedOn != nil || back.ApprovedAmount != 0 {
-		t.Fatalf("volver a presentado debe limpiar resolución y monto aprobado: %+v", back)
+		t.Fatalf("volver a en progreso debe limpiar resolución y monto aprobado: %+v", back)
 	}
 
 	_, err = f.claims.Update(ctx, f.autoID, claim.ID, models.AutoClaimInput{
 		OccurredOn: claim.OccurredOn, SubmittedOn: claim.SubmittedOn, Description: claim.Description,
-		Status: models.ClaimStatusRejected, CurrencyID: f.currencyID, ApprovedAmount: 10,
+		Status: models.ClaimStatusInProgress, CurrencyID: f.currencyID, ResolvedOn: &resolved,
+	})
+	if !errors.As(err, &validation) || validation.Code != "invalid_request" {
+		t.Fatalf("en progreso con resolución debería fallar: %v", err)
+	}
+
+	cancelled, err := f.claims.Update(ctx, f.autoID, claim.ID, models.AutoClaimInput{
+		OccurredOn: claim.OccurredOn, SubmittedOn: claim.SubmittedOn, Description: claim.Description,
+		Status: models.ClaimStatusCancelled, CurrencyID: f.currencyID, ClaimedAmount: 120000,
+		ResolvedOn: &resolved,
+	})
+	if err != nil {
+		t.Fatalf("cancelar: %v", err)
+	}
+	if cancelled.Status != models.ClaimStatusCancelled || cancelled.ResolvedOn == nil || cancelled.ApprovedAmount != 0 {
+		t.Fatalf("reclamo cancelado inesperado: %+v", cancelled)
+	}
+
+	_, err = f.claims.Update(ctx, f.autoID, claim.ID, models.AutoClaimInput{
+		OccurredOn: claim.OccurredOn, SubmittedOn: claim.SubmittedOn, Description: claim.Description,
+		Status: models.ClaimStatusCancelled, CurrencyID: f.currencyID, ApprovedAmount: 10,
 	})
 	if !errors.As(err, &validation) || validation.Code != "invalid_request" {
 		t.Fatalf("monto aprobado sin aprobación debería fallar: %v", err)
+	}
+
+	_, err = f.claims.Update(ctx, f.autoID, claim.ID, models.AutoClaimInput{
+		OccurredOn: claim.OccurredOn, SubmittedOn: claim.SubmittedOn, Description: claim.Description,
+		Status: "submitted", CurrencyID: f.currencyID, ClaimedAmount: 120000,
+	})
+	if !errors.As(err, &validation) || validation.Code != "invalid_value" {
+		t.Fatalf("un estado viejo debería responder invalid_value: %v", err)
 	}
 }
 
@@ -243,13 +282,13 @@ func TestAutoClaimServiceRepairsIntegrity(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	// No se puede vincular una reparación a un reclamo presentado.
+	// No se puede vincular una reparación a un reclamo en progreso.
 	_, err = f.maintenance.Create(ctx, f.autoID, models.AutoMaintenanceInput{
 		PerformedAt: "2026-12-01", Mileage: 45000, InstitutionID: f.workshopID,
 		Description: "Reparación demo", CurrencyID: f.currencyID, ClaimID: &claim.ID,
 	})
 	if !errors.Is(err, ErrClaimNotApproved) {
-		t.Fatalf("vínculo a reclamo presentado: %v", err)
+		t.Fatalf("vínculo a reclamo en progreso: %v", err)
 	}
 
 	resolved := "2026-11-30"
@@ -278,10 +317,10 @@ func TestAutoClaimServiceRepairsIntegrity(t *testing.T) {
 	}
 	_, err = f.claims.Update(ctx, f.autoID, claim.ID, models.AutoClaimInput{
 		OccurredOn: claim.OccurredOn, SubmittedOn: claim.SubmittedOn, Description: claim.Description,
-		Status: models.ClaimStatusRejected, CurrencyID: f.currencyID, ResolvedOn: &resolved,
+		Status: models.ClaimStatusCancelled, CurrencyID: f.currencyID, ResolvedOn: &resolved,
 	})
 	if !errors.Is(err, ErrClaimHasRepairs) {
-		t.Fatalf("desaprobar reclamo con reparaciones: %v", err)
+		t.Fatalf("cancelar reclamo con reparaciones: %v", err)
 	}
 
 	// Desasociar la reparación y volver a borrar el reclamo.

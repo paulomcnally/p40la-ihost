@@ -14,7 +14,7 @@ import ClaimModal from '../components/auto/ClaimModal'
 import ClaimStatusBadge from '../components/auto/ClaimStatusBadge'
 import { useToast } from '../components/Toast'
 import type { Auto, AutoClaimDetail } from '../types'
-import { claimTitle } from '../utils/autoClaim'
+import { claimDaysInProgress, claimDaysInProgressText, claimTitle } from '../utils/autoClaim'
 import { resolveCurrency } from '../utils/currency'
 
 export default function AutoClaimShowPage() {
@@ -89,6 +89,15 @@ export default function AutoClaimShowPage() {
     { key: 'occurred', label: t('autos.claims.detail.occurred_on'), value: claim.occurred_on, nowrap: true },
     { key: 'submitted', label: t('autos.claims.detail.submitted_on'), value: claim.submitted_on, nowrap: true },
   ]
+  const days = claim.status === 'in_progress' ? claimDaysInProgress(claim.submitted_on) : null
+  if (days !== null) {
+    rows.push({
+      key: 'days',
+      label: t('autos.claims.days.label'),
+      value: claimDaysInProgressText(days, t),
+      nowrap: true,
+    })
+  }
   if (claim.resolved_on) rows.push({ key: 'resolved', label: t('autos.claims.detail.resolved_on'), value: claim.resolved_on, nowrap: true })
   if (claim.claimed_amount > 0) rows.push({ key: 'claimed', label: t('autos.claims.detail.claimed_amount'), value: formatMoney(claim.claimed_amount, currencyLabel(claim.currency_id)), nowrap: true })
   if (claim.approved_amount > 0) rows.push({ key: 'approved', label: t('autos.claims.detail.approved_amount'), value: formatMoney(claim.approved_amount, currencyLabel(claim.currency_id)), nowrap: true })

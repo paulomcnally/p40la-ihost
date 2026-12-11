@@ -7,7 +7,7 @@ export function claimStatusTone(status: AutoClaimStatus): ClaimStatusTone {
   switch (status) {
     case 'approved':
       return 'success'
-    case 'rejected':
+    case 'cancelled':
       return 'danger'
     default:
       return 'info'
@@ -31,6 +31,48 @@ export function claimDateLabel(claim: Pick<AutoClaim, 'occurred_on'>): string {
 export function claimAmountValue(value: string): number {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : 0
+}
+
+const DAY_MS = 86_400_000
+
+// parseDateOnly interpreta una fecha YYYY-MM-DD como medianoche UTC para que
+// la diferencia de días no dependa de la zona horaria ni del DST.
+function parseDateOnly(value?: string | null): number | null {
+  const text = (value ?? '').trim()
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const timestamp = Date.UTC(year, month - 1, day)
+  const date = new Date(timestamp)
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null
+  return timestamp
+}
+
+function utcDay(value: Date): number {
+  return Date.UTC(value.getFullYear(), value.getMonth(), value.getDate())
+}
+
+// claimDaysInProgress devuelve los días calendario transcurridos desde la
+// presentación del reclamo hasta hoy (0 el mismo día). Devuelve null si la
+// fecha falta, es inválida o es futura.
+export function claimDaysInProgress(submittedOn?: string | null, today: Date | string = new Date()): number | null {
+  const submitted = parseDateOnly(submittedOn)
+  if (submitted === null) return null
+  const todayDay = typeof today === 'string' ? parseDateOnly(today) : utcDay(today)
+  if (todayDay === null) return null
+  const days = Math.round((todayDay - submitted) / DAY_MS)
+  if (days < 0) return null
+  return days
+}
+
+// claimDaysInProgressText elige la variante singular/plural y reemplaza el
+// contador; el mismo día se muestra como «Hoy».
+export function claimDaysInProgressText(days: number, t: (key: string) => string): string {
+  if (days <= 0) return t('autos.claims.days.zero')
+  if (days === 1) return t('autos.claims.days.one')
+  return t('autos.claims.days.other').replace('{count}', String(days))
 }
 
 // ClaimValidationField identifica el control que origina un error de
@@ -86,10 +128,11 @@ export function validateClaimForm(input: ClaimValidationInput): ClaimValidationI
   if (occurredOn > today) return { field: 'occurred_on', messageKey: 'autos.claims.errors.date_future' }
   if (submittedOn > today) return { field: 'submitted_on', messageKey: 'autos.claims.errors.date_future' }
   if (!description.trim()) return { field: 'description', messageKey: 'autos.claims.errors.description_required' }
-  if ((status === 'approved' || status === 'rejected') && !resolvedOn) {
+  const terminal = status === 'approved' || status === 'cancelled'
+  if (terminal && !resolvedOn) {
     return { field: 'resolved_on', messageKey: 'autos.claims.errors.resolved_required' }
   }
-  if (resolvedOn && resolvedOn > today) return { field: 'resolved_on', messageKey: 'autos.claims.errors.date_future' }
+  if (terminal && resolvedOn > today) return { field: 'resolved_on', messageKey: 'autos.claims.errors.date_future' }
   if (claimAmountValue(claimedAmount) < 0 || claimAmountValue(approvedAmount) < 0) {
     return { field: 'claimed_amount', messageKey: 'autos.claims.errors.amount_invalid' }
   }

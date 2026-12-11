@@ -1,7 +1,7 @@
 ---
 title: "Estados de reclamos (En progreso, Cancelado, Aprobado) en UI y MCP"
 id: "SPEC-188"
-status: "pending_execution"
+status: "in_progress"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
@@ -11,7 +11,7 @@ github_issue: 191
 # Estados de reclamos (En progreso, Cancelado, Aprobado) en UI y MCP
 
 **ID**: SPEC-188  
-**Estado**: pending_execution  
+**Estado**: in_progress  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11

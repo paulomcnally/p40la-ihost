@@ -4,6 +4,8 @@ import {
   claimAmountValue,
   claimDateLabel,
   claimRepairTotals,
+  claimDaysInProgress,
+  claimDaysInProgressText,
   claimStatusTone,
   claimTitle,
   validateClaimForm,
@@ -21,9 +23,9 @@ test('claimDateLabel devuelve la fecha del hecho', () => {
 })
 
 test('claimStatusTone mapea los tres estados', () => {
-  assert.equal(claimStatusTone('submitted'), 'info')
+  assert.equal(claimStatusTone('in_progress'), 'info')
   assert.equal(claimStatusTone('approved'), 'success')
-  assert.equal(claimStatusTone('rejected'), 'danger')
+  assert.equal(claimStatusTone('cancelled'), 'danger')
 })
 
 test('claimRepairTotals agrupa por moneda sin mezclar importes', () => {
@@ -44,7 +46,7 @@ const validClaim: ClaimValidationInput = {
   occurredOn: '2026-11-20',
   submittedOn: '2026-11-21',
   description: 'Siniestro demo contra un poste',
-  status: 'submitted',
+  status: 'in_progress',
   resolvedOn: '',
   claimedAmount: '',
   approvedAmount: '',
@@ -61,6 +63,8 @@ test('claimAmountValue normaliza vacío e inválido a 0', () => {
 test('validateClaimForm acepta un formulario completo', () => {
   assert.equal(validateClaimForm(validClaim), null)
   assert.equal(validateClaimForm({ ...validClaim, claimedAmount: '1500', approvedAmount: '900', status: 'approved', resolvedOn: '2026-11-25' }), null)
+  assert.equal(validateClaimForm({ ...validClaim, status: 'cancelled', resolvedOn: '2026-11-25' }), null)
+  assert.equal(validateClaimForm({ ...validClaim, status: 'in_progress', resolvedOn: '' }), null)
 })
 
 test('validateClaimForm señala póliza, fechas y descripción obligatorias', () => {
@@ -97,16 +101,16 @@ test('validateClaimForm señala el orden y las fechas futuras en su campo', () =
   })
 })
 
-test('validateClaimForm exige la fecha de resolución al aprobar o rechazar', () => {
+test('validateClaimForm exige la fecha de resolución al aprobar o cancelar', () => {
   assert.deepEqual(validateClaimForm({ ...validClaim, status: 'approved', resolvedOn: '' }), {
     field: 'resolved_on',
     messageKey: 'autos.claims.errors.resolved_required',
   })
-  assert.deepEqual(validateClaimForm({ ...validClaim, status: 'rejected', resolvedOn: '' }), {
+  assert.deepEqual(validateClaimForm({ ...validClaim, status: 'cancelled', resolvedOn: '' }), {
     field: 'resolved_on',
     messageKey: 'autos.claims.errors.resolved_required',
   })
-  assert.deepEqual(validateClaimForm({ ...validClaim, status: 'rejected', resolvedOn: '2026-12-11' }), {
+  assert.deepEqual(validateClaimForm({ ...validClaim, status: 'cancelled', resolvedOn: '2026-12-11' }), {
     field: 'resolved_on',
     messageKey: 'autos.claims.errors.date_future',
   })
@@ -125,4 +129,28 @@ test('validateClaimForm rechaza montos negativos y moneda vacía', () => {
     field: 'currency_id',
     messageKey: 'autos.claims.errors.amount_invalid',
   })
+})
+
+test('claimDaysInProgress calcula días calendario y descarta fechas inválidas', () => {
+  assert.equal(claimDaysInProgress('2026-12-10', '2026-12-10'), 0)
+  assert.equal(claimDaysInProgress('2026-12-09', '2026-12-10'), 1)
+  assert.equal(claimDaysInProgress('2026-11-28', '2026-12-10'), 12)
+  assert.equal(claimDaysInProgress('2026-12-10', new Date(2026, 11, 12)), 2)
+  assert.equal(claimDaysInProgress('', '2026-12-10'), null)
+  assert.equal(claimDaysInProgress(null, '2026-12-10'), null)
+  assert.equal(claimDaysInProgress('2026-13-01', '2026-12-10'), null)
+  assert.equal(claimDaysInProgress('2026-02-30', '2026-12-10'), null)
+  assert.equal(claimDaysInProgress('2026-12-11', '2026-12-10'), null)
+})
+
+test('claimDaysInProgressText usa hoy, singular y plural', () => {
+  const t = (key: string) =>
+    ({
+      'autos.claims.days.zero': 'Hoy',
+      'autos.claims.days.one': '1 día',
+      'autos.claims.days.other': '{count} días',
+    })[key] ?? key
+  assert.equal(claimDaysInProgressText(0, t), 'Hoy')
+  assert.equal(claimDaysInProgressText(1, t), '1 día')
+  assert.equal(claimDaysInProgressText(12, t), '12 días')
 })

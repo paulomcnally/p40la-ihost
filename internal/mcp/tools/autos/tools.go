@@ -158,8 +158,8 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "auto_claims_update",
 		Description: "Edita un reclamo con merge parcial: número, fechas, descripción, estado, montos, moneda y " +
-			"notas. Al aprobar o rechazar exige resolved_on. Requiere auto_id y claim_id. dry_run viene activado " +
-			"por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+			"notas. Los estados son in_progress, cancelled y approved; al aprobar o cancelar exige resolved_on. " +
+			"Requiere auto_id y claim_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
 	}, t.autoClaimsUpdate)
 

@@ -425,7 +425,7 @@ export interface AutoMaintenanceList {
   totals_by_currency: AutoMaintenanceCurrencyTotal[]
 }
 
-export type AutoClaimStatus = 'submitted' | 'approved' | 'rejected'
+export type AutoClaimStatus = 'in_progress' | 'cancelled' | 'approved'
 export type AutoClaimCoverage = 'daños_a_terceros' | 'full_cover'
 
 export interface AutoClaim {

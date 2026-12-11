@@ -134,7 +134,7 @@ func (s *AutoClaimService) Create(ctx context.Context, autoID int64, input model
 	}
 
 	input.CoverageType = coverage
-	input.Status = models.ClaimStatusSubmitted
+	input.Status = models.ClaimStatusInProgress
 	input.ResolvedOn = nil
 	input.ApprovedAmount = 0
 
@@ -204,10 +204,7 @@ func (s *AutoClaimService) Update(ctx context.Context, autoID, claimID int64, in
 	if err != nil {
 		return nil, err
 	}
-	if status == models.ClaimStatusSubmitted {
-		if input.ApprovedAmount > 0 {
-			return nil, claimInvalidRequest("el monto aprobado solo se registra cuando el reclamo está aprobado")
-		}
+	if status == models.ClaimStatusInProgress {
 		input.ApprovedAmount = 0
 	}
 
@@ -330,14 +327,14 @@ func (s *AutoClaimService) validateResolution(status, submittedOn string, resolv
 	if resolvedRaw != nil && strings.TrimSpace(*resolvedRaw) == "" {
 		resolvedRaw = nil
 	}
-	if status == models.ClaimStatusSubmitted {
+	if status == models.ClaimStatusInProgress {
 		if resolvedRaw != nil {
-			return nil, claimInvalidRequest("un reclamo presentado no puede tener fecha de resolución")
+			return nil, claimInvalidRequest("un reclamo en progreso no puede tener fecha de resolución")
 		}
 		return nil, nil
 	}
 	if resolvedRaw == nil {
-		return nil, claimInvalidRequest("la fecha de resolución es requerida al aprobar o rechazar")
+		return nil, claimInvalidRequest("la fecha de resolución es requerida al aprobar o cancelar")
 	}
 	resolved, err := parseDateOnly(strings.TrimSpace(*resolvedRaw))
 	if err != nil {

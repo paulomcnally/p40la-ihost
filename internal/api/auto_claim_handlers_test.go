@@ -161,7 +161,7 @@ func TestAutoClaimHandlersFlow(t *testing.T) {
 	if err := json.Unmarshal(rr.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decodificar reclamo: %v", err)
 	}
-	if created.CoverageType != "full_cover" || created.Status != models.ClaimStatusSubmitted {
+	if created.CoverageType != "full_cover" || created.Status != models.ClaimStatusInProgress {
 		t.Fatalf("reclamo creado: %+v", created)
 	}
 	claimPath := strconv.FormatInt(created.ID, 10)
@@ -197,6 +197,63 @@ func TestAutoClaimHandlersFlow(t *testing.T) {
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("aprobar sin resolución: %d %s", rr.Code, rr.Body.String())
 	}
+
+	// Cancelar exige resolución y deja el reclamo en estado terminal.
+	cancel := map[string]any{
+		"occurred_on": "2026-11-20", "submitted_on": "2026-11-21",
+		"description": "Daño demo en paragolpes", "status": "cancelled",
+		"claimed_amount": 120000, "currency_id": f.currencyID,
+	}
+	rr = f.call(t, f.claims.UpdateClaim, http.MethodPut, base+"/"+claimPath, cancel, values)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("cancelar sin resolución: %d %s", rr.Code, rr.Body.String())
+	}
+	cancel["resolved_on"] = "2026-11-30"
+	rr = f.call(t, f.claims.UpdateClaim, http.MethodPut, base+"/"+claimPath, cancel, values)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("cancelar: %d %s", rr.Code, rr.Body.String())
+	}
+	var cancelled models.AutoClaimDetail
+	if err := json.Unmarshal(rr.Body.Bytes(), &cancelled); err != nil {
+		t.Fatalf("decodificar cancelado: %v", err)
+	}
+	if cancelled.Status != models.ClaimStatusCancelled || cancelled.ResolvedOn == nil {
+		t.Fatalf("reclamo cancelado inesperado: %+v", cancelled)
+	}
+
+	// Volver a En progreso limpia la resolución.
+	inProgress := map[string]any{
+		"occurred_on": "2026-11-20", "submitted_on": "2026-11-21",
+		"description": "Daño demo en paragolpes", "status": "in_progress",
+		"claimed_amount": 120000, "currency_id": f.currencyID,
+	}
+	rr = f.call(t, f.claims.UpdateClaim, http.MethodPut, base+"/"+claimPath, inProgress, values)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("volver a en progreso: %d %s", rr.Code, rr.Body.String())
+	}
+	var inProgressClaim models.AutoClaimDetail
+	if err := json.Unmarshal(rr.Body.Bytes(), &inProgressClaim); err != nil {
+		t.Fatalf("decodificar en progreso: %v", err)
+	}
+	if inProgressClaim.Status != models.ClaimStatusInProgress || inProgressClaim.ResolvedOn != nil || inProgressClaim.ApprovedAmount != 0 {
+		t.Fatalf("reclamo en progreso inesperado: %+v", inProgressClaim)
+	}
+
+	// Un estado retirado responde invalid_value.
+	invalidStatus := map[string]any{
+		"occurred_on": "2026-11-20", "submitted_on": "2026-11-21",
+		"description": "Daño demo en paragolpes", "status": "submitted",
+		"claimed_amount": 120000, "currency_id": f.currencyID,
+	}
+	rr = f.call(t, f.claims.UpdateClaim, http.MethodPut, base+"/"+claimPath, invalidStatus, values)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("estado inválido: %d %s", rr.Code, rr.Body.String())
+	}
+	_ = json.Unmarshal(rr.Body.Bytes(), &errResp)
+	if errResp.Error != "invalid_value" {
+		t.Fatalf("código de estado: %+v", errResp)
+	}
+
 	approve["resolved_on"] = "2026-11-30"
 	approve["approved_amount"] = 100000
 	rr = f.call(t, f.claims.UpdateClaim, http.MethodPut, base+"/"+claimPath, approve, values)

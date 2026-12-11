@@ -2,15 +2,15 @@ package models
 
 import "time"
 
-// Estados de un reclamo de seguro de vehículo (SPEC-187).
+// Estados de un reclamo de seguro de vehículo (SPEC-188).
 const (
-	ClaimStatusSubmitted = "submitted"
-	ClaimStatusApproved  = "approved"
-	ClaimStatusRejected  = "rejected"
+	ClaimStatusInProgress = "in_progress"
+	ClaimStatusCancelled  = "cancelled"
+	ClaimStatusApproved   = "approved"
 )
 
 // ClaimStatuses enumera los estados admitidos de un reclamo.
-var ClaimStatuses = []string{ClaimStatusSubmitted, ClaimStatusApproved, ClaimStatusRejected}
+var ClaimStatuses = []string{ClaimStatusInProgress, ClaimStatusCancelled, ClaimStatusApproved}
 
 // AutoClaim representa un reclamo (siniestro) presentado contra la póliza de
 // un vehículo. La cobertura es un snapshot de la póliza al momento del hecho.
