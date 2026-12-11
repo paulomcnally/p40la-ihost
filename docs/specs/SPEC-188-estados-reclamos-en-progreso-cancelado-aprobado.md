@@ -1,7 +1,8 @@
 ---
 title: "Estados de reclamos (En progreso, Cancelado, Aprobado) en UI y MCP"
 id: "SPEC-188"
-status: "pending_release"
+status: "released"
+release: "2026-12-11 — app v0.5.43 (workflow 48832859182), MCP mcp-v0.6.17 (workflow 48832867222), merge f8f0f56c, bump e4fc19bb"
 author: "opencode"
 created: "2026-12-11"
 updated: "2026-12-11"
@@ -11,7 +12,8 @@ github_issue: 191
 # Estados de reclamos (En progreso, Cancelado, Aprobado) en UI y MCP
 
 **ID**: SPEC-188  
-**Estado**: pending_release  
+**Estado**: released  
+**Release**: 2026-12-11 — app `v0.5.43`, MCP `mcp-v0.6.17`  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
 **Actualizado**: 2026-12-11
@@ -578,3 +580,4 @@ Todas quedan afectadas solo por dependencia de manifiesto; su contrato no cambia
 | 2026-12-11 | opencode | Creación inicial de la especificación |
 | 2026-12-11 | opencode | Issue #191 creado; spec lista para implementar (`pending_execution`) |
 | 2026-12-11 | opencode | Implementada en `feature/SPEC-188` (commits `a698e15e`, `d96d8705`, `d9b54486`); QA PASS (AGE-122, tras fix de AGE-123) y Security APROBADO (AGE-124). Lista para release (`pending_release`) |
+| 2026-12-11 | opencode | Release: merge `f8f0f56c`, bump `e4fc19bb`; app `v0.5.43` (workflow `48832859182`) y MCP `mcp-v0.6.17` (workflow `48832867222`) multi-arch; Tailscale sin cambios; issue #191 cerrado (`released`) |
