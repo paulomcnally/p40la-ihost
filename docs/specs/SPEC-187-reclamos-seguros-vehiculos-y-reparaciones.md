@@ -1,7 +1,7 @@
 ---
 title: "Reclamos en seguros de vehículos y vínculo con reparaciones"
 id: "SPEC-187"
-status: "in_progress"
+status: "pending_release"
 author: "opencode"
 created: "2026-12-10"
 updated: "2026-12-10"
@@ -11,7 +11,7 @@ github_issue: 190
 # Reclamos en seguros de vehículos y vínculo con reparaciones
 
 **ID**: SPEC-187  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: opencode  
 **Creado**: 2026-12-10  
 **Actualizado**: 2026-12-10
@@ -845,3 +845,4 @@ Todas quedan afectadas solo por dependencia de manifiesto (`internal/models/`, `
 |-------|-------|-------------|
 | 2026-12-10 | opencode | Creación inicial de la especificación |
 | 2026-12-10 | opencode | Issue #190 creado; spec lista para implementar (`pending_execution`) |
+| 2026-12-11 | opencode | QA APROBADO (AGE-115) y Security APROBADO (AGE-118); spec preparada para release (`pending_release`) |
