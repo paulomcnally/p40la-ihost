@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, readFile, utimes, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, utimes, rm, chmod, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -618,6 +618,19 @@ test('el state file se escribe también cuando falla la autenticación', async (
     assert.equal(state.exit_code, EXIT_CODES.AUTH);
     assert.equal(state.result, 'error');
     assert.equal(JSON.stringify(state).includes(DEMO_TOKEN), false);
+  });
+});
+
+test('un perfil con permisos flojos se corrige a 0700 con aviso', async () => {
+  await withFake({}, async ({ fake, workspace }) => {
+    await mkdir(workspace.profile, { recursive: true, mode: 0o755 });
+    await chmod(workspace.profile, 0o755);
+
+    const result = await runScript(workspace, [], fakeEnv(fake));
+    assert.equal(result.code, 0);
+    const mode = (await stat(workspace.profile)).mode & 0o777;
+    assert.equal(mode, 0o700);
+    assert.match(result.stderr, /permisos flojos corregido a 0700/);
   });
 });
 
