@@ -43,6 +43,10 @@ type AutosAPI interface {
 	CreateFuelLog(ctx context.Context, autoID int64, req AutoFuelLogRequest) (*AutoFuelLog, error)
 	UpdateFuelLog(ctx context.Context, autoID, logID int64, req AutoFuelLogRequest) (*AutoFuelLog, error)
 	DeleteFuelLog(ctx context.Context, autoID, logID int64) error
+	ListMileageLogs(ctx context.Context, autoID int64) ([]AutoMileageLog, error)
+	CreateMileageLog(ctx context.Context, autoID int64, req AutoMileageLogRequest) (*AutoMileageLog, error)
+	UpdateMileageLog(ctx context.Context, autoID, logID int64, req AutoMileageLogRequest) (*AutoMileageLog, error)
+	DeleteMileageLog(ctx context.Context, autoID, logID int64) error
 }
 
 // FullAPI es la unión de contratos que monta el servidor MCP.
@@ -73,6 +77,8 @@ type Auto struct {
 	VIN      string `json:"vin"`
 	Placa    string `json:"placa"`
 	FuelType string `json:"fuel_type"`
+	// FuelBars son las barras del indicador de combustible (SPEC-192).
+	FuelBars *int64 `json:"fuel_bars,omitempty"`
 	// VehicleType clasifica el vehículo (SPEC-191).
 	VehicleType string `json:"vehicle_type"`
 }
@@ -89,6 +95,7 @@ type AutoRequest struct {
 	VIN         string `json:"vin"`
 	Placa       string `json:"placa"`
 	FuelType    string `json:"fuel_type"`
+	FuelBars    *int64 `json:"fuel_bars,omitempty"`
 	VehicleType string `json:"vehicle_type"`
 }
 
@@ -761,6 +768,61 @@ func (c *Client) UpdateFuelLog(ctx context.Context, autoID, logID int64, req Aut
 // DeleteFuelLog elimina una carga de combustible.
 func (c *Client) DeleteFuelLog(ctx context.Context, autoID, logID int64) error {
 	path := fmt.Sprintf("/api/autos/%d/fuel-logs/%d", autoID, logID)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
+}
+
+// AutoMileageLogRequest es el contrato de POST/PUT /api/autos/{id}/mileage-logs.
+type AutoMileageLogRequest struct {
+	Mileage    int64    `json:"mileage,omitempty"`
+	RecordedAt string   `json:"recorded_at,omitempty"`
+	FuelLevel  *float64 `json:"fuel_level,omitempty"`
+}
+
+// AutoMileageLog es un registro de kilometraje con nivel de combustible (SPEC-192).
+type AutoMileageLog struct {
+	ID          int64    `json:"id"`
+	AutoID      int64    `json:"auto_id"`
+	Mileage     int64    `json:"mileage"`
+	RecordedAt  string   `json:"recorded_at"`
+	FuelLevel   *float64 `json:"fuel_level"`
+	FuelPercent *float64 `json:"fuel_percent"`
+	CreatedAt   string   `json:"created_at"`
+	UpdatedAt   string   `json:"updated_at"`
+}
+
+// ListMileageLogs devuelve los registros de kilometraje de un auto.
+func (c *Client) ListMileageLogs(ctx context.Context, autoID int64) ([]AutoMileageLog, error) {
+	var items []AutoMileageLog
+	path := fmt.Sprintf("/api/autos/%d/mileage-logs", autoID)
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &items, nil); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// CreateMileageLog registra un kilometraje.
+func (c *Client) CreateMileageLog(ctx context.Context, autoID int64, req AutoMileageLogRequest) (*AutoMileageLog, error) {
+	var item AutoMileageLog
+	path := fmt.Sprintf("/api/autos/%d/mileage-logs", autoID)
+	if err := c.doJSON(ctx, http.MethodPost, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// UpdateMileageLog actualiza un registro de kilometraje.
+func (c *Client) UpdateMileageLog(ctx context.Context, autoID, logID int64, req AutoMileageLogRequest) (*AutoMileageLog, error) {
+	var item AutoMileageLog
+	path := fmt.Sprintf("/api/autos/%d/mileage-logs/%d", autoID, logID)
+	if err := c.doJSON(ctx, http.MethodPut, path, req, &item, sourceHeaders()); err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+// DeleteMileageLog elimina un registro de kilometraje.
+func (c *Client) DeleteMileageLog(ctx context.Context, autoID, logID int64) error {
+	path := fmt.Sprintf("/api/autos/%d/mileage-logs/%d", autoID, logID)
 	return c.doJSON(ctx, http.MethodDelete, path, nil, nil, sourceHeaders())
 }
 

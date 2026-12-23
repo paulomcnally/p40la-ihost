@@ -53,7 +53,7 @@ func TestAutoServiceVehicleTypeBehaviors(t *testing.T) {
 	svc := NewAutoService(storage.NewAutoStorage(database))
 	ctx := context.Background()
 
-	created, err := svc.Create(ctx, 2024, "Modelo Demo", "Marca Demo", "white", "", "", "", "", "", "", "")
+	created, err := svc.Create(ctx, 2024, "Modelo Demo", "Marca Demo", "white", "", "", "", "", "", "", "", nil)
 	if err != nil {
 		t.Fatalf("crear sin tipo: %v", err)
 	}
@@ -61,7 +61,7 @@ func TestAutoServiceVehicleTypeBehaviors(t *testing.T) {
 		t.Fatalf("default esperado car, got %q", created.VehicleType)
 	}
 
-	bicycle, err := svc.Create(ctx, 2024, "Bici Demo", "Marca Demo", "blue", "", "", "", "", "", "", "bicycle")
+	bicycle, err := svc.Create(ctx, 2024, "Bici Demo", "Marca Demo", "blue", "", "", "", "", "", "", "bicycle", nil)
 	if err != nil {
 		t.Fatalf("crear bici: %v", err)
 	}
@@ -69,19 +69,19 @@ func TestAutoServiceVehicleTypeBehaviors(t *testing.T) {
 		t.Fatalf("bici inesperada: %+v", bicycle)
 	}
 
-	if _, err := svc.Create(ctx, 2024, "X", "Marca Demo", "white", "", "", "", "", "", "", "plane"); err == nil {
+	if _, err := svc.Create(ctx, 2024, "X", "Marca Demo", "white", "", "", "", "", "", "", "plane", nil); err == nil {
 		t.Fatal("el tipo desconocido debería fallar")
 	} else {
 		requireServiceCode(t, err, "vehicle_type_invalid")
 	}
 
-	if _, err := svc.Create(ctx, 2024, "X", "Marca Demo", "white", "", "", "", "", "", "gasoline", "bicycle"); err == nil {
+	if _, err := svc.Create(ctx, 2024, "X", "Marca Demo", "white", "", "", "", "", "", "gasoline", "bicycle", nil); err == nil {
 		t.Fatal("el combustible en una bici debería fallar")
 	} else {
 		requireServiceCode(t, err, "capability_not_applicable")
 	}
 
-	preserved, err := svc.Update(ctx, bicycle.ID, 2024, "Bici Demo", "Marca Demo", "blue", "", "", "", "", "", "", "")
+	preserved, err := svc.Update(ctx, bicycle.ID, 2024, "Bici Demo", "Marca Demo", "blue", "", "", "", "", "", "", "", nil)
 	if err != nil {
 		t.Fatalf("update sin tipo: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestAutoServiceVehicleTypeBehaviors(t *testing.T) {
 		t.Fatalf("update debía conservar bicycle, got %q", preserved.VehicleType)
 	}
 
-	changed, err := svc.Update(ctx, bicycle.ID, 2024, "Bici Demo", "Marca Demo", "blue", "", "", "", "", "", "", "motorcycle")
+	changed, err := svc.Update(ctx, bicycle.ID, 2024, "Bici Demo", "Marca Demo", "blue", "", "", "", "", "", "", "motorcycle", nil)
 	if err != nil {
 		t.Fatalf("cambiar tipo: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestAutoDeleteRejectsDependencies(t *testing.T) {
 	svc := NewAutoService(storage.NewAutoStorage(database))
 	ctx := context.Background()
 
-	auto, err := svc.Create(ctx, 2024, "Modelo Demo", "Marca Demo", "white", "", "", "", "", "", "", "car")
+	auto, err := svc.Create(ctx, 2024, "Modelo Demo", "Marca Demo", "white", "", "", "", "", "", "", "car", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,7 +328,7 @@ func TestChangingVehicleTypePreservesHistory(t *testing.T) {
 		t.Fatalf("crear póliza: %v", err)
 	}
 
-	updated, err := svc.Update(ctx, auto.ID, 2024, "Auto Demo", "Marca Demo", "white", "bicycle", "", "", "", "", "", "bicycle")
+	updated, err := svc.Update(ctx, auto.ID, 2024, "Auto Demo", "Marca Demo", "white", "bicycle", "", "", "", "", "", "bicycle", nil)
 	if err != nil {
 		t.Fatalf("cambiar tipo con historia: %v", err)
 	}

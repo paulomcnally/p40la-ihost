@@ -1196,7 +1196,8 @@
       "inspections": "Inspecciones",
       "rentals": "Alquileres",
       "finances": "Finanzas",
-      "fuel": "Combustible"
+      "fuel": "Combustible",
+      "mileage": "Kilometraje"
     },
     "form_tabs": {
       "information": "Información",
@@ -1641,7 +1642,48 @@
     "not_applicable_history": "Se muestran los registros existentes; no se pueden crear nuevos.",
     "delete_title": "Eliminar vehículo",
     "delete_subtitle": "¿Eliminar «{name}»?",
-    "delete_dependencies": "El vehículo tiene pólizas o alquileres asociados. Eliminá esos registros antes de borrarlo."
+    "delete_dependencies": "El vehículo tiene pólizas o alquileres asociados. Eliminá esos registros antes de borrarlo.",
+    "fuel_bars": "Barras de combustible",
+    "fuel_bars_placeholder": "Ej: 8",
+    "fuel_bars_hint": "Contá las barras o líneas del indicador en el tablero (por ejemplo, 4, 6 u 8). Se usan para registrar el nivel de combustible en cada kilometraje.",
+    "fuel_bars_invalid": "Ingresá un número entero entre 2 y 20",
+    "mileage": {
+      "add": "Registrar kilometraje",
+      "edit": "Editar registro de kilometraje",
+      "empty": "Aún no hay registros de kilometraje",
+      "empty_hint": "Registrá el odómetro para seguir su evolución.",
+      "mileage": "Kilometraje (km)",
+      "mileage_placeholder": "Ej: 15200",
+      "recorded_at": "Fecha y hora",
+      "fuel_level": "Nivel de combustible",
+      "fuel_level_hint": "Tocá una barra para el nivel entero; usá − / + para media barra.",
+      "fuel_value_text": "{value} de {bars} barras ({percent} %)",
+      "fuel_unit_bars": "barras",
+      "fuel_decrease": "Bajar media barra",
+      "fuel_increase": "Subir media barra",
+      "fuel_missing_title": "Faltan las barras de combustible",
+      "fuel_missing_hint": "Configurá cuántas barras tiene el indicador del vehículo para registrar el nivel.",
+      "fuel_missing_action": "Configurar barras",
+      "saved": "Kilometraje registrado",
+      "updated": "Registro actualizado",
+      "deleted": "Registro eliminado",
+      "delete_title": "Eliminar registro de kilometraje",
+      "delete_subtitle": "¿Eliminar el registro de {mileage} km del {date}?",
+      "load_error": "No se pudo cargar el kilometraje",
+      "save_error": "Error al guardar el kilometraje",
+      "delete_error": "Error al eliminar el registro",
+      "errors": {
+        "mileage_required": "Ingresá un kilometraje entero mayor que cero",
+        "recorded_at_required": "Seleccioná la fecha y hora",
+        "recorded_at_invalid": "La fecha y hora no son válidas",
+        "fuel_required": "Indicá el nivel de combustible",
+        "fuel_out_of_range": "El nivel debe estar entre 1 y {bars} barras, en medios",
+        "mileage_out_of_order": "El kilometraje no puede ser inferior al de un registro anterior ni superior al de uno posterior",
+        "fuel_level_out_of_range": "El nivel de combustible está fuera del rango configurado (1 a {bars} barras)",
+        "invalid": "Los datos del registro no son válidos",
+        "not_found": "El vehículo o el registro ya no existe"
+      }
+    }
   },
   "settings": {
     "mcp": {

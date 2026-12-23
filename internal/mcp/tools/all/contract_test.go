@@ -158,6 +158,20 @@ func (contractAPI) UpdateFuelLog(context.Context, int64, int64, api.AutoFuelLogR
 
 func (contractAPI) DeleteFuelLog(context.Context, int64, int64) error { return nil }
 
+func (contractAPI) ListMileageLogs(context.Context, int64) ([]api.AutoMileageLog, error) {
+	return nil, nil
+}
+
+func (contractAPI) CreateMileageLog(context.Context, int64, api.AutoMileageLogRequest) (*api.AutoMileageLog, error) {
+	return &api.AutoMileageLog{}, nil
+}
+
+func (contractAPI) UpdateMileageLog(context.Context, int64, int64, api.AutoMileageLogRequest) (*api.AutoMileageLog, error) {
+	return &api.AutoMileageLog{}, nil
+}
+
+func (contractAPI) DeleteMileageLog(context.Context, int64, int64) error { return nil }
+
 func (contractAPI) ListCurrencies(context.Context) ([]api.Currency, error) { return nil, nil }
 
 func (contractAPI) ListInstitutionCategories(context.Context) ([]api.InstitutionCategory, error) {

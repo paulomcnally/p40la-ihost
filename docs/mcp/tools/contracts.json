@@ -1185,6 +1185,173 @@
       }
     },
     {
+      "name": "auto_mileage_logs_create",
+      "description": "Registra el kilometraje de un auto con auto_id, mileage (entero mayor que cero), recorded_at (fecha y hora local YYYY-MM-DDTHH:MM) y fuel_level opcional en barras, de 1 a fuel_bars en medias barras (por ejemplo 4.5 entre la barra 4 y 5); fuel_level es obligatorio si el auto tiene fuel_bars configurado. Un kilometraje no puede ser inferior a un registro anterior. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "fuel_level": {
+            "description": "Nivel de combustible en barras, de 1 a fuel_bars en medias barras (por ejemplo 4.5); obligatorio si el auto tiene fuel_bars",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "mileage": {
+            "description": "Kilometraje del vehículo: entero mayor que cero (obligatorio)",
+            "type": "integer"
+          },
+          "recorded_at": {
+            "description": "Fecha y hora local en formato YYYY-MM-DDTHH:MM (obligatorio)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auto_id",
+          "mileage",
+          "recorded_at"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_mileage_logs_delete",
+      "description": "Elimina un registro de kilometraje. Requiere auto_id y log_id. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "log_id": {
+            "description": "ID del registro de kilometraje (obligatorio)",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_id",
+          "log_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "auto_mileage_logs_list",
+      "description": "Lista los registros de kilometraje de un auto con fecha y hora, kilometraje, nivel de combustible en barras (fuel_level) y porcentaje derivado (fuel_percent). Si se indica log_id devuelve solo ese registro. Solo lectura.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "log_id": {
+            "description": "Si se indica, devuelve solo ese registro de kilometraje",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "auto_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "auto_mileage_logs_update",
+      "description": "Edita un registro de kilometraje con merge parcial: mileage, recorded_at y fuel_level en barras (de 1 a fuel_bars en medias barras; si se omite conserva el actual). Requiere auto_id y log_id; los campos omitidos conservan su valor y se revalidan el orden y el rango de combustible. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_id": {
+            "description": "ID del auto (obligatorio)",
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "Si es true solo previsualiza; por defecto true",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "fuel_level": {
+            "description": "Nivel de combustible en barras, de 1 a fuel_bars en medias barras; si se omite conserva el actual",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "log_id": {
+            "description": "ID del registro de kilometraje (obligatorio)",
+            "type": "integer"
+          },
+          "mileage": {
+            "description": "Kilometraje entero mayor que cero",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "recorded_at": {
+            "description": "Fecha y hora local en formato YYYY-MM-DDTHH:MM",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "auto_id",
+          "log_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "auto_rentals_create",
       "description": "Crea un alquiler diario de un auto. Requiere auto_id, start_date, end_date (inclusivo), daily_amount y currency_id; status es pending (default) o paid, tenant y notes son opcionales. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
       "input_schema": {
@@ -1431,7 +1598,7 @@
     },
     {
       "name": "autos_create",
-      "description": "Crea un auto con año, marca, modelo, color, ícono, tipo de combustible opcional (gasoline, diesel o electric) y datos opcionales de motor, chasis, VIN y placa. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
+      "description": "Crea un auto con año, marca, modelo, color, ícono, tipo de combustible opcional (gasoline, diesel o electric), fuel_bars opcional (barras del indicador de combustible, entero 2 a 20; solo car y motorcycle no eléctricos) y datos opcionales de motor, chasis, VIN y placa. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1455,6 +1622,13 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "fuel_bars": {
+            "description": "Cantidad de barras del indicador de combustible (entero 2 a 20); solo aplica a car y motorcycle no eléctricos",
+            "type": [
+              "null",
+              "integer"
             ]
           },
           "fuel_type": {
@@ -1525,7 +1699,7 @@
     },
     {
       "name": "autos_delete",
-      "description": "Elimina un vehículo y su historial (mantenimientos, inspecciones, cargas y reclamos). Requiere auto_id. Con pólizas o alquileres asociados devuelve auto_has_dependencies (409). dry_run viene activado por defecto y la vista previa advierte qué historial se arrastra; para borrar se requiere dry_run=false y P40LA_MCP_ALLOW_WRITES=true.",
+      "description": "Elimina un vehículo y su historial (mantenimientos, inspecciones, cargas, registros de kilometraje y reclamos). Requiere auto_id. Con pólizas o alquileres asociados devuelve auto_has_dependencies (409). dry_run viene activado por defecto y la vista previa advierte qué historial se arrastra; para borrar se requiere dry_run=false y P40LA_MCP_ALLOW_WRITES=true.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1725,7 +1899,7 @@
     },
     {
       "name": "autos_list",
-      "description": "Lista los autos registrados. Permite filtrar por texto en marca, modelo, placa o VIN, o pedir un auto por ID. Solo lectura; no modifica datos.",
+      "description": "Lista los autos registrados. Permite filtrar por texto en marca, modelo, placa o VIN, o pedir un auto por ID; cada auto incluye fuel_bars cuando está configurado. Solo lectura; no modifica datos.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1848,7 +2022,7 @@
     },
     {
       "name": "autos_update",
-      "description": "Actualiza los datos de un auto existente, incluido fuel_type (gasoline, diesel o electric). PUT reemplaza el registro, por eso se envían todos los campos; motor, chasis, VIN, placa e ícono pueden ir vacíos. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
+      "description": "Actualiza los datos de un auto existente, incluido fuel_type (gasoline, diesel o electric) y fuel_bars (barras del indicador de combustible, entero 2 a 20; si se omite conserva la actual y clear_fuel_bars=true la limpia). PUT reemplaza el registro, por eso se envían todos los campos; motor, chasis, VIN, placa e ícono pueden ir vacíos. dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1867,6 +2041,13 @@
               "string"
             ]
           },
+          "clear_fuel_bars": {
+            "description": "Si es true limpia fuel_bars; no se puede combinar con fuel_bars",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "color": {
             "description": "Color canónico del auto (obligatorio)",
             "type": "string"
@@ -1876,6 +2057,13 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "fuel_bars": {
+            "description": "Cantidad de barras del indicador de combustible (entero 2 a 20); si se omite conserva la actual",
+            "type": [
+              "null",
+              "integer"
             ]
           },
           "fuel_type": {

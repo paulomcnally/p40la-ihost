@@ -87,6 +87,25 @@ func capabilityNotApplicable(capability string) error {
 		fmt.Sprintf("no aplica para este tipo de vehículo: %s", models.VehicleCapabilityLabel(capability)))
 }
 
+// validateFuelBars valida la cantidad de barras del indicador de combustible
+// (SPEC-192). nil significa "no configurado".
+func validateFuelBars(fuelBars *int64) error {
+	if fuelBars == nil {
+		return nil
+	}
+	if *fuelBars < models.AutoFuelBarsMin || *fuelBars > models.AutoFuelBarsMax {
+		return serviceBadRequest("fuel_bars_invalid",
+			fmt.Sprintf("las barras de combustible deben ser un entero entre %d y %d", models.AutoFuelBarsMin, models.AutoFuelBarsMax))
+	}
+	return nil
+}
+
+// fuelBarsApply indica si el vehículo puede configurar barras de combustible:
+// requiere capacidad fuel_logs y un tipo de combustible distinto de electric.
+func fuelBarsApply(vehicleType, fuelType string) bool {
+	return models.VehicleCapabilitiesFor(vehicleType).FuelLogs && fuelType != models.AutoFuelTypeElectric
+}
+
 // ensureVehicleCapability valida una capacidad contra el tipo del auto.
 func ensureVehicleCapability(auto *models.Auto, capability string) error {
 	if auto == nil {
@@ -206,7 +225,7 @@ func (s *AutoService) GetByID(ctx context.Context, id int64) (*models.Auto, erro
 }
 
 // Create crea un nuevo auto. motor, chasis, VIN y placa son opcionales.
-func (s *AutoService) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string) (*models.Auto, error) {
+func (s *AutoService) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string, fuelBars *int64) (*models.Auto, error) {
 	model = strings.TrimSpace(model)
 	brand = strings.TrimSpace(brand)
 	icon = strings.TrimSpace(icon)
@@ -223,6 +242,12 @@ func (s *AutoService) Create(ctx context.Context, year int64, model, brand, colo
 		return nil, err
 	}
 	if !models.VehicleCapabilitiesFor(vehicleType).FuelLogs && fuelType != "" {
+		return nil, capabilityNotApplicable("fuel_logs")
+	}
+	if err := validateFuelBars(fuelBars); err != nil {
+		return nil, err
+	}
+	if fuelBars != nil && !fuelBarsApply(vehicleType, fuelType) {
 		return nil, capabilityNotApplicable("fuel_logs")
 	}
 
@@ -243,13 +268,13 @@ func (s *AutoService) Create(ctx context.Context, year int64, model, brand, colo
 		icon = models.DefaultVehicleIcon(vehicleType)
 	}
 
-	return s.storage.Create(ctx, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa, fuelType, vehicleType)
+	return s.storage.CreateWithFuelBars(ctx, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa, fuelType, vehicleType, fuelBars)
 }
 
 // Update actualiza un auto existente. motor, chasis, VIN y placa son opcionales
 // y pueden limpiarse enviando cadena vacía. Sin vehicle_type conserva el tipo
-// actual (SPEC-191 REQ-005).
-func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string) (*models.Auto, error) {
+// actual (SPEC-191 REQ-005). fuel_bars nil limpia la configuración (SPEC-192).
+func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string, fuelBars *int64) (*models.Auto, error) {
 	model = strings.TrimSpace(model)
 	brand = strings.TrimSpace(brand)
 	icon = strings.TrimSpace(icon)
@@ -279,6 +304,30 @@ func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, b
 	if !models.VehicleCapabilitiesFor(vehicleType).FuelLogs && fuelType != "" {
 		return nil, capabilityNotApplicable("fuel_logs")
 	}
+	if err := validateFuelBars(fuelBars); err != nil {
+		return nil, err
+	}
+	if fuelBars != nil && !fuelBarsApply(vehicleType, fuelType) {
+		return nil, capabilityNotApplicable("fuel_logs")
+	}
+	if fuelBars == nil {
+		maxLevel, err := s.storage.MaxMileageFuelLevel(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if maxLevel != nil {
+			return nil, serviceConflict("fuel_bars_in_use", "no se pueden quitar las barras de combustible porque hay registros de nivel")
+		}
+	} else {
+		maxLevel, err := s.storage.MaxMileageFuelLevel(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if maxLevel != nil && float64(*fuelBars) < *maxLevel {
+			return nil, serviceBadRequest("fuel_bars_below_recorded_level",
+				fmt.Sprintf("las barras de combustible no pueden ser menores que el máximo nivel registrado (%g)", *maxLevel))
+		}
+	}
 
 	if model == "" {
 		return nil, fmt.Errorf("el modelo es requerido")
@@ -297,7 +346,7 @@ func (s *AutoService) Update(ctx context.Context, id int64, year int64, model, b
 		icon = models.DefaultVehicleIcon(vehicleType)
 	}
 
-	return s.storage.Update(ctx, id, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa, fuelType, vehicleType)
+	return s.storage.UpdateWithFuelBars(ctx, id, year, model, brand, normalizedColor, icon, motor, chasis, vin, placa, fuelType, vehicleType, fuelBars)
 }
 
 // Delete elimina un auto y sus archivos adjuntos (SPEC-124). Rechaza el

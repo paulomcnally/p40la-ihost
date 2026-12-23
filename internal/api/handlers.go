@@ -31,6 +31,7 @@ type Handler struct {
 	autoAttachment      *AutoAttachmentHandlers
 	autoRental          *AutoRentalHandlers
 	autoFuelLog         *AutoFuelLogHandlers
+	autoMileageLog      *AutoMileageLogHandlers
 	photo               *PhotoHandlers
 	serviceCycle        *ServiceCycleHandlers
 	institutionCategory *InstitutionCategoryHandlers
@@ -162,6 +163,11 @@ func (h *Handler) SetPensionFinanceHandlers(handlers *PensionFinanceHandlers) {
 // SetAutoFuelLogHandlers inyecta los handlers de cargas de combustible (SPEC-175).
 func (h *Handler) SetAutoFuelLogHandlers(handlers *AutoFuelLogHandlers) {
 	h.autoFuelLog = handlers
+}
+
+// SetAutoMileageLogHandlers inyecta los handlers de registros de kilometraje (SPEC-192).
+func (h *Handler) SetAutoMileageLogHandlers(handlers *AutoMileageLogHandlers) {
+	h.autoMileageLog = handlers
 }
 
 // SetPhotoHandlers inyecta los handlers de fotos de autos y casas.

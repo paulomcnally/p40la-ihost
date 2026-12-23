@@ -24,6 +24,8 @@ import AutoClaimCard from '../components/auto/AutoClaimCard'
 import ClaimModal from '../components/auto/ClaimModal'
 import AutoFuelLogCard from '../components/auto/AutoFuelLogCard'
 import FuelLogModal from '../components/auto/FuelLogModal'
+import AutoMileageLogCard from '../components/auto/AutoMileageLogCard'
+import MileageLogModal from '../components/auto/MileageLogModal'
 import EntityPhoto from '../components/EntityPhoto'
 import type {
   Auto,
@@ -34,6 +36,7 @@ import type {
   AutoInspection,
   AutoInspectionList,
   AutoFuelLog,
+  AutoMileageLog,
   AutoClaim,
 } from '../types'
 import { resolveCurrency } from '../utils/currency'
@@ -41,7 +44,7 @@ import { autoSubtitle } from '../utils/auto'
 import { vehicleCapabilities } from '../constants/vehicleTypes'
 import { sortInsurancePolicies } from '../utils/policyCountdown'
 
-type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres' | 'finanzas' | 'combustible'
+type TabKey = 'seguros' | 'mantenimientos' | 'inspecciones' | 'alquileres' | 'finanzas' | 'combustible' | 'kilometraje'
 
 type ServiceCost = {
   yearTotal: number
@@ -57,7 +60,7 @@ export default function AutoShowPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   const requestedTab: TabKey =
-    tabParam === 'seguros' || tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' || tabParam === 'combustible' ? tabParam : 'finanzas'
+    tabParam === 'seguros' || tabParam === 'mantenimientos' || tabParam === 'inspecciones' || tabParam === 'alquileres' || tabParam === 'finanzas' || tabParam === 'combustible' || tabParam === 'kilometraje' ? tabParam : 'finanzas'
   const setTab = (key: TabKey) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', key)
@@ -90,6 +93,10 @@ export default function AutoShowPage() {
     setSearchParams(next, { replace: true })
   }
   const [fuelLogs, setFuelLogs] = useState<AutoFuelLog[]>([])
+  const [mileageLogs, setMileageLogs] = useState<AutoMileageLog[]>([])
+  const [showMileageModal, setShowMileageModal] = useState(false)
+  const [editMileageLog, setEditMileageLog] = useState<AutoMileageLog | null>(null)
+  const [deleteMileageLogTarget, setDeleteMileageLogTarget] = useState<AutoMileageLog | null>(null)
   const [serviceCosts, setServiceCosts] = useState<Record<number, ServiceCost>>({})
   const [rentals, setRentals] = useState<AutoRental[]>([])
   const [showRentalModal, setShowRentalModal] = useState(false)
@@ -169,9 +176,14 @@ export default function AutoShowPage() {
     setFuelLogs(data || [])
   }, [id])
 
+  const loadMileageLogs = useCallback(async () => {
+    const data = await api.autos.listMileageLogs(Number(id))
+    setMileageLogs(data || [])
+  }, [id])
+
   useEffect(() => {
     loadCurrencies()
-    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections(), loadRentals(), loadFuelLogs(), loadClaims()])
+    Promise.all([loadAuto(), loadInsurance(), loadMaintenances(), loadInspections(), loadRentals(), loadFuelLogs(), loadClaims(), loadMileageLogs()])
       .finally(() => setLoading(false))
   }, [])
 
@@ -281,6 +293,26 @@ export default function AutoShowPage() {
     showToast(t('autos.fuel.deleted'), 'success')
   }, [deleteFuelLogTarget, id, loadFuelLogs, showToast, t])
 
+  const handleMileageSaved = useCallback(() => {
+    const wasEditing = Boolean(editMileageLog)
+    setShowMileageModal(false)
+    setEditMileageLog(null)
+    loadMileageLogs()
+    showToast(t(wasEditing ? 'autos.mileage.updated' : 'autos.mileage.saved'), 'success')
+  }, [editMileageLog, loadMileageLogs, showToast, t])
+
+  const handleRemoveMileageLog = useCallback(async () => {
+    if (!deleteMileageLogTarget) return
+    try {
+      await api.autos.deleteMileageLog(Number(id), deleteMileageLogTarget.id)
+      setDeleteMileageLogTarget(null)
+      await loadMileageLogs()
+      showToast(t('autos.mileage.deleted'), 'success')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t('autos.mileage.delete_error'), 'error')
+    }
+  }, [deleteMileageLogTarget, id, loadMileageLogs, showToast, t])
+
   const handleRemoveInspection = useCallback(async () => {
     if (!deleteInspectionTarget) return
     await api.autos.deleteInspection(Number(id), deleteInspectionTarget.id)
@@ -303,6 +335,7 @@ export default function AutoShowPage() {
     ...(showInspections ? ['inspecciones' as const] : []),
     ...(showInsurance ? ['seguros' as const] : []),
     ...(showFuel ? ['combustible' as const] : []),
+    'kilometraje',
   ]
   const tab: TabKey = visibleTabs.includes(requestedTab) ? requestedTab : 'finanzas'
 
@@ -413,10 +446,13 @@ export default function AutoShowPage() {
           <div className="min-w-0 p-4 sm:p-6 sm:pr-14">
             <h2 className="text-xl sm:text-2xl font-bold break-words">{auto.brand} {auto.model}</h2>
             <p className="text-text-secondary mt-1 break-words">{autoSubtitle(t, auto)}</p>
-            {(auto.motor || auto.chasis || auto.vin || auto.fuel_type) && (
+            {(auto.motor || auto.chasis || auto.vin || auto.fuel_type || auto.fuel_bars) && (
               <div className="mt-3 space-y-1 text-sm text-text-secondary">
                 {auto.fuel_type && (
                   <p className="break-words"><span className="font-medium">{t('autos.fuel_type')}:</span> {t(`autos.fuel_types.${auto.fuel_type}`)}</p>
+                )}
+                {auto.fuel_bars && (
+                  <p className="break-words"><span className="font-medium">{t('autos.fuel_bars')}:</span> {auto.fuel_bars}</p>
                 )}
                 {auto.motor && (
                   <p className="break-words"><span className="font-medium">{t('autos.motor')}:</span> {auto.motor}</p>
@@ -449,6 +485,7 @@ export default function AutoShowPage() {
           ...(showInsurance ? [{ key: 'seguros' as const, label: t('autos.tabs.insurance'), icon: 'insurance', count: currentInsurance.length,
             dot: expiredInsurance.length > 0 ? 'danger' as const : undefined }] : []),
           ...(showFuel ? [{ key: 'combustible' as const, label: t('autos.tabs.fuel'), icon: 'fuel', count: fuelLogs.length }] : []),
+          { key: 'kilometraje' as const, label: t('autos.tabs.mileage'), icon: 'toll', count: mileageLogs.length },
         ]}
       />
 
@@ -1140,6 +1177,28 @@ export default function AutoShowPage() {
         />
       )}
 
+      {showMileageModal && (
+        <MileageLogModal
+          auto={auto}
+          log={editMileageLog}
+          onSaved={handleMileageSaved}
+          onCancel={() => {
+            setShowMileageModal(false)
+            setEditMileageLog(null)
+          }}
+        />
+      )}
+      {deleteMileageLogTarget && (
+        <DeleteModal
+          title={t('autos.mileage.delete_title')}
+          subtitle={t('autos.mileage.delete_subtitle')
+            .replace('{mileage}', deleteMileageLogTarget.mileage.toLocaleString())
+            .replace('{date}', deleteMileageLogTarget.recorded_at.replace('T', ' '))}
+          onConfirm={handleRemoveMileageLog}
+          onCancel={() => setDeleteMileageLogTarget(null)}
+        />
+      )}
+
       {showClaimModal && (
         <ClaimModal
           autoId={auto.id}
@@ -1160,6 +1219,70 @@ export default function AutoShowPage() {
           onConfirm={handleRemoveClaim}
           onCancel={() => setDeleteClaimTarget(null)}
         />
+      )}
+
+      {tab === 'kilometraje' && (
+      <div className="bg-card rounded-ios shadow-ios p-4 sm:p-6">
+        {capabilities.fuelLogs && auto.fuel_type !== 'electric' && !(auto.fuel_bars && auto.fuel_bars >= 2) && (
+          <div className="mb-4 rounded-ios-sm border border-border bg-bg p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium">{t('autos.mileage.fuel_missing_title')}</p>
+                <p className="mt-1 text-xs text-text-secondary">{t('autos.mileage.fuel_missing_hint')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/autos/edit/${auto.id}`)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-ios-sm bg-primary px-3 py-2 text-sm text-white hover:bg-primary-hover transition-colors"
+              >
+                <Icon name="settings" className="w-4 h-4" />
+                {t('autos.mileage.fuel_missing_action')}
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="flex justify-end mb-2">
+          <CardMenu
+            inline
+            size="lg"
+            options={[
+              {
+                label: t('autos.mileage.add'),
+                icon: 'plus',
+                onClick: () => {
+                  setEditMileageLog(null)
+                  setShowMileageModal(true)
+                },
+              },
+            ]}
+          />
+        </div>
+        {mileageLogs.length === 0 ? (
+          <div className="text-center py-8">
+            <div className="w-12 h-12 mx-auto mb-3 text-text-secondary opacity-50">
+              <Icon name="toll" className="w-full h-full" />
+            </div>
+            <p className="text-text-secondary">{t('autos.mileage.empty')}</p>
+            <p className="text-sm text-text-secondary mt-1">{t('autos.mileage.empty_hint')}</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {mileageLogs.map((item) => (
+              <AutoMileageLogCard
+                key={item.id}
+                item={item}
+                fuelBars={auto.fuel_bars}
+                fuelApplicable={capabilities.fuelLogs && auto.fuel_type !== 'electric'}
+                onEdit={() => {
+                  setEditMileageLog(item)
+                  setShowMileageModal(true)
+                }}
+                onDelete={() => setDeleteMileageLogTarget(item)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
       )}
 
       {tab === 'finanzas' && <AutoFinancesTab autoId={auto.id} />}

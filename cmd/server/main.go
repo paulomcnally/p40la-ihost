@@ -82,6 +82,7 @@ func main() {
 	autoServiceStorage := storage.NewAutoServiceStorage(database)
 	autoRentalStorage := storage.NewAutoRentalStorage(database)
 	autoFuelLogStorage := storage.NewAutoFuelLogStorage(database)
+	autoMileageLogStorage := storage.NewAutoMileageLogStorage(database)
 	autoMaintenanceStorage := storage.NewAutoMaintenanceStorage(database)
 	autoClaimStorage := storage.NewAutoClaimStorage(database)
 	autoClaimEventStorage := storage.NewAutoClaimEventStorage(database)
@@ -147,6 +148,7 @@ func main() {
 	serviceService.SetClaimStorage(autoClaimStorage)
 	autoRentalService := services.NewAutoRentalService(autoRentalStorage, autoStorage, currencyStorage)
 	autoFuelLogService := services.NewAutoFuelLogService(autoFuelLogStorage, autoStorage, institutionStorage, currencyStorage)
+	autoMileageLogService := services.NewAutoMileageLogService(autoMileageLogStorage, autoStorage)
 	autoAttachmentService := services.NewAutoAttachmentService(autoAttachmentStorage, autoStorage, cfg.DataDir)
 	autoMaintenanceService := services.NewAutoMaintenanceService(autoMaintenanceStorage, autoStorage, institutionStorage, currencyStorage, autoAttachmentService)
 	autoMaintenanceService.SetClaimStorage(autoClaimStorage)
@@ -286,6 +288,7 @@ func main() {
 	handler.SetAutoClaimEventHandlers(api.NewAutoClaimEventHandlers(autoClaimEventService))
 	handler.SetPensionFinanceHandlers(pensionFinanceHandlers)
 	handler.SetAutoFuelLogHandlers(api.NewAutoFuelLogHandlers(autoFuelLogService))
+	handler.SetAutoMileageLogHandlers(api.NewAutoMileageLogHandlers(autoMileageLogService))
 	handler.SetPhotoHandlers(api.NewPhotoHandlers(autoService, homeService))
 
 	// Backfill de webhook_uuid para servicios existentes (REQ-010, SPEC-069).

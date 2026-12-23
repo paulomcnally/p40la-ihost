@@ -22,7 +22,7 @@ func NewAutoStorage(db *sql.DB) *AutoStorage {
 // List devuelve todos los autos.
 func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, vehicle_type, created_at, updated_at, photo_updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, fuel_bars, vehicle_type, created_at, updated_at, photo_updated_at
 		FROM autos
 		ORDER BY brand, model
 	`)
@@ -37,7 +37,7 @@ func (s *AutoStorage) List(ctx context.Context) ([]models.Auto, error) {
 // GetByID busca un auto por su ID.
 func (s *AutoStorage) GetByID(ctx context.Context, id int64) (*models.Auto, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, vehicle_type, created_at, updated_at, photo_updated_at
+		SELECT id, year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, fuel_bars, vehicle_type, created_at, updated_at, photo_updated_at
 		FROM autos
 		WHERE id = ?
 	`, id)
@@ -46,9 +46,15 @@ func (s *AutoStorage) GetByID(ctx context.Context, id int64) (*models.Auto, erro
 
 // Create inserta un nuevo auto.
 func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string) (*models.Auto, error) {
+	return s.CreateWithFuelBars(ctx, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType, nil)
+}
+
+// CreateWithFuelBars inserta un nuevo auto con la configuración de barras de
+// combustible opcional (SPEC-192).
+func (s *AutoStorage) CreateWithFuelBars(ctx context.Context, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string, fuelBars *int64) (*models.Auto, error) {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO autos (year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, vehicle_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType)
+		INSERT INTO autos (year, model, brand, color, icon, motor, chasis, vin, placa, fuel_type, fuel_bars, vehicle_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, fuelBars, vehicleType)
 	if err != nil {
 		return nil, fmt.Errorf("insertar auto: %w", err)
 	}
@@ -61,15 +67,37 @@ func (s *AutoStorage) Create(ctx context.Context, year int64, model, brand, colo
 
 // Update actualiza un auto existente.
 func (s *AutoStorage) Update(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string) (*models.Auto, error) {
+	return s.UpdateWithFuelBars(ctx, id, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType, nil)
+}
+
+// UpdateWithFuelBars actualiza un auto existente con su configuración de
+// barras de combustible (SPEC-192).
+func (s *AutoStorage) UpdateWithFuelBars(ctx context.Context, id int64, year int64, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType string, fuelBars *int64) (*models.Auto, error) {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE autos
-		SET year = ?, model = ?, brand = ?, color = ?, icon = ?, motor = ?, chasis = ?, vin = ?, placa = ?, fuel_type = ?, vehicle_type = ?, updated_at = CURRENT_TIMESTAMP
+		SET year = ?, model = ?, brand = ?, color = ?, icon = ?, motor = ?, chasis = ?, vin = ?, placa = ?, fuel_type = ?, fuel_bars = ?, vehicle_type = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?
-	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, vehicleType, id)
+	`, year, model, brand, color, icon, motor, chasis, vin, placa, fuelType, fuelBars, vehicleType, id)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar auto: %w", err)
 	}
 	return s.GetByID(ctx, id)
+}
+
+// MaxMileageFuelLevel devuelve el máximo fuel_level registrado para un auto.
+// Devuelve nil si no hay registros con nivel (SPEC-192).
+func (s *AutoStorage) MaxMileageFuelLevel(ctx context.Context, autoID int64) (*float64, error) {
+	var max sql.NullFloat64
+	if err := s.db.QueryRowContext(ctx, `
+		SELECT MAX(fuel_level) FROM auto_mileage_logs WHERE auto_id = ?
+	`, autoID).Scan(&max); err != nil {
+		return nil, fmt.Errorf("obtener máximo nivel de combustible: %w", err)
+	}
+	if !max.Valid {
+		return nil, nil
+	}
+	value := max.Float64
+	return &value, nil
 }
 
 // Delete elimina un auto. Devuelve false si el ID ya no existe (SPEC-191).
@@ -188,11 +216,16 @@ func (s *AutoStorage) UpdatePhoto(ctx context.Context, id int64, updatedAt *time
 // scanAutoRecord centraliza el escaneo de las columnas de autos.
 func scanAutoRecord(scan func(...any) error, a *models.Auto) error {
 	var photoUpdatedAt sql.NullTime
+	var fuelBars sql.NullInt64
 	if err := scan(
 		&a.ID, &a.Year, &a.Model, &a.Brand, &a.Color, &a.Icon, &a.Motor, &a.Chasis,
-		&a.VIN, &a.Placa, &a.FuelType, &a.VehicleType, &a.CreatedAt, &a.UpdatedAt, &photoUpdatedAt,
+		&a.VIN, &a.Placa, &a.FuelType, &fuelBars, &a.VehicleType, &a.CreatedAt, &a.UpdatedAt, &photoUpdatedAt,
 	); err != nil {
 		return err
+	}
+	if fuelBars.Valid {
+		value := fuelBars.Int64
+		a.FuelBars = &value
 	}
 	if photoUpdatedAt.Valid {
 		a.PhotoUpdatedAt = &photoUpdatedAt.Time
