@@ -1681,8 +1681,15 @@
         "mileage_out_of_order": "El kilometraje no puede ser inferior al de un registro anterior ni superior al de uno posterior",
         "fuel_level_out_of_range": "El nivel de combustible está fuera del rango configurado (1 a {bars} barras)",
         "invalid": "Los datos del registro no son válidos",
-        "not_found": "El vehículo o el registro ya no existe"
-      }
+        "not_found": "El vehículo o el registro ya no existe",
+        "note_too_long": "El comentario no puede superar los 1000 caracteres"
+      },
+      "note": "Comentario",
+      "note_placeholder": "Comentario opcional (por ejemplo: cambio de aceite)",
+      "photo": "Foto del registro",
+      "photo_hint": "Opcional. JPG o PNG; se recorta antes de guardar.",
+      "photo_open": "Abrir foto del registro",
+      "photo_save_error": "Se guardó el registro, pero no se pudo guardar la foto. Podés reintentarlo desde Editar."
     }
   },
   "settings": {

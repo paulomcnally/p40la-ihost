@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api'
 import { useI18nStore } from '../../stores/i18nStore'
 import { useToast } from '../Toast'
 import { Icon } from '../Icons'
 import NumberInput from '../NumberInput'
+import PhotoField from '../PhotoField'
 import { FuelBarSelector, fuelPercent, formatBarValue } from './FuelBarSelector'
 import { vehicleCapabilities } from '../../constants/vehicleTypes'
 import type { Auto, AutoMileageLog } from '../../types'
@@ -31,6 +32,7 @@ type FieldErrors = {
   mileage?: string
   recorded_at?: string
   fuel_level?: string
+  note?: string
   form?: string
 }
 
@@ -48,8 +50,27 @@ export default function MileageLogModal({ auto, log, onSaved, onCancel }: Props)
   const [mileage, setMileage] = useState<number | ''>(log?.mileage ?? '')
   const [recordedAt, setRecordedAt] = useState(log?.recorded_at ?? nowLocalMinute())
   const [fuelLevel, setFuelLevel] = useState<number | ''>(log?.fuel_level ?? '')
+  const [note, setNote] = useState(log?.note ?? '')
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const [removePhoto, setRemovePhoto] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(photoFile)
+    setPhotoPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photoFile])
+
+  const existingPhotoUrl = !removePhoto && log?.photo_updated_at
+    ? api.autos.mileageLogPhotoUrl(auto.id, log.id, log.photo_updated_at)
+    : null
+  const photoValue = photoPreview ?? existingPhotoUrl
 
   const showFuelSelector = fuelApplicable && hasFuelBars
   const missingFuelBars = fuelApplicable && !hasFuelBars
@@ -67,6 +88,9 @@ export default function MileageLogModal({ auto, log, onSaved, onCancel }: Props)
       next.recorded_at = t('autos.mileage.errors.recorded_at_required')
     } else if (!RECORDED_AT_RE.test(recordedAt) || Number.isNaN(new Date(recordedAt).getTime())) {
       next.recorded_at = t('autos.mileage.errors.recorded_at_invalid')
+    }
+    if (Array.from(note.trim()).length > 1000) {
+      next.note = t('autos.mileage.errors.note_too_long')
     }
     if (showFuelSelector) {
       if (fuelLevel === '' || fuelBars === null) {
@@ -92,12 +116,24 @@ export default function MileageLogModal({ auto, log, onSaved, onCancel }: Props)
       const body = {
         mileage: Number(mileage),
         recorded_at: recordedAt,
+        note: note.trim(),
         ...(showFuelSelector && fuelLevel !== '' ? { fuel_level: Number(fuelLevel) } : {}),
       }
       const saved = isEditing && log
         ? await api.autos.updateMileageLog(auto.id, log.id, body)
         : await api.autos.createMileageLog(auto.id, body)
       if (!saved) throw new Error(t('autos.mileage.save_error'))
+      try {
+        if (photoFile) {
+          const uploaded = await api.autos.uploadMileageLogPhoto(auto.id, saved.id, photoFile)
+          if (!uploaded) throw new Error(t('autos.mileage.photo_save_error'))
+        } else if (isEditing && removePhoto && log?.photo_updated_at) {
+          const removed = await api.autos.deleteMileageLogPhoto(auto.id, log.id)
+          if (!removed) throw new Error(t('autos.mileage.photo_save_error'))
+        }
+      } catch {
+        showToast(t('autos.mileage.photo_save_error'), 'error')
+      }
       onSaved()
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code
@@ -114,6 +150,8 @@ export default function MileageLogModal({ auto, log, onSaved, onCancel }: Props)
         setErrors({ form: t('autos.mileage.fuel_missing_hint') })
       } else if (code === 'not_found') {
         setErrors({ form: t('autos.mileage.errors.not_found') })
+      } else if (code === 'invalid_request' && Array.from(note.trim()).length > 1000) {
+        setErrors({ note: t('autos.mileage.errors.note_too_long') })
       } else {
         showToast(message || t('autos.mileage.save_error'), 'error')
         setErrors({ form: message || t('autos.mileage.errors.invalid') })
@@ -196,6 +234,32 @@ export default function MileageLogModal({ auto, log, onSaved, onCancel }: Props)
               )}
             </div>
 
+            <div>
+              <label htmlFor="mileage-note" className="block text-sm font-medium mb-1">
+                {t('autos.mileage.note')}
+              </label>
+              <input
+                id="mileage-note"
+                type="text"
+                value={note}
+                onChange={(event) => {
+                  setNote(event.target.value)
+                  if (errors.note) setErrors((prev) => ({ ...prev, note: undefined }))
+                }}
+                maxLength={1000}
+                className={fieldClass}
+                placeholder={t('autos.mileage.note_placeholder')}
+                disabled={submitting}
+                aria-invalid={!!errors.note}
+                aria-describedby={errors.note ? 'mileage-note-error' : undefined}
+              />
+              {errors.note && (
+                <p id="mileage-note-error" role="alert" className="mt-1 text-sm text-danger">
+                  {errors.note}
+                </p>
+              )}
+            </div>
+
             {showFuelSelector && fuelBars !== null && (
               <div>
                 <label id="mileage-fuel-label" className="block text-sm font-medium mb-1">
@@ -246,6 +310,24 @@ export default function MileageLogModal({ auto, log, onSaved, onCancel }: Props)
                 </button>
               </div>
             )}
+
+            <div>
+              <PhotoField
+                value={photoValue}
+                aspect={4 / 3}
+                label={t('autos.mileage.photo')}
+                onFile={(file) => {
+                  setPhotoFile(file)
+                  setRemovePhoto(false)
+                }}
+                onRemove={() => {
+                  setPhotoFile(null)
+                  setRemovePhoto(true)
+                }}
+                disabled={submitting}
+              />
+              <p className="mt-1 text-xs text-text-secondary">{t('autos.mileage.photo_hint')}</p>
+            </div>
 
             {errors.form && (
               <p role="alert" className="text-sm text-danger">{errors.form}</p>

@@ -776,6 +776,7 @@ type AutoMileageLogRequest struct {
 	Mileage    int64    `json:"mileage,omitempty"`
 	RecordedAt string   `json:"recorded_at,omitempty"`
 	FuelLevel  *float64 `json:"fuel_level,omitempty"`
+	Note       *string  `json:"note,omitempty"`
 }
 
 // AutoMileageLog es un registro de kilometraje con nivel de combustible (SPEC-192).
@@ -786,6 +787,7 @@ type AutoMileageLog struct {
 	RecordedAt  string   `json:"recorded_at"`
 	FuelLevel   *float64 `json:"fuel_level"`
 	FuelPercent *float64 `json:"fuel_percent"`
+	Note        *string  `json:"note"`
 	CreatedAt   string   `json:"created_at"`
 	UpdatedAt   string   `json:"updated_at"`
 }

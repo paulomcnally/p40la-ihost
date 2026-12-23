@@ -134,11 +134,18 @@ type AutoFilesCleaner interface {
 	DeleteAutoFiles(autoID int64) error
 }
 
+// AutoMileagePhotoCleaner elimina las fotos de los registros de kilometraje
+// de un auto (SPEC-193).
+type AutoMileagePhotoCleaner interface {
+	DeleteAutoPhotos(ctx context.Context, autoID int64) error
+}
+
 // AutoService contiene la lógica de negocio para autos.
 type AutoService struct {
-	storage      *storage.AutoStorage
-	filesCleaner AutoFilesCleaner
-	photos       *EntityPhotoService
+	storage       *storage.AutoStorage
+	filesCleaner  AutoFilesCleaner
+	mileagePhotos AutoMileagePhotoCleaner
+	photos        *EntityPhotoService
 }
 
 // SetFilesCleaner configura la limpieza de adjuntos al eliminar un auto.
@@ -149,6 +156,11 @@ func (s *AutoService) SetFilesCleaner(cleaner AutoFilesCleaner) {
 // SetPhotoService conecta el almacenamiento de fotos del auto.
 func (s *AutoService) SetPhotoService(photos *EntityPhotoService) {
 	s.photos = photos
+}
+
+// SetMileagePhotoCleaner conecta la limpieza de fotos de kilometraje (SPEC-193).
+func (s *AutoService) SetMileagePhotoCleaner(cleaner AutoMileagePhotoCleaner) {
+	s.mileagePhotos = cleaner
 }
 
 // SavePhoto guarda la foto recortada y actualiza su versión.
@@ -358,6 +370,18 @@ func (s *AutoService) Delete(ctx context.Context, id int64) error {
 	}
 	if hasDeps {
 		return ErrAutoHasDependencies
+	}
+	existing, err := s.storage.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if existing == nil {
+		return ErrAutoNotFound
+	}
+	if s.mileagePhotos != nil {
+		if err := s.mileagePhotos.DeleteAutoPhotos(ctx, id); err != nil {
+			slog.Warn("no se pudieron eliminar las fotos de kilometraje del auto", "auto_id", id, "error", err)
+		}
 	}
 	deleted, err := s.storage.Delete(ctx, id)
 	if err != nil {

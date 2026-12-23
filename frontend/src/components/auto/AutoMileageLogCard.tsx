@@ -1,6 +1,7 @@
 import CardMenu from '../CardMenu'
 import { Icon } from '../Icons'
 import { useI18nStore } from '../../stores/i18nStore'
+import { api } from '../../api'
 import { FuelBarGauge, formatBarValue, fuelPercent } from './FuelBarSelector'
 import type { AutoMileageLog } from '../../types'
 
@@ -50,6 +51,24 @@ export default function AutoMileageLogCard({ item, fuelBars, fuelApplicable = fa
                 {formatBarValue(item.fuel_level as number)} / {fuelBars} {t('autos.mileage.fuel_unit_bars')} · {percent} %
               </span>
             </div>
+          )}
+          {item.note && (
+            <p className="mt-2 break-words text-sm text-text whitespace-pre-wrap">{item.note}</p>
+          )}
+          {item.photo_updated_at && (
+            <a
+              href={api.autos.mileageLogPhotoUrl(item.auto_id, item.id, item.photo_updated_at)}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 block w-fit overflow-hidden rounded-ios-sm border border-border"
+              aria-label={t('autos.mileage.photo_open')}
+            >
+              <img
+                src={api.autos.mileageLogPhotoUrl(item.auto_id, item.id, item.photo_updated_at)}
+                alt={t('autos.mileage.photo')}
+                className="h-20 w-28 object-cover"
+              />
+            </a>
           )}
         </div>
         <CardMenu

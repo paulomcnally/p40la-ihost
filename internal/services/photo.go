@@ -31,6 +31,8 @@ const (
 	EntityPhotoAuto EntityPhotoKind = "autos"
 	// EntityPhotoHome es la foto de una casa.
 	EntityPhotoHome EntityPhotoKind = "homes"
+	// EntityPhotoMileageLog es la foto opcional de un registro de kilometraje (SPEC-193).
+	EntityPhotoMileageLog EntityPhotoKind = "auto_mileage_logs"
 )
 
 var (
@@ -42,7 +44,7 @@ var (
 	ErrEntityPhotoNotFound = errors.New("foto no encontrada")
 )
 
-// EntityPhotoService guarda la foto recortada de autos y casas.
+// EntityPhotoService guarda la foto recortada de autos, casas y registros de kilometraje.
 //
 // El cliente hace el recorte y envía solo la imagen final; acá se valida que
 // sea una imagen real, se re-codifica a JPEG y se guarda con un nombre
@@ -57,7 +59,7 @@ func NewEntityPhotoService(dataDir string) *EntityPhotoService {
 }
 
 func validEntityPhotoKind(kind EntityPhotoKind) bool {
-	return kind == EntityPhotoAuto || kind == EntityPhotoHome
+	return kind == EntityPhotoAuto || kind == EntityPhotoHome || kind == EntityPhotoMileageLog
 }
 
 // Save valida, re-codifica y guarda la foto. Devuelve la versión para cache.

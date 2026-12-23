@@ -1681,8 +1681,15 @@
         "mileage_out_of_order": "Mileage cannot be lower than an earlier entry or higher than a later one",
         "fuel_level_out_of_range": "The fuel level is outside the configured range (1 to {bars} bars)",
         "invalid": "The entry data is invalid",
-        "not_found": "The vehicle or entry no longer exists"
-      }
+        "not_found": "The vehicle or entry no longer exists",
+        "note_too_long": "The comment cannot exceed 1000 characters"
+      },
+      "note": "Comment",
+      "note_placeholder": "Optional comment (e.g. oil change)",
+      "photo": "Entry photo",
+      "photo_hint": "Optional. JPG or PNG; cropped before saving.",
+      "photo_open": "Open entry photo",
+      "photo_save_error": "The entry was saved, but the photo could not be saved. You can retry from Edit."
     }
   },
   "settings": {

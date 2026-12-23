@@ -19,6 +19,7 @@ import (
 
 type mileageAPI struct {
 	handlers *AutoMileageLogHandlers
+	photoH   *PhotoHandlers
 	autoH    *AutoHandlers
 	auth     *services.AuthService
 	cookie   *http.Cookie
@@ -47,6 +48,9 @@ func newMileageTestAPI(t *testing.T) *mileageAPI {
 		t.Fatalf("crear auto sin barras: %v", err)
 	}
 	mileageService := services.NewAutoMileageLogService(storage.NewAutoMileageLogStorage(database), autoStorage)
+	mileageService.SetPhotoService(services.NewEntityPhotoService(t.TempDir()))
+	photoH := NewPhotoHandlers(nil, nil)
+	photoH.SetMileageLogService(mileageService)
 
 	cfg := &config.Config{BcryptCost: 10, SessionDuration: time.Hour, SecureCookie: false}
 	auth := services.NewAuthService(storage.NewUserStorage(database), storage.NewSettingsStorage(database), cfg)
@@ -56,6 +60,7 @@ func newMileageTestAPI(t *testing.T) *mileageAPI {
 	}
 	return &mileageAPI{
 		handlers: NewAutoMileageLogHandlers(mileageService),
+		photoH:   photoH,
 		autoH:    NewAutoHandlers(autoService),
 		auth:     auth,
 		cookie:   cookie,
@@ -232,5 +237,87 @@ func TestAutoHandlersFuelBars(t *testing.T) {
 	rr = put(`{` + base + `,"fuel_bars":6}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("subir fuel_bars: %d %s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestMileageLogHandlersNoteAndPhoto(t *testing.T) {
+	m := newMileageTestAPI(t)
+
+	rr := m.request(t, http.MethodPost, "/api/autos/1/mileage-logs", m.handlers.CreateMileageLog, m.autoID, 0, map[string]any{
+		"mileage": 15200, "recorded_at": "2026-12-20T09:30", "fuel_level": 4.5,
+	})
+	if rr.Code != http.StatusCreated {
+		t.Fatalf("crear sin note: %d %s", rr.Code, rr.Body.String())
+	}
+	var created models.AutoMileageLog
+	if err := json.Unmarshal(rr.Body.Bytes(), &created); err != nil {
+		t.Fatal(err)
+	}
+	if created.Note != nil {
+		t.Fatalf("note debería ser null: %+v", created.Note)
+	}
+
+	rr = m.request(t, http.MethodPut, "/api/autos/1/mileage-logs/1", m.handlers.UpdateMileageLog, m.autoID, created.ID, map[string]any{
+		"note": "Demo: cambio de aceite",
+	})
+	if rr.Code != http.StatusOK {
+		t.Fatalf("editar registro legado con note: %d %s", rr.Code, rr.Body.String())
+	}
+	var updated models.AutoMileageLog
+	if err := json.Unmarshal(rr.Body.Bytes(), &updated); err != nil || updated.Note == nil || *updated.Note != "Demo: cambio de aceite" {
+		t.Fatalf("note actualizado: %v %+v", err, updated)
+	}
+
+	rr = m.request(t, http.MethodPut, "/api/autos/1/mileage-logs/1", m.handlers.UpdateMileageLog, m.autoID, created.ID, map[string]any{
+		"note": "",
+	})
+	if rr.Code != http.StatusOK {
+		t.Fatalf("limpiar note: %d %s", rr.Code, rr.Body.String())
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &updated); err != nil || updated.Note != nil {
+		t.Fatalf("note debería quedar null: %v %+v", err, updated.Note)
+	}
+
+	upload := photoUploadRequest(t, http.MethodPost, "/api/autos/1/mileage-logs/1/photo", strconv.FormatInt(m.autoID, 10), photoPNG(t, 40, 30))
+	upload.SetPathValue("log_id", strconv.FormatInt(created.ID, 10))
+	ur := httptest.NewRecorder()
+	m.photoH.UploadMileageLogPhoto(ur, upload)
+	if ur.Code != http.StatusOK {
+		t.Fatalf("subir foto: %d %s", ur.Code, ur.Body.String())
+	}
+	var withPhoto models.AutoMileageLog
+	if err := json.Unmarshal(ur.Body.Bytes(), &withPhoto); err != nil || withPhoto.PhotoUpdatedAt == nil {
+		t.Fatalf("respuesta foto: %v %+v", err, withPhoto)
+	}
+
+	download := httptest.NewRequest(http.MethodGet, "/api/autos/1/mileage-logs/1/photo", nil)
+	download.SetPathValue("id", strconv.FormatInt(m.autoID, 10))
+	download.SetPathValue("log_id", strconv.FormatInt(created.ID, 10))
+	dr := httptest.NewRecorder()
+	m.photoH.DownloadMileageLogPhoto(dr, download)
+	if dr.Code != http.StatusOK || dr.Header().Get("Content-Type") != "image/jpeg" || dr.Body.Len() == 0 {
+		t.Fatalf("descargar foto: %d %s len=%d", dr.Code, dr.Header().Get("Content-Type"), dr.Body.Len())
+	}
+
+	missing := httptest.NewRequest(http.MethodGet, "/api/autos/1/mileage-logs/999/photo", nil)
+	missing.SetPathValue("id", strconv.FormatInt(m.autoID, 10))
+	missing.SetPathValue("log_id", "999")
+	mr := httptest.NewRecorder()
+	m.photoH.DownloadMileageLogPhoto(mr, missing)
+	if mr.Code != http.StatusNotFound {
+		t.Fatalf("foto inexistente: %d %s", mr.Code, mr.Body.String())
+	}
+
+	delReq := httptest.NewRequest(http.MethodDelete, "/api/autos/1/mileage-logs/1/photo", nil)
+	delReq.SetPathValue("id", strconv.FormatInt(m.autoID, 10))
+	delReq.SetPathValue("log_id", strconv.FormatInt(created.ID, 10))
+	delRes := httptest.NewRecorder()
+	m.photoH.DeleteMileageLogPhoto(delRes, delReq)
+	if delRes.Code != http.StatusOK {
+		t.Fatalf("eliminar foto: %d %s", delRes.Code, delRes.Body.String())
+	}
+	var cleared models.AutoMileageLog
+	if err := json.Unmarshal(delRes.Body.Bytes(), &cleared); err != nil || cleared.PhotoUpdatedAt != nil {
+		t.Fatalf("foto debería quedar sin versión: %v %+v", err, cleared.PhotoUpdatedAt)
 	}
 }

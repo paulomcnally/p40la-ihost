@@ -264,26 +264,28 @@ func (t *Toolset) Register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "auto_mileage_logs_list",
 		Description: "Lista los registros de kilometraje de un auto con fecha y hora, kilometraje, nivel de combustible " +
-			"en barras (fuel_level) y porcentaje derivado (fuel_percent). Si se indica log_id devuelve solo ese registro. Solo lectura.",
+			"en barras (fuel_level), porcentaje derivado (fuel_percent) y comentario opcional (note). Si se indica log_id " +
+			"devuelve solo ese registro. Solo lectura.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, t.mileageLogsList)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "auto_mileage_logs_create",
 		Description: "Registra el kilometraje de un auto con auto_id, mileage (entero mayor que cero), recorded_at " +
-			"(fecha y hora local YYYY-MM-DDTHH:MM) y fuel_level opcional en barras, de 1 a fuel_bars en medias barras " +
-			"(por ejemplo 4.5 entre la barra 4 y 5); fuel_level es obligatorio si el auto tiene fuel_bars configurado. " +
-			"Un kilometraje no puede ser inferior a un registro anterior. " +
-			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+			"(fecha y hora local YYYY-MM-DDTHH:MM), note opcional (comentario de hasta 1000 caracteres) y fuel_level " +
+			"opcional en barras, de 1 a fuel_bars en medias barras (por ejemplo 4.5 entre la barra 4 y 5); fuel_level es " +
+			"obligatorio si el auto tiene fuel_bars configurado. Un kilometraje no puede ser inferior a un registro " +
+			"anterior. dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
 	}, t.mileageLogsCreate)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "auto_mileage_logs_update",
-		Description: "Edita un registro de kilometraje con merge parcial: mileage, recorded_at y fuel_level en barras " +
-			"(de 1 a fuel_bars en medias barras; si se omite conserva el actual). Requiere auto_id y log_id; los campos " +
-			"omitidos conservan su valor y se revalidan el orden y el rango de combustible. " +
-			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Description: "Edita un registro de kilometraje con merge parcial: mileage, recorded_at, fuel_level en barras " +
+			"(de 1 a fuel_bars en medias barras; si se omite conserva el actual) y note (comentario opcional; si se omite " +
+			"conserva el actual y una cadena vacía lo borra). Requiere auto_id y log_id; los campos omitidos conservan su " +
+			"valor y se revalidan el orden y el rango de combustible. dry_run viene activado por defecto; con false exige " +
+			"P40LA_MCP_ALLOW_WRITES.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
 	}, t.mileageLogsUpdate)
 

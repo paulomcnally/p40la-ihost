@@ -11,13 +11,20 @@ import (
 
 // PhotoHandlers agrupa la subida y descarga de fotos de autos y casas.
 type PhotoHandlers struct {
-	autos *services.AutoService
-	homes *services.HomeService
+	autos   *services.AutoService
+	homes   *services.HomeService
+	mileage *services.AutoMileageLogService
 }
 
 // NewPhotoHandlers crea un nuevo PhotoHandlers.
 func NewPhotoHandlers(autos *services.AutoService, homes *services.HomeService) *PhotoHandlers {
 	return &PhotoHandlers{autos: autos, homes: homes}
+}
+
+// SetMileageLogService conecta el servicio de registros de kilometraje para
+// sus fotos opcionales (SPEC-193).
+func (h *PhotoHandlers) SetMileageLogService(mileage *services.AutoMileageLogService) {
+	h.mileage = mileage
 }
 
 // UploadAutoPhoto reemplaza la foto recortada de un auto.
@@ -138,6 +145,83 @@ func (h *PhotoHandlers) DeleteHomePhoto(w http.ResponseWriter, r *http.Request) 
 	respondJSON(w, http.StatusOK, home)
 }
 
+// UploadMileageLogPhoto guarda o reemplaza la foto de un registro de kilometraje.
+func (h *PhotoHandlers) UploadMileageLogPhoto(w http.ResponseWriter, r *http.Request) {
+	autoID, err := parsePathID(r, "id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	logID, err := parsePathID(r, "log_id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID de registro inválido")
+		return
+	}
+	file, ok := readEntityPhotoUpload(w, r)
+	if !ok {
+		return
+	}
+	defer file.Close()
+	if h.mileage == nil {
+		respondError(w, http.StatusNotFound, "not_found", "Servicio de kilometraje no disponible")
+		return
+	}
+	item, err := h.mileage.SavePhoto(r.Context(), autoID, logID, file)
+	if err != nil {
+		respondEntityPhotoError(w, err)
+		return
+	}
+	respondJSON(w, http.StatusOK, item)
+}
+
+// DownloadMileageLogPhoto sirve la foto de un registro de kilometraje.
+func (h *PhotoHandlers) DownloadMileageLogPhoto(w http.ResponseWriter, r *http.Request) {
+	autoID, err := parsePathID(r, "id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	logID, err := parsePathID(r, "log_id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID de registro inválido")
+		return
+	}
+	if h.mileage == nil {
+		respondError(w, http.StatusNotFound, "not_found", "Servicio de kilometraje no disponible")
+		return
+	}
+	path, err := h.mileage.PhotoPath(r.Context(), autoID, logID)
+	if err != nil {
+		respondEntityPhotoError(w, err)
+		return
+	}
+	serveEntityPhoto(w, r, path)
+}
+
+// DeleteMileageLogPhoto elimina la foto de un registro de kilometraje.
+func (h *PhotoHandlers) DeleteMileageLogPhoto(w http.ResponseWriter, r *http.Request) {
+	autoID, err := parsePathID(r, "id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID inválido")
+		return
+	}
+	logID, err := parsePathID(r, "log_id")
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "invalid_id", "ID de registro inválido")
+		return
+	}
+	if h.mileage == nil {
+		respondError(w, http.StatusNotFound, "not_found", "Servicio de kilometraje no disponible")
+		return
+	}
+	item, err := h.mileage.DeletePhoto(r.Context(), autoID, logID)
+	if err != nil {
+		respondEntityPhotoError(w, err)
+		return
+	}
+	respondJSON(w, http.StatusOK, item)
+}
+
 func readEntityPhotoUpload(w http.ResponseWriter, r *http.Request) (io.ReadCloser, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, services.MaxEntityPhotoBytes+(1<<20))
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
@@ -183,7 +267,9 @@ func serveEntityPhoto(w http.ResponseWriter, r *http.Request, path string) {
 
 func respondEntityPhotoError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, services.ErrEntityPhotoNotFound):
+	case errors.Is(err, services.ErrEntityPhotoNotFound),
+		errors.Is(err, services.ErrMileageLogNotFound),
+		errors.Is(err, services.ErrAutoNotFound):
 		respondError(w, http.StatusNotFound, "not_found", err.Error())
 	case errors.Is(err, services.ErrEntityPhotoTooLarge):
 		respondError(w, http.StatusRequestEntityTooLarge, "photo_too_large", err.Error())

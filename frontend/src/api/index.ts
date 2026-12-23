@@ -300,6 +300,12 @@ export const api = {
     createMileageLog: (id: number, body: AutoMileageLogInput) => post<AutoMileageLog>(`/api/autos/${id}/mileage-logs`, body),
     updateMileageLog: (id: number, logId: number, body: Partial<AutoMileageLogInput>) => put<AutoMileageLog>(`/api/autos/${id}/mileage-logs/${logId}`, body),
     deleteMileageLog: (id: number, logId: number) => del(`/api/autos/${id}/mileage-logs/${logId}`),
+    uploadMileageLogPhoto: (id: number, logId: number, file: File) =>
+      postFormData<AutoMileageLog>(`/api/autos/${id}/mileage-logs/${logId}/photo`, file),
+    deleteMileageLogPhoto: (id: number, logId: number) =>
+      del<AutoMileageLog>(`/api/autos/${id}/mileage-logs/${logId}/photo`),
+    mileageLogPhotoUrl: (id: number, logId: number, version?: string | null) =>
+      `/api/autos/${id}/mileage-logs/${logId}/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`,
     uploadPhoto: (id: number, file: File) => postFormData<Auto>(`/api/autos/${id}/photo`, file),
     deletePhoto: (id: number) => del<Auto>(`/api/autos/${id}/photo`),
     photoUrl: (id: number, version?: string | null) =>

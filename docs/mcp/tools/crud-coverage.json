@@ -84,7 +84,8 @@
       "entity": "autos_homes_photos",
       "kind": "support",
       "specs": [
-        "SPEC-167"
+        "SPEC-167",
+        "SPEC-193"
       ],
       "migrations": [
         "0067_entity_photos.up.sql",
@@ -370,11 +371,14 @@
       "entity": "auto_mileage_logs",
       "kind": "crud",
       "specs": [
-        "SPEC-192"
+        "SPEC-192",
+        "SPEC-193"
       ],
       "migrations": [
         "0079_auto_mileage_logs.up.sql",
-        "0079_auto_mileage_logs.down.sql"
+        "0079_auto_mileage_logs.down.sql",
+        "0080_auto_mileage_log_note.up.sql",
+        "0080_auto_mileage_log_note.down.sql"
       ],
       "operations": {
         "create": "auto_mileage_logs_create",
