@@ -4,10 +4,13 @@ import (
 	"context"
 	"math"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/api"
 )
+
+const maxMileageNoteLength = 1000
 
 // MileageLogListInput es la entrada de auto_mileage_logs_list.
 type MileageLogListInput struct {
@@ -28,6 +31,7 @@ type MileageLogCreateInput struct {
 	Mileage    int64    `json:"mileage" jsonschema:"Kilometraje del vehículo: entero mayor que cero (obligatorio)"`
 	RecordedAt string   `json:"recorded_at" jsonschema:"Fecha y hora local en formato YYYY-MM-DDTHH:MM (obligatorio)"`
 	FuelLevel  *float64 `json:"fuel_level,omitempty" jsonschema:"Nivel de combustible en barras, de 1 a fuel_bars en medias barras (por ejemplo 4.5); obligatorio si el auto tiene fuel_bars"`
+	Note       *string  `json:"note,omitempty" jsonschema:"Comentario opcional del registro (texto, máximo 1000 caracteres)"`
 	DryRun     *bool    `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
 }
 
@@ -38,6 +42,7 @@ type MileageLogUpdateInput struct {
 	Mileage    *int64   `json:"mileage,omitempty" jsonschema:"Kilometraje entero mayor que cero"`
 	RecordedAt *string  `json:"recorded_at,omitempty" jsonschema:"Fecha y hora local en formato YYYY-MM-DDTHH:MM"`
 	FuelLevel  *float64 `json:"fuel_level,omitempty" jsonschema:"Nivel de combustible en barras, de 1 a fuel_bars en medias barras; si se omite conserva el actual"`
+	Note       *string  `json:"note,omitempty" jsonschema:"Comentario opcional; si se omite conserva el actual y una cadena vacía lo borra (máximo 1000 caracteres)"`
 	DryRun     *bool    `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
 }
 
@@ -85,6 +90,9 @@ func (t *Toolset) mileageLogsCreate(ctx context.Context, _ *mcp.CallToolRequest,
 	if err := validateFuelLevelForm(input.FuelLevel); err != nil {
 		return toolError("invalid_request", err.Error(), "")
 	}
+	if err := validateMileageNoteForm(input.Note); err != nil {
+		return toolError("invalid_request", err.Error(), "")
+	}
 	dryRun, disabled, output := t.writeMode(input.DryRun)
 	if disabled != nil {
 		return disabled, output, nil
@@ -93,6 +101,7 @@ func (t *Toolset) mileageLogsCreate(ctx context.Context, _ *mcp.CallToolRequest,
 		Mileage:    input.Mileage,
 		RecordedAt: recordedAt,
 		FuelLevel:  input.FuelLevel,
+		Note:       input.Note,
 	}
 	if dryRun {
 		return jsonResult(WriteOutput{
@@ -112,8 +121,8 @@ func (t *Toolset) mileageLogsUpdate(ctx context.Context, _ *mcp.CallToolRequest,
 	if input.AutoID <= 0 || input.LogID <= 0 {
 		return toolError("invalid_request", "auto_id y log_id deben ser mayores que cero.", "")
 	}
-	if input.Mileage == nil && input.RecordedAt == nil && input.FuelLevel == nil {
-		return toolError("invalid_request", "enviá al menos uno de mileage, recorded_at o fuel_level.", "")
+	if input.Mileage == nil && input.RecordedAt == nil && input.FuelLevel == nil && input.Note == nil {
+		return toolError("invalid_request", "enviá al menos uno de mileage, recorded_at, fuel_level o note.", "")
 	}
 	if input.Mileage != nil && *input.Mileage <= 0 {
 		return toolError("invalid_request", "mileage debe ser un entero mayor que cero.", "")
@@ -122,6 +131,9 @@ func (t *Toolset) mileageLogsUpdate(ctx context.Context, _ *mcp.CallToolRequest,
 		return toolError("invalid_request", "recorded_at no puede quedar vacío.", "")
 	}
 	if err := validateFuelLevelForm(input.FuelLevel); err != nil {
+		return toolError("invalid_request", err.Error(), "")
+	}
+	if err := validateMileageNoteForm(input.Note); err != nil {
 		return toolError("invalid_request", err.Error(), "")
 	}
 	dryRun, disabled, output := t.writeMode(input.DryRun)
@@ -137,6 +149,9 @@ func (t *Toolset) mileageLogsUpdate(ctx context.Context, _ *mcp.CallToolRequest,
 	}
 	if input.FuelLevel != nil {
 		req.FuelLevel = input.FuelLevel
+	}
+	if input.Note != nil {
+		req.Note = input.Note
 	}
 	if dryRun {
 		return jsonResult(WriteOutput{Status: "planned", DryRun: true, Planned: req})
@@ -168,6 +183,22 @@ func (t *Toolset) mileageLogsDelete(ctx context.Context, _ *mcp.CallToolRequest,
 	}
 	return jsonResult(map[string]any{"status": "deleted", "dry_run": false, "auto_id": input.AutoID, "log_id": input.LogID})
 }
+
+func validateMileageNoteForm(note *string) error {
+	if note == nil {
+		return nil
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(*note)) > maxMileageNoteLength {
+		return errInvalidMileageNote
+	}
+	return nil
+}
+
+type mileageNoteError string
+
+func (e mileageNoteError) Error() string { return string(e) }
+
+const errInvalidMileageNote mileageNoteError = "note no puede superar los 1000 caracteres."
 
 func validateFuelLevelForm(fuelLevel *float64) error {
 	if fuelLevel == nil {

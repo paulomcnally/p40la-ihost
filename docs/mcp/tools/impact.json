@@ -1147,6 +1147,8 @@
         "internal/models/auto.go",
         "migrations/0079_auto_mileage_logs.up.sql",
         "migrations/0079_auto_mileage_logs.down.sql",
+        "migrations/0080_auto_mileage_log_note.up.sql",
+        "migrations/0080_auto_mileage_log_note.down.sql",
         "internal/api/handlers.go",
         "internal/api/routes.go"
       ],
@@ -1162,7 +1164,10 @@
         "internal/api/auto_mileage_log_handlers_test.go",
         "internal/services/auto_mileage_log_test.go",
         "internal/storage/auto_mileage_log_test.go",
-        "internal/db/migrate_079_test.go"
+        "internal/db/migrate_079_test.go",
+        "internal/db/migrate_080_test.go",
+        "internal/storage/auto_mileage_log_note_test.go",
+        "internal/services/auto_mileage_log_note_test.go"
       ]
     },
     {
@@ -1188,6 +1193,8 @@
         "internal/models/auto.go",
         "migrations/0079_auto_mileage_logs.up.sql",
         "migrations/0079_auto_mileage_logs.down.sql",
+        "migrations/0080_auto_mileage_log_note.up.sql",
+        "migrations/0080_auto_mileage_log_note.down.sql",
         "internal/api/handlers.go",
         "internal/api/routes.go"
       ],
@@ -1203,7 +1210,10 @@
         "internal/api/auto_mileage_log_handlers_test.go",
         "internal/services/auto_mileage_log_test.go",
         "internal/storage/auto_mileage_log_test.go",
-        "internal/db/migrate_079_test.go"
+        "internal/db/migrate_079_test.go",
+        "internal/db/migrate_080_test.go",
+        "internal/storage/auto_mileage_log_note_test.go",
+        "internal/services/auto_mileage_log_note_test.go"
       ]
     },
     {
@@ -1229,6 +1239,8 @@
         "internal/models/auto.go",
         "migrations/0079_auto_mileage_logs.up.sql",
         "migrations/0079_auto_mileage_logs.down.sql",
+        "migrations/0080_auto_mileage_log_note.up.sql",
+        "migrations/0080_auto_mileage_log_note.down.sql",
         "internal/api/handlers.go",
         "internal/api/routes.go"
       ],
@@ -1244,7 +1256,10 @@
         "internal/api/auto_mileage_log_handlers_test.go",
         "internal/services/auto_mileage_log_test.go",
         "internal/storage/auto_mileage_log_test.go",
-        "internal/db/migrate_079_test.go"
+        "internal/db/migrate_079_test.go",
+        "internal/db/migrate_080_test.go",
+        "internal/storage/auto_mileage_log_note_test.go",
+        "internal/services/auto_mileage_log_note_test.go"
       ]
     },
     {
@@ -1270,6 +1285,8 @@
         "internal/models/auto.go",
         "migrations/0079_auto_mileage_logs.up.sql",
         "migrations/0079_auto_mileage_logs.down.sql",
+        "migrations/0080_auto_mileage_log_note.up.sql",
+        "migrations/0080_auto_mileage_log_note.down.sql",
         "internal/api/handlers.go",
         "internal/api/routes.go"
       ],
@@ -1285,7 +1302,10 @@
         "internal/api/auto_mileage_log_handlers_test.go",
         "internal/services/auto_mileage_log_test.go",
         "internal/storage/auto_mileage_log_test.go",
-        "internal/db/migrate_079_test.go"
+        "internal/db/migrate_079_test.go",
+        "internal/db/migrate_080_test.go",
+        "internal/storage/auto_mileage_log_note_test.go",
+        "internal/services/auto_mileage_log_note_test.go"
       ]
     },
     {

@@ -4,9 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"math"
+	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 	"github.com/paulomcnally/p40la-ihost/internal/storage"
@@ -29,11 +33,17 @@ const autoMileageRecordedAtLayout = "2006-01-02T15:04"
 type AutoMileageLogService struct {
 	storage *storage.AutoMileageLogStorage
 	autos   *storage.AutoStorage
+	photos  *EntityPhotoService
 }
 
 // NewAutoMileageLogService crea un nuevo AutoMileageLogService.
 func NewAutoMileageLogService(st *storage.AutoMileageLogStorage, autos *storage.AutoStorage) *AutoMileageLogService {
 	return &AutoMileageLogService{storage: st, autos: autos}
+}
+
+// SetPhotoService conecta el almacenamiento de fotos de los registros (SPEC-193).
+func (s *AutoMileageLogService) SetPhotoService(photos *EntityPhotoService) {
+	s.photos = photos
 }
 
 // List devuelve los registros de kilometraje de un auto con su porcentaje
@@ -77,6 +87,11 @@ func (s *AutoMileageLogService) Create(ctx context.Context, autoID int64, input 
 		return nil, err
 	}
 	input.RecordedAt = strings.TrimSpace(input.RecordedAt)
+	note, err := normalizeMileageNote(input.Note)
+	if err != nil {
+		return nil, err
+	}
+	input.Note = note
 	if err := validateMileageLogFields(input.Mileage, input.RecordedAt); err != nil {
 		return nil, err
 	}
@@ -111,6 +126,7 @@ func (s *AutoMileageLogService) Update(ctx context.Context, autoID, id int64, in
 		Mileage:    current.Mileage,
 		RecordedAt: current.RecordedAt,
 		FuelLevel:  current.FuelLevel,
+		Note:       current.Note,
 	}
 	if input.Mileage != nil {
 		merged.Mileage = *input.Mileage
@@ -120,6 +136,13 @@ func (s *AutoMileageLogService) Update(ctx context.Context, autoID, id int64, in
 	}
 	if input.FuelLevel != nil {
 		merged.FuelLevel = input.FuelLevel
+	}
+	if input.Note != nil {
+		note, err := normalizeMileageNote(input.Note)
+		if err != nil {
+			return nil, err
+		}
+		merged.Note = note
 	}
 	if err := validateMileageLogFields(merged.Mileage, merged.RecordedAt); err != nil {
 		return nil, err
@@ -153,7 +176,129 @@ func (s *AutoMileageLogService) Delete(ctx context.Context, autoID, id int64) er
 	if !ok {
 		return ErrMileageLogNotFound
 	}
+	if s.photos != nil {
+		if err := s.photos.Delete(EntityPhotoMileageLog, id); err != nil {
+			slog.Warn("no se pudo eliminar la foto del registro de kilometraje", "log_id", id, "error", err)
+		}
+	}
 	return nil
+}
+
+// SavePhoto guarda o reemplaza la foto opcional de un registro de kilometraje.
+func (s *AutoMileageLogService) SavePhoto(ctx context.Context, autoID, logID int64, reader io.Reader) (*models.AutoMileageLog, error) {
+	auto, err := s.requireAuto(ctx, autoID)
+	if err != nil {
+		return nil, err
+	}
+	current, err := s.storage.GetByID(ctx, autoID, logID)
+	if err != nil {
+		return nil, err
+	}
+	if current == nil {
+		return nil, ErrMileageLogNotFound
+	}
+	if s.photos == nil {
+		return nil, fmt.Errorf("el almacenamiento de fotos no está configurado")
+	}
+	updatedAt, err := s.photos.Save(EntityPhotoMileageLog, logID, reader)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := s.storage.UpdatePhoto(ctx, autoID, logID, &updatedAt)
+	if err != nil {
+		return nil, err
+	}
+	if updated == nil {
+		return nil, ErrMileageLogNotFound
+	}
+	updated.FuelPercent = fuelPercent(updated.FuelLevel, auto.FuelBars)
+	return updated, nil
+}
+
+// DeletePhoto elimina la foto opcional de un registro y limpia su marca.
+func (s *AutoMileageLogService) DeletePhoto(ctx context.Context, autoID, logID int64) (*models.AutoMileageLog, error) {
+	auto, err := s.requireAuto(ctx, autoID)
+	if err != nil {
+		return nil, err
+	}
+	current, err := s.storage.GetByID(ctx, autoID, logID)
+	if err != nil {
+		return nil, err
+	}
+	if current == nil {
+		return nil, ErrMileageLogNotFound
+	}
+	if s.photos != nil {
+		if err := s.photos.Delete(EntityPhotoMileageLog, logID); err != nil {
+			return nil, err
+		}
+	}
+	updated, err := s.storage.UpdatePhoto(ctx, autoID, logID, nil)
+	if err != nil {
+		return nil, err
+	}
+	if updated == nil {
+		return nil, ErrMileageLogNotFound
+	}
+	updated.FuelPercent = fuelPercent(updated.FuelLevel, auto.FuelBars)
+	return updated, nil
+}
+
+// PhotoPath devuelve la ruta de la foto del registro si existe.
+func (s *AutoMileageLogService) PhotoPath(ctx context.Context, autoID, logID int64) (string, error) {
+	if _, err := s.requireAuto(ctx, autoID); err != nil {
+		return "", err
+	}
+	current, err := s.storage.GetByID(ctx, autoID, logID)
+	if err != nil {
+		return "", err
+	}
+	if current == nil {
+		return "", ErrMileageLogNotFound
+	}
+	if s.photos == nil {
+		return "", ErrEntityPhotoNotFound
+	}
+	path := s.photos.Path(EntityPhotoMileageLog, logID)
+	if _, err := os.Stat(path); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", ErrEntityPhotoNotFound
+		}
+		return "", fmt.Errorf("verificar foto del registro de kilometraje: %w", err)
+	}
+	return path, nil
+}
+
+// DeleteAutoPhotos elimina las fotos de los registros de kilometraje de un auto.
+func (s *AutoMileageLogService) DeleteAutoPhotos(ctx context.Context, autoID int64) error {
+	if s.photos == nil {
+		return nil
+	}
+	items, err := s.storage.ListByAuto(ctx, autoID)
+	if err != nil {
+		return err
+	}
+	var firstErr error
+	for _, item := range items {
+		if err := s.photos.Delete(EntityPhotoMileageLog, item.ID); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
+}
+
+func normalizeMileageNote(note *string) (*string, error) {
+	if note == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*note)
+	if trimmed == "" {
+		return nil, nil
+	}
+	if utf8.RuneCountInString(trimmed) > models.MaxAutoMileageNoteLength {
+		return nil, serviceBadRequest("invalid_request", "el comentario no puede superar los 1000 caracteres")
+	}
+	return &trimmed, nil
 }
 
 func (s *AutoMileageLogService) requireAuto(ctx context.Context, autoID int64) (*models.Auto, error) {

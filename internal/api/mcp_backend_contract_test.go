@@ -762,13 +762,15 @@ func TestMCPBackendContract(t *testing.T) {
 
 	// Kilometraje y nivel de combustible (SPEC-192).
 	fuelLevel := 4.5
+	mileageNote := "Demo: cambio de aceite"
 	mileageLog, err := client.CreateMileageLog(requestCtx, 1, mcpapi.AutoMileageLogRequest{
-		Mileage: 15200, RecordedAt: "2026-12-20T09:30", FuelLevel: &fuelLevel,
+		Mileage: 15200, RecordedAt: "2026-12-20T09:30", FuelLevel: &fuelLevel, Note: &mileageNote,
 	})
 	if err != nil {
 		t.Fatalf("CreateMileageLog: %v", err)
 	}
-	if mileageLog.FuelLevel == nil || *mileageLog.FuelLevel != 4.5 || mileageLog.FuelPercent == nil || *mileageLog.FuelPercent != 56.25 {
+	if mileageLog.FuelLevel == nil || *mileageLog.FuelLevel != 4.5 || mileageLog.FuelPercent == nil || *mileageLog.FuelPercent != 56.25 ||
+		mileageLog.Note == nil || *mileageLog.Note != mileageNote {
 		t.Fatalf("registro de kilometraje inesperado: %+v", mileageLog)
 	}
 	mileageLogs, err := client.ListMileageLogs(requestCtx, 1)
@@ -781,9 +783,15 @@ func TestMCPBackendContract(t *testing.T) {
 		t.Fatal("se esperaba mileage_out_of_order")
 	}
 	updatedLevel := 4.0
-	updatedMileage, err := client.UpdateMileageLog(requestCtx, 1, mileageLog.ID, mcpapi.AutoMileageLogRequest{FuelLevel: &updatedLevel})
-	if err != nil || updatedMileage.FuelPercent == nil || *updatedMileage.FuelPercent != 50 {
+	updatedMileage, err := client.UpdateMileageLog(requestCtx, 1, mileageLog.ID, mcpapi.AutoMileageLogRequest{FuelLevel: &updatedLevel, Note: &mileageNote})
+	if err != nil || updatedMileage.FuelPercent == nil || *updatedMileage.FuelPercent != 50 ||
+		updatedMileage.Note == nil || *updatedMileage.Note != mileageNote {
 		t.Fatalf("UpdateMileageLog: %v %+v", err, updatedMileage)
+	}
+	emptyNote := ""
+	clearedMileage, err := client.UpdateMileageLog(requestCtx, 1, mileageLog.ID, mcpapi.AutoMileageLogRequest{Note: &emptyNote})
+	if err != nil || clearedMileage.Note != nil {
+		t.Fatalf("UpdateMileageLog limpiar note: %v %+v", err, clearedMileage)
 	}
 	if err := client.DeleteMileageLog(requestCtx, 1, mileageLog.ID); err != nil {
 		t.Fatalf("DeleteMileageLog: %v", err)

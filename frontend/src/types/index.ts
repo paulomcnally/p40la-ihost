@@ -364,6 +364,8 @@ export interface AutoMileageLog {
   recorded_at: string
   fuel_level: number | null
   fuel_percent: number | null
+  note: string | null
+  photo_updated_at?: string | null
   created_at: string
   updated_at: string
 }
@@ -372,6 +374,7 @@ export interface AutoMileageLogInput {
   mileage: number
   recorded_at: string
   fuel_level?: number
+  note?: string | null
 }
 
 export interface AutoAttachment {

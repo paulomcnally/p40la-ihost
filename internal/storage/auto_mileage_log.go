@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/paulomcnally/p40la-ihost/internal/models"
 )
@@ -19,7 +20,7 @@ func NewAutoMileageLogStorage(db *sql.DB) *AutoMileageLogStorage {
 }
 
 const autoMileageLogColumns = `
-	id, auto_id, mileage, recorded_at, fuel_level, created_at, updated_at`
+	id, auto_id, mileage, recorded_at, fuel_level, note, photo_updated_at, created_at, updated_at`
 
 // ListByAuto devuelve los registros de kilometraje de un auto, del más
 // reciente al más antiguo.
@@ -69,9 +70,9 @@ func (s *AutoMileageLogStorage) GetByID(ctx context.Context, autoID, id int64) (
 // Create inserta un registro y devuelve el detalle.
 func (s *AutoMileageLogStorage) Create(ctx context.Context, autoID int64, input models.AutoMileageLogInput) (*models.AutoMileageLog, error) {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO auto_mileage_logs (auto_id, mileage, recorded_at, fuel_level)
-		VALUES (?, ?, ?, ?)
-	`, autoID, input.Mileage, input.RecordedAt, input.FuelLevel)
+		INSERT INTO auto_mileage_logs (auto_id, mileage, recorded_at, fuel_level, note)
+		VALUES (?, ?, ?, ?, ?)
+	`, autoID, input.Mileage, input.RecordedAt, input.FuelLevel, input.Note)
 	if err != nil {
 		return nil, fmt.Errorf("insertar registro de kilometraje: %w", err)
 	}
@@ -86,9 +87,9 @@ func (s *AutoMileageLogStorage) Create(ctx context.Context, autoID int64, input 
 func (s *AutoMileageLogStorage) Update(ctx context.Context, autoID, id int64, input models.AutoMileageLogInput) (*models.AutoMileageLog, error) {
 	result, err := s.db.ExecContext(ctx, `
 		UPDATE auto_mileage_logs
-		SET mileage = ?, recorded_at = ?, fuel_level = ?, updated_at = CURRENT_TIMESTAMP
+		SET mileage = ?, recorded_at = ?, fuel_level = ?, note = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE auto_id = ? AND id = ?
-	`, input.Mileage, input.RecordedAt, input.FuelLevel, autoID, id)
+	`, input.Mileage, input.RecordedAt, input.FuelLevel, input.Note, autoID, id)
 	if err != nil {
 		return nil, fmt.Errorf("actualizar registro de kilometraje: %w", err)
 	}
@@ -157,19 +158,46 @@ func (s *AutoMileageLogStorage) GetNext(ctx context.Context, autoID int64, recor
 	return item, nil
 }
 
+// UpdatePhoto marca la versión de la foto o la limpia con nil (SPEC-193).
+func (s *AutoMileageLogStorage) UpdatePhoto(ctx context.Context, autoID, id int64, updatedAt *time.Time) (*models.AutoMileageLog, error) {
+	result, err := s.db.ExecContext(ctx, `
+		UPDATE auto_mileage_logs SET photo_updated_at = ? WHERE auto_id = ? AND id = ?
+	`, updatedAt, autoID, id)
+	if err != nil {
+		return nil, fmt.Errorf("actualizar foto del registro de kilometraje: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return nil, fmt.Errorf("verificar foto del registro de kilometraje: %w", err)
+	}
+	if affected == 0 {
+		return nil, nil
+	}
+	return s.GetByID(ctx, autoID, id)
+}
+
 func scanAutoMileageLog(scan func(...any) error) (*models.AutoMileageLog, error) {
 	var item models.AutoMileageLog
 	var fuelLevel sql.NullFloat64
-	var createdAt, updatedAt sql.NullTime
+	var note sql.NullString
+	var photoUpdatedAt, createdAt, updatedAt sql.NullTime
 	if err := scan(
-		&item.ID, &item.AutoID, &item.Mileage, &item.RecordedAt, &fuelLevel,
-		&createdAt, &updatedAt,
+		&item.ID, &item.AutoID, &item.Mileage, &item.RecordedAt, &fuelLevel, &note,
+		&photoUpdatedAt, &createdAt, &updatedAt,
 	); err != nil {
 		return nil, err
 	}
 	if fuelLevel.Valid {
 		value := fuelLevel.Float64
 		item.FuelLevel = &value
+	}
+	if note.Valid {
+		value := note.String
+		item.Note = &value
+	}
+	if photoUpdatedAt.Valid {
+		value := photoUpdatedAt.Time.UTC().Format("2006-01-02T15:04:05Z")
+		item.PhotoUpdatedAt = &value
 	}
 	if createdAt.Valid {
 		item.CreatedAt = createdAt.Time.UTC().Format("2006-01-02T15:04:05Z")

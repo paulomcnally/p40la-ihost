@@ -2,6 +2,7 @@ package autos
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/paulomcnally/p40la-ihost/internal/mcp/api"
@@ -197,5 +198,50 @@ func TestMileageLogsPropagateDomainErrors(t *testing.T) {
 	}
 	if len(result.Content) == 0 {
 		t.Fatalf("el error debe incluir mensaje: %+v", result)
+	}
+}
+
+func TestMileageLogsNoteCreateUpdateList(t *testing.T) {
+	note := "Demo: cambio de aceite"
+	fake := &fakeAPI{mileageLogs: []api.AutoMileageLog{{ID: 7, AutoID: 1, Mileage: 15200, Note: &note}}}
+	tool := newToolset(fake, true)
+
+	_, output, err := tool.mileageLogsList(context.Background(), nil, MileageLogListInput{AutoID: 1})
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if got := output.(MileageLogListOutput); len(got.Items) != 1 || got.Items[0].Note == nil || *got.Items[0].Note != note {
+		t.Fatalf("list note: %+v", got)
+	}
+
+	_, output, err = tool.mileageLogsCreate(context.Background(), nil, MileageLogCreateInput{
+		AutoID: 1, Mileage: 15400, RecordedAt: "2026-12-21T09:30", Note: &note, DryRun: boolPtr(false),
+	})
+	if err != nil {
+		t.Fatalf("create con note: %v", err)
+	}
+	if created := output.(WriteOutput); created.Status != "created" || fake.mileageCreateReq == nil ||
+		fake.mileageCreateReq.Note == nil || *fake.mileageCreateReq.Note != note {
+		t.Fatalf("create note: %+v %+v", created, fake.mileageCreateReq)
+	}
+
+	empty := ""
+	_, output, err = tool.mileageLogsUpdate(context.Background(), nil, MileageLogUpdateInput{
+		AutoID: 1, LogID: 7, Note: &empty, DryRun: boolPtr(false),
+	})
+	if err != nil {
+		t.Fatalf("update solo note: %v", err)
+	}
+	if updated := output.(WriteOutput); updated.Status != "updated" || fake.mileageUpdateReq == nil ||
+		fake.mileageUpdateReq.Note == nil || *fake.mileageUpdateReq.Note != "" {
+		t.Fatalf("update note vacío: %+v %+v", updated, fake.mileageUpdateReq)
+	}
+
+	tooLong := strings.Repeat("x", 1001)
+	result, _, _ := tool.mileageLogsUpdate(context.Background(), nil, MileageLogUpdateInput{
+		AutoID: 1, LogID: 7, Note: &tooLong, DryRun: boolPtr(false),
+	})
+	if result == nil || !result.IsError {
+		t.Fatalf("note > 1000 debería fallar: %+v", result)
 	}
 }
