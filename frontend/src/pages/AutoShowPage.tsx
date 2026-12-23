@@ -41,6 +41,7 @@ import type {
 } from '../types'
 import { resolveCurrency } from '../utils/currency'
 import { autoSubtitle } from '../utils/auto'
+import { latestMileageLog } from '../utils/mileage'
 import { vehicleCapabilities } from '../constants/vehicleTypes'
 import { sortInsurancePolicies } from '../utils/policyCountdown'
 
@@ -423,6 +424,7 @@ export default function AutoShowPage() {
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)
   const showMonthSummary = monthSummary.length > 0 && (fuelYear === 'all' || fuelYear === currentYear)
+  const latestMileage = latestMileageLog(mileageLogs)
 
   return (
     <div>
@@ -446,13 +448,21 @@ export default function AutoShowPage() {
           <div className="min-w-0 p-4 sm:p-6 sm:pr-14">
             <h2 className="text-xl sm:text-2xl font-bold break-words">{auto.brand} {auto.model}</h2>
             <p className="text-text-secondary mt-1 break-words">{autoSubtitle(t, auto)}</p>
-            {(auto.motor || auto.chasis || auto.vin || auto.fuel_type || auto.fuel_bars) && (
+            {(auto.motor || auto.chasis || auto.vin || auto.fuel_type || auto.fuel_bars || latestMileage) && (
               <div className="mt-3 space-y-1 text-sm text-text-secondary">
                 {auto.fuel_type && (
                   <p className="break-words"><span className="font-medium">{t('autos.fuel_type')}:</span> {t(`autos.fuel_types.${auto.fuel_type}`)}</p>
                 )}
                 {auto.fuel_bars && (
                   <p className="break-words"><span className="font-medium">{t('autos.fuel_bars')}:</span> {auto.fuel_bars}</p>
+                )}
+                {latestMileage && (
+                  <p className="break-words">
+                    <span className="font-medium">{t('autos.mileage.latest')}:</span>{' '}
+                    <span className="text-text">{latestMileage.mileage.toLocaleString()} km</span>
+                    {' · '}
+                    {latestMileage.recorded_at.replace('T', ' ')}
+                  </p>
                 )}
                 {auto.motor && (
                   <p className="break-words"><span className="font-medium">{t('autos.motor')}:</span> {auto.motor}</p>
