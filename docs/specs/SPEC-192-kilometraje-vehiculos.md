@@ -1,7 +1,7 @@
 ---
 title: "Kilometraje y nivel de combustible por vehículo"
 id: "SPEC-192"
-status: "in_progress"
+status: "pending_release"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-12-23"
 updated: "2026-12-23"
@@ -11,7 +11,7 @@ github_issue: 195
 # Kilometraje y nivel de combustible por vehículo
 
 **ID**: SPEC-192  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: Arquitecto de Specs (Paperclip)  
 **Creado**: 2026-12-23  
 **Actualizado**: 2026-12-23
@@ -646,3 +646,4 @@ Migraciones declaradas: `auto_mileage_logs` → `0079_auto_mileage_logs.up.sql`,
 | 2026-12-23 | Arquitecto de Specs (Paperclip) | Creación inicial de la especificación |
 | 2026-12-23 | Arquitecto de Specs (Paperclip) | Ampliación: `autos.fuel_bars`, nivel de combustible en barras (medias barras) al registrar kilometraje, `fuel_percent` derivado, tools MCP de configuración y registro; diseño con subagentes UI y MCP |
 | 2026-12-23 | Developer (OpenCode) | Implementación completa en `feature/SPEC-192` (migración 0079, API HTTP, MCP, UI, i18n, tests y docs MCP); estado `in_progress` |
+| 2026-12-23 | DevOps (OpenCode) | Preparación de release: estado `pending_release` |
