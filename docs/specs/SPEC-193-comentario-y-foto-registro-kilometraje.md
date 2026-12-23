@@ -1,17 +1,19 @@
 ---
 title: "Comentario y foto opcionales en el registro de kilometraje"
 id: "SPEC-193"
-status: "pending_release"
+status: "released"
 author: "Arquitecto de Specs (opencode)"
 created: "2026-12-23"
 updated: "2026-12-23"
+release: "v0.5.47 / mcp-v0.6.21 — 2026-12-23 — commit d2e1dbab"
 github_issue: 197
 ---
 
 # Comentario y foto opcionales en el registro de kilometraje
 
 **ID**: SPEC-193  
-**Estado**: pending_release  
+**Estado**: released  
+**Release**: app `v0.5.47` (workflow `51374521836`) y MCP `mcp-v0.6.21` (workflow `51374530433`) — 2026-12-23 — commit `d2e1dbab`
 **Autor**: Arquitecto de Specs (opencode)  
 **Creado**: 2026-12-23  
 **Actualizado**: 2026-12-23
@@ -440,3 +442,4 @@ No se agregan ni modifican operaciones CRUD de otras entidades. `migrations/0080
 | 2026-12-23 | Arquitecto de Specs (opencode) | Creación inicial de la especificación |
 | 2026-12-23 | Developer (opencode) | Implementación en worktree `feature/SPEC-193`; estado `in_progress` |
 | 2026-12-23 | DevOps (opencode) | Validación del usuario satisfactoria; spec preparada para release |
+| 2026-12-23 | DevOps (opencode) | Release `v0.5.47` / `mcp-v0.6.21`; merge `0bc1412e`; bump `d2e1dbab`; issue #197 cerrado |
