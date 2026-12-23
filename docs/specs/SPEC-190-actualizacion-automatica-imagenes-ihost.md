@@ -1,20 +1,22 @@
 ---
 title: "Actualización automática de imágenes Docker en el iHost vía Chrome/CDP"
 id: "SPEC-190"
-status: "pending_release"
+status: "released"
 author: "opencode"
 created: "2026-12-11"
-updated: "2026-12-11"
+updated: "2026-12-23"
+release: "v0.5.45 — 2026-12-11 — merge d6a7f2ad"
 github_issue: 193
 ---
 
 # Actualización automática de imágenes Docker en el iHost vía Chrome/CDP
 
 **ID**: SPEC-190  
-**Estado**: pending_release  
+**Estado**: released  
+**Release**: código en `main` desde el merge `d6a7f2ad` (incluido en app `v0.5.45`; `scripts/` no forma parte del contenido de la imagen, por lo que no generó bump ni tag propio) — 2026-12-11  
 **Autor**: opencode  
 **Creado**: 2026-12-11  
-**Actualizado**: 2026-12-11
+**Actualizado**: 2026-12-23
 
 ---
 
@@ -664,3 +666,4 @@ No se agregan, renombran ni eliminan tools; no cambia `docs/mcp/tools/contracts.
 | 2026-12-11 | QA | PASS en criterios verificables (AGE-133); quedan como gate de release `CA-UPDATE-002/004/005/017/019` y `CA-TEST-USER-FLOW` (login y update real) |
 | 2026-12-11 | Security | APROBADO sin hallazgos bloqueantes (AGE-136); riesgos residuales R1–R6 documentados |
 | 2026-12-11 | DevOps | Preparar release: `pending_release`, merge a `main` y publicación vía `release.sh` |
+| 2026-12-23 | DevOps (opencode) | Release documentado: merge `d6a7f2ad` ya incluido en app `v0.5.45`; sin bump ni tag propio (`scripts/` fuera de la allowlist de imagen); issue #193 cerrado |
