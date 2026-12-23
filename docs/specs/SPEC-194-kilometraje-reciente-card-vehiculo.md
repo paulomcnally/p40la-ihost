@@ -1,7 +1,7 @@
 ---
 title: "Mostrar kilometraje más reciente en la card del vehículo"
 id: "SPEC-194"
-status: "in_progress"
+status: "pending_release"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-12-23"
 updated: "2026-12-23"
@@ -11,7 +11,7 @@ github_issue: 198
 # Mostrar kilometraje más reciente en la card del vehículo
 
 **ID**: SPEC-194  
-**Estado**: draft  
+**Estado**: pending_release  
 **Autor**: Arquitecto de Specs (Paperclip)  
 **Creado**: 2026-12-23  
 **Actualizado**: 2026-12-23
@@ -328,3 +328,4 @@ La card mostraría: `Último kilometraje: 15.200 km · 2026-12-23 10:30` (según
 |-------|-------|-------------|
 | 2026-12-23 | Arquitecto de Specs (Paperclip) | Creación inicial de la especificación |
 | 2026-12-23 | Developer (opencode) | Implementación en worktree `feature/SPEC-194`: helper `latestMileageLog`, línea en la card, i18n es/en, test unitario; `npm test`, `check:ui`, `check:i18n`, `check:numbers`, `build` verdes; `go build ./...` verde (`go test ./...` con fallo preexistente y ajeno de red en `TestBotNewFailsInvalidToken`) |
+| 2026-12-23 | DevOps (opencode) | Preparar release: estado `pending_release`; pruebas manuales no ejecutadas, release ordenado explícitamente por el usuario |
