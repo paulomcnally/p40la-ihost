@@ -99,6 +99,17 @@ type fakeAPI struct {
 	fuelUpdateErr error
 	fuelDeletedID *int64
 
+	mileageLogs      []api.AutoMileageLog
+	mileageLogsErr   error
+	mileageCreateReq *api.AutoMileageLogRequest
+	mileageCreated   *api.AutoMileageLog
+	mileageCreateErr error
+	mileageUpdateReq *api.AutoMileageLogRequest
+	mileageUpdated   *api.AutoMileageLog
+	mileageUpdateErr error
+	mileageDeletedID *int64
+	mileageDeleteErr error
+
 	rentals       []api.AutoRental
 	rentalsErr    error
 	rentalReq     *api.AutoRentalRequest
@@ -171,7 +182,7 @@ func (f *fakeAPI) CreateAuto(_ context.Context, req api.AutoRequest) (*api.Auto,
 	if f.createResult != nil {
 		return f.createResult, nil
 	}
-	return &api.Auto{ID: 5, Year: req.Year, Brand: req.Brand, Model: req.Model, Color: req.Color, Icon: req.Icon, Placa: req.Placa, FuelType: req.FuelType}, nil
+	return &api.Auto{ID: 5, Year: req.Year, Brand: req.Brand, Model: req.Model, Color: req.Color, Icon: req.Icon, Placa: req.Placa, FuelType: req.FuelType, FuelBars: req.FuelBars}, nil
 }
 
 func (f *fakeAPI) DeleteAuto(_ context.Context, id int64) error {
@@ -187,7 +198,7 @@ func (f *fakeAPI) UpdateAuto(_ context.Context, _ int64, req api.AutoRequest) (*
 	if f.updateResult != nil {
 		return f.updateResult, nil
 	}
-	return &api.Auto{ID: 1, Year: req.Year, Brand: req.Brand, Model: req.Model, Color: req.Color}, nil
+	return &api.Auto{ID: 1, Year: req.Year, Brand: req.Brand, Model: req.Model, Color: req.Color, FuelBars: req.FuelBars}, nil
 }
 
 func (f *fakeAPI) ListAvailableServices(context.Context, int64) ([]api.AvailableService, error) {
@@ -411,6 +422,37 @@ func (f *fakeAPI) UpdateFuelLog(_ context.Context, autoID, logID int64, req api.
 func (f *fakeAPI) DeleteFuelLog(_ context.Context, _, logID int64) error {
 	f.fuelDeletedID = &logID
 	return nil
+}
+
+func (f *fakeAPI) ListMileageLogs(context.Context, int64) ([]api.AutoMileageLog, error) {
+	return f.mileageLogs, f.mileageLogsErr
+}
+
+func (f *fakeAPI) CreateMileageLog(_ context.Context, autoID int64, req api.AutoMileageLogRequest) (*api.AutoMileageLog, error) {
+	f.mileageCreateReq = &req
+	if f.mileageCreateErr != nil {
+		return nil, f.mileageCreateErr
+	}
+	if f.mileageCreated != nil {
+		return f.mileageCreated, nil
+	}
+	return &api.AutoMileageLog{ID: 41, AutoID: autoID, Mileage: req.Mileage, RecordedAt: req.RecordedAt, FuelLevel: req.FuelLevel}, nil
+}
+
+func (f *fakeAPI) UpdateMileageLog(_ context.Context, autoID, logID int64, req api.AutoMileageLogRequest) (*api.AutoMileageLog, error) {
+	f.mileageUpdateReq = &req
+	if f.mileageUpdateErr != nil {
+		return nil, f.mileageUpdateErr
+	}
+	if f.mileageUpdated != nil {
+		return f.mileageUpdated, nil
+	}
+	return &api.AutoMileageLog{ID: logID, AutoID: autoID, Mileage: req.Mileage, RecordedAt: req.RecordedAt, FuelLevel: req.FuelLevel}, nil
+}
+
+func (f *fakeAPI) DeleteMileageLog(_ context.Context, _, logID int64) error {
+	f.mileageDeletedID = &logID
+	return f.mileageDeleteErr
 }
 
 func fixedNow() time.Time {

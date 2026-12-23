@@ -33,7 +33,7 @@ func (t *Toolset) deleteAuto(ctx context.Context, _ *mcp.CallToolRequest, input 
 			"dry_run": true,
 			"auto":    autoOutput(current),
 			"warnings": []string{
-				"El borrado elimina también los mantenimientos, inspecciones, cargas de combustible y reclamos del vehículo.",
+				"El borrado elimina también los mantenimientos, inspecciones, cargas de combustible, registros de kilometraje y reclamos del vehículo.",
 				"Si el vehículo tiene pólizas o alquileres, la API rechaza el borrado con auto_has_dependencies.",
 			},
 		})

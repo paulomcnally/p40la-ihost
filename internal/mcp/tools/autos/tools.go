@@ -75,13 +75,14 @@ func (t *Toolset) Register(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "autos_list",
-		Description: "Lista los autos registrados. Permite filtrar por texto en marca, modelo, placa o VIN, o pedir un auto por ID. Solo lectura; no modifica datos.",
+		Description: "Lista los autos registrados. Permite filtrar por texto en marca, modelo, placa o VIN, o pedir un auto por ID; cada auto incluye fuel_bars cuando está configurado. Solo lectura; no modifica datos.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
 	}, t.list)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_create",
-		Description: "Crea un auto con año, marca, modelo, color, ícono, tipo de combustible opcional (gasoline, diesel o electric) " +
+		Description: "Crea un auto con año, marca, modelo, color, ícono, tipo de combustible opcional (gasoline, diesel o electric), " +
+			"fuel_bars opcional (barras del indicador de combustible, entero 2 a 20; solo car y motorcycle no eléctricos) " +
 			"y datos opcionales de motor, chasis, VIN y placa. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true. " +
 			"Mostrá el resumen al usuario y pedí confirmación antes de ejecutar con dry_run=false.",
@@ -90,7 +91,9 @@ func (t *Toolset) Register(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_update",
-		Description: "Actualiza los datos de un auto existente, incluido fuel_type (gasoline, diesel o electric). PUT reemplaza el registro, por eso se envían todos los campos; " +
+		Description: "Actualiza los datos de un auto existente, incluido fuel_type (gasoline, diesel o electric) y fuel_bars " +
+			"(barras del indicador de combustible, entero 2 a 20; si se omite conserva la actual y clear_fuel_bars=true la limpia). " +
+			"PUT reemplaza el registro, por eso se envían todos los campos; " +
 			"motor, chasis, VIN, placa e ícono pueden ir vacíos. " +
 			"dry_run viene activado por defecto; para escribir se requiere P40LA_MCP_ALLOW_WRITES=true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
@@ -99,7 +102,7 @@ func (t *Toolset) Register(server *mcp.Server) {
 	destructiveDelete := true
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "autos_delete",
-		Description: "Elimina un vehículo y su historial (mantenimientos, inspecciones, cargas y reclamos). " +
+		Description: "Elimina un vehículo y su historial (mantenimientos, inspecciones, cargas, registros de kilometraje y reclamos). " +
 			"Requiere auto_id. Con pólizas o alquileres asociados devuelve auto_has_dependencies (409). " +
 			"dry_run viene activado por defecto y la vista previa advierte qué historial se arrastra; para borrar se " +
 			"requiere dry_run=false y P40LA_MCP_ALLOW_WRITES=true.",
@@ -257,6 +260,39 @@ func (t *Toolset) Register(server *mcp.Server) {
 			"con false exige P40LA_MCP_ALLOW_WRITES.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
 	}, t.fuelLogsDelete)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_mileage_logs_list",
+		Description: "Lista los registros de kilometraje de un auto con fecha y hora, kilometraje, nivel de combustible " +
+			"en barras (fuel_level) y porcentaje derivado (fuel_percent). Si se indica log_id devuelve solo ese registro. Solo lectura.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
+	}, t.mileageLogsList)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_mileage_logs_create",
+		Description: "Registra el kilometraje de un auto con auto_id, mileage (entero mayor que cero), recorded_at " +
+			"(fecha y hora local YYYY-MM-DDTHH:MM) y fuel_level opcional en barras, de 1 a fuel_bars en medias barras " +
+			"(por ejemplo 4.5 entre la barra 4 y 5); fuel_level es obligatorio si el auto tiene fuel_bars configurado. " +
+			"Un kilometraje no puede ser inferior a un registro anterior. " +
+			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: notIdempotent, OpenWorldHint: &openWorld},
+	}, t.mileageLogsCreate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_mileage_logs_update",
+		Description: "Edita un registro de kilometraje con merge parcial: mileage, recorded_at y fuel_level en barras " +
+			"(de 1 a fuel_bars en medias barras; si se omite conserva el actual). Requiere auto_id y log_id; los campos " +
+			"omitidos conservan su valor y se revalidan el orden y el rango de combustible. " +
+			"dry_run viene activado por defecto; con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: idempotent, OpenWorldHint: &openWorld},
+	}, t.mileageLogsUpdate)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "auto_mileage_logs_delete",
+		Description: "Elimina un registro de kilometraje. Requiere auto_id y log_id. dry_run viene activado por defecto; " +
+			"con false exige P40LA_MCP_ALLOW_WRITES.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, OpenWorldHint: &openWorld},
+	}, t.mileageLogsDelete)
 }
 
 // writeMode resuelve dry_run (default true) y aplica la compuerta de escritura.

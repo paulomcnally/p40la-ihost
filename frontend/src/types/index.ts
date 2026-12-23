@@ -325,6 +325,7 @@ export interface Auto {
   vin: string
   placa: string
   fuel_type?: AutoFuelType | ''
+  fuel_bars?: number | null
   vehicle_type?: AutoVehicleType
   photo_updated_at?: string | null
   created_at: string
@@ -354,6 +355,23 @@ export interface AutoFuelLogInput {
   amount: number
   currency_id: number
   institution_id: number
+}
+
+export interface AutoMileageLog {
+  id: number
+  auto_id: number
+  mileage: number
+  recorded_at: string
+  fuel_level: number | null
+  fuel_percent: number | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AutoMileageLogInput {
+  mileage: number
+  recorded_at: string
+  fuel_level?: number
 }
 
 export interface AutoAttachment {

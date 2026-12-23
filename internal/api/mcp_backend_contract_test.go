@@ -57,6 +57,7 @@ func TestMCPBackendContract(t *testing.T) {
 	mustExec(`INSERT INTO institutions (name, category_id, scope)
 		VALUES ('Gasolinera Demo', (SELECT id FROM institution_categories WHERE key = 'gas_station'), 'auto')`)
 	mustExec("INSERT INTO autos (year, model, brand, color, placa, fuel_type) VALUES (2024, 'Hilux Demo', 'Toyota Demo', 'white', 'DEMO-001', 'diesel')")
+	mustExec("UPDATE autos SET fuel_bars = 8 WHERE id = 1")
 	mustExec(`INSERT INTO services (scope, auto_id, name, institution, institution_id, currency_id, frequency, suggested_amount, active, icon_key, billing_type, is_recurring)
 		VALUES ('auto', 1, 'Seguro Demo', 'Aseguradora Demo', (SELECT id FROM institutions WHERE name = 'Aseguradora Demo'), 1, 'yearly', 300, 1, 'insurance', 'fixed', 1)`)
 
@@ -144,6 +145,10 @@ func TestMCPBackendContract(t *testing.T) {
 		currencyStorage,
 	)
 	autoFuelLogHandlers := NewAutoFuelLogHandlers(autoFuelLogService)
+	autoMileageLogHandlers := NewAutoMileageLogHandlers(services.NewAutoMileageLogService(
+		storage.NewAutoMileageLogStorage(database),
+		storage.NewAutoStorage(database),
+	))
 
 	debtService := services.NewDebtService(
 		storage.NewDebtStorage(database),
@@ -180,6 +185,7 @@ func TestMCPBackendContract(t *testing.T) {
 		autoService:    autoServiceHandlers,
 		autoInspection: autoInspectionHandlers,
 		autoFuelLog:    autoFuelLogHandlers,
+		autoMileageLog: autoMileageLogHandlers,
 		autoRental:     autoRentalHandlers,
 		budget:         budgetHandlers,
 		debt:           debtHandlers,
@@ -752,6 +758,35 @@ func TestMCPBackendContract(t *testing.T) {
 	}
 	if err := client.DeleteFuelLog(requestCtx, 1, fuelLog.ID); err != nil {
 		t.Fatalf("DeleteFuelLog: %v", err)
+	}
+
+	// Kilometraje y nivel de combustible (SPEC-192).
+	fuelLevel := 4.5
+	mileageLog, err := client.CreateMileageLog(requestCtx, 1, mcpapi.AutoMileageLogRequest{
+		Mileage: 15200, RecordedAt: "2026-12-20T09:30", FuelLevel: &fuelLevel,
+	})
+	if err != nil {
+		t.Fatalf("CreateMileageLog: %v", err)
+	}
+	if mileageLog.FuelLevel == nil || *mileageLog.FuelLevel != 4.5 || mileageLog.FuelPercent == nil || *mileageLog.FuelPercent != 56.25 {
+		t.Fatalf("registro de kilometraje inesperado: %+v", mileageLog)
+	}
+	mileageLogs, err := client.ListMileageLogs(requestCtx, 1)
+	if err != nil || len(mileageLogs) != 1 || mileageLogs[0].ID != mileageLog.ID {
+		t.Fatalf("ListMileageLogs: %v %+v", err, mileageLogs)
+	}
+	if _, err := client.CreateMileageLog(requestCtx, 1, mcpapi.AutoMileageLogRequest{
+		Mileage: 15100, RecordedAt: "2026-12-21T09:30",
+	}); err == nil {
+		t.Fatal("se esperaba mileage_out_of_order")
+	}
+	updatedLevel := 4.0
+	updatedMileage, err := client.UpdateMileageLog(requestCtx, 1, mileageLog.ID, mcpapi.AutoMileageLogRequest{FuelLevel: &updatedLevel})
+	if err != nil || updatedMileage.FuelPercent == nil || *updatedMileage.FuelPercent != 50 {
+		t.Fatalf("UpdateMileageLog: %v %+v", err, updatedMileage)
+	}
+	if err := client.DeleteMileageLog(requestCtx, 1, mileageLog.ID); err != nil {
+		t.Fatalf("DeleteMileageLog: %v", err)
 	}
 
 	rental, err := client.CreateAutoRental(requestCtx, 1, mcpapi.AutoRentalRequest{

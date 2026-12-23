@@ -1,16 +1,16 @@
 ---
 title: "Tools de autos"
 sidebar_position: 5
-description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, autos_delete, la clasificación de vehículos y sus capacidades, el CRUD de mantenimientos y reclamos de seguros, el historial cronológico de reclamos y su evidencia, el registro de inspecciones y seguros, la omisión de años de inspección, los alquileres diarios y las cargas de combustible"
+description: "Referencia de autos_list, autos_inspection_alerts, autos_finance_summary, autos_create, autos_update, autos_delete, la clasificación de vehículos y sus capacidades, el CRUD de mantenimientos y reclamos de seguros, el historial cronológico de reclamos y su evidencia, el registro de inspecciones y seguros, la omisión de años de inspección, los alquileres diarios, las cargas de combustible y el kilometraje con nivel de combustible"
 ---
 
 # Tools de autos
 
-Las treinta y ocho tools —veinticinco de escritura y trece de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Cada vehículo tiene un **tipo** (`vehicle_type`) que decide qué funciones aplican: `car` y `motorcycle` admiten cargas, seguro e inspección; `bicycle`, `e_scooter` y `other` no. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga.
+Las cuarenta y dos tools —veintiocho de escritura y catorce de lectura— operan sobre el parque vehicular y sus registros asociados. El `auto_id` es el mismo que aparece en la URL de la UI, por ejemplo `/autos/1` → `auto_id: 1`; el `service_id` de un seguro es un servicio de auto (`scope=auto`) cuyo destino (`auto_id`) es ese mismo vehículo. Cada vehículo tiene un **tipo** (`vehicle_type`) que decide qué funciones aplican: `car` y `motorcycle` admiten cargas, seguro e inspección; `bicycle`, `e_scooter` y `other` no. Un año de inspección también se puede marcar como **ignorado** cuando el auto no requiere o no puede cumplir ese ciclo: el registro no tiene fecha, centro, costo ni moneda, y se revierte borrándolo. Una **carga de combustible** registra fecha, cantidad, unidad, monto, moneda y la gasolinera donde se cargó; el `fuel_type` del auto (`gasoline`, `diesel` o `electric`) define si puede cargar combustible y cuál se usa cuando se omite en la carga. Un **registro de kilometraje** (`auto_mileage_logs`) guarda el odómetro entero y la fecha y hora, y —cuando el vehículo configura `fuel_bars`— el nivel de combustible en barras (con medias barras) del que se deriva `fuel_percent`.
 
 Cada reclamo de seguro puede registrar además un **historial cronológico** de hechos (`auto_claim_events`) con fecha, título, descripción opcional y **evidencia** adjunta (`auto_claim_event_attachments`): imágenes, PDF y video. El formato es abierto, sin categorías: el título describe el hecho. Los binarios viven en `DATA_DIR/autos/{autoID}/claims/{claimID}/events/{eventID}/` y **nunca** en SQLite; borrar un reclamo elimina en cascada sus eventos y adjuntos y limpia el directorio, y borrar el auto limpia todo el árbol. El MCP lista metadatos y sube archivos pequeños; la descarga se hace por HTTP con `GET /api/autos/{id}/claims/{claim_id}/events/{event_id}/attachments/{attachment_id}`, que soporta `Range` y `?download=1`.
 
-El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/{id}`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/rentals`, `/api/autos/{id}/claims`, `/api/autos/{id}/claims/{claim_id}/events` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
+El MCP no accede a SQLite: cada tool llama a la API HTTP existente (`/api/autos`, `/api/autos/{id}`, `/api/autos/inspection-alerts`, `/api/autos/{id}/maintenances`, `/api/autos/{id}/inspections`, `/api/autos/{id}/inspections/ignored`, `/api/autos/{id}/services`, `/api/autos/{id}/fuel-logs`, `/api/autos/{id}/mileage-logs`, `/api/autos/{id}/mileage-logs/{log_id}`, `/api/autos/{id}/rentals`, `/api/autos/{id}/claims`, `/api/autos/{id}/claims/{claim_id}/events` y `/api/autos/finance/summary`). Las tools validan la **forma** de la entrada; las **reglas de dominio** las valida el backend. Ver [Validaciones de dominio](#validaciones-de-dominio).
 
 ## Clasificación de vehículos y capacidades (SPEC-191)
 
@@ -26,6 +26,25 @@ Cada fila de `autos` tiene un `vehicle_type` (columna nueva de la migración `00
 
 Mantenimiento, alquiler diario, finanzas, foto y VIN o número de serie aplican a **todos** los tipos. Las altas de cargas, inspecciones (alta e ignorar), póliza y reclamo sobre un tipo sin esa capacidad devuelven `capability_not_applicable` (400); las ediciones y bajas de registros históricos siguen permitidas, igual que un mantenimiento o un alquiler. Un `fuel_type` no vacío en un tipo sin combustible devuelve `capability_not_applicable`; un `vehicle_type` fuera del enum devuelve `vehicle_type_invalid` (400). `POST /api/autos` sin `vehicle_type` usa `car` y `PUT` sin `vehicle_type` conserva el actual.
 
+## Kilometraje y nivel de combustible (SPEC-192)
+
+La migración `0079_auto_mileage_logs` agrega la columna nullable `autos.fuel_bars` y crea la tabla `auto_mileage_logs` (índice `idx_auto_mileage_logs_auto_recorded` por `auto_id, recorded_at DESC, id DESC`, FK `auto_id → autos(id)` con `ON DELETE CASCADE`). Un vehículo **puede** configurar `fuel_bars`: la cantidad de barras o líneas del indicador de combustible, entero entre `2` y `20`; `NULL` significa no configurado. Solo aplica a `car` y `motorcycle` con `fuel_type` distinto de `electric`; en el resto (o con `fuel_type=electric`) un `fuel_bars` no nulo devuelve `capability_not_applicable`.
+
+Cada registro de `auto_mileage_logs` guarda `mileage` (entero positivo, kilómetros) y `recorded_at` (fecha y hora local en formato canónico `YYYY-MM-DDTHH:MM`, compatible con `datetime-local`, sin zona horaria) y, solo si el vehículo tiene `fuel_bars`, `fuel_level`:
+
+| Campo | Tipo | Regla |
+|---|---|---|
+| `mileage` | integer | Estrictamente mayor que `0`; decimales, cero, negativos y texto devuelven `invalid_request` |
+| `recorded_at` | string `YYYY-MM-DDTHH:MM` | Fecha y hora local válidas; el orden cronológico es lexicográfico |
+| `fuel_level` | number (REAL) | Nivel en barras, de `1` a `fuel_bars`, múltiplo de `0.5` (medias barras, por ejemplo `4.5`); obligatorio en el alta si el vehículo tiene `fuel_bars` (`fuel_level_required`) y prohibido si `fuel_bars` es `NULL` (`fuel_bars_required`) |
+| `fuel_percent` | number (derivado) | `round(fuel_level / fuel_bars * 100, 2)`; por ejemplo `4.5` con `fuel_bars = 8` → `56.25`; no se persiste y es `null` si falta `fuel_level` o `fuel_bars` |
+
+- **Orden no decreciente**: para cada auto, la secuencia ordenada por `(recorded_at ASC, id ASC)` debe tener `mileage` no decreciente. Un alta o edición que quede por debajo de un registro anterior o por encima de uno posterior devuelve `mileage_out_of_order`.
+- **Medias barras**: `fuel_level` no finito, menor que `1` o que no sea múltiplo de `0.5` (por ejemplo `4.25`) devuelve `invalid_request`; fuera de `1..fuel_bars` (por ejemplo `0`, `8.5` o `9` con `fuel_bars = 8`) devuelve `fuel_level_out_of_range`. El valor mínimo es `1`, nunca `0`.
+- **Cambiar `fuel_bars`**: bajarlo por debajo del máximo `fuel_level` ya registrado devuelve `400 fuel_bars_below_recorded_level`; limpiarlo (`NULL`/`clear_fuel_bars=true`) con registros que tienen `fuel_level` devuelve `409 fuel_bars_in_use`; subirlo se permite y los porcentajes históricos se recalculan con el `fuel_bars` vigente (no hay snapshot por registro).
+- **Cascada**: borrar el auto elimina sus registros de kilometraje por `ON DELETE CASCADE`; `autos_delete` los incluye en la descripción y en los `warnings` del `dry_run`.
+- **Endpoints**: `GET`/`POST /api/autos/{id}/mileage-logs` y `PUT`/`DELETE /api/autos/{id}/mileage-logs/{log_id}`; el detalle de códigos está en [Errores](#errores) y las reglas por tool en [`auto_mileage_logs_list`](#auto_mileage_logs_list), [`auto_mileage_logs_create`](#auto_mileage_logs_create), [`auto_mileage_logs_update`](#auto_mileage_logs_update) y [`auto_mileage_logs_delete`](#auto_mileage_logs_delete).
+
 ## Resumen
 
 | Tool | Tipo | Qué hace | Idempotente |
@@ -35,12 +54,16 @@ Mantenimiento, alquiler diario, finanzas, foto y VIN o número de serie aplican 
 | `auto_rentals_list` | Lectura | Lista los alquileres diarios de un auto | — |
 | `autos_finance_summary` | Lectura | Resumen mensual de ingresos, gastos y pendientes por auto | — |
 | `auto_fuel_logs_list` | Lectura | Lista las cargas de combustible de un auto | — |
+| `auto_mileage_logs_list` | Lectura | Lista los registros de kilometraje de un auto con `fuel_level` y `fuel_percent` | — |
 | `autos_create` | Escritura | Crea un auto | No |
 | `autos_update` | Escritura | Reemplaza los datos de un auto | Sí |
 | `autos_delete` | Escritura | Elimina un vehículo y su historial | No (repetir devuelve `not_found`) |
 | `auto_fuel_logs_create` | Escritura | Registra una carga de combustible | No |
 | `auto_fuel_logs_update` | Escritura | Edita una carga de combustible con merge parcial | Sí |
 | `auto_fuel_logs_delete` | Escritura | Elimina una carga de combustible | No (repetir devuelve `not_found`) |
+| `auto_mileage_logs_create` | Escritura | Registra el kilometraje y el nivel de combustible en barras | No |
+| `auto_mileage_logs_update` | Escritura | Edita un registro de kilometraje con merge parcial | Sí |
+| `auto_mileage_logs_delete` | Escritura | Elimina un registro de kilometraje | No (repetir devuelve `not_found`) |
 | `auto_rentals_create` | Escritura | Crea un alquiler diario | No |
 | `auto_rentals_update` | Escritura | Edita un alquiler diario con merge parcial | Sí |
 | `auto_rentals_delete` | Escritura | Elimina un alquiler diario | No (repetir devuelve `not_found`) |
@@ -105,6 +128,7 @@ Lista los autos registrados, ordenados por marca, modelo e ID. Solo lectura.
       "vin": "VIN0000000000000001",
       "placa": "DEMO-001",
       "fuel_type": "diesel",
+      "fuel_bars": 8,
       "vehicle_type": "car"
     }
   ]
@@ -117,6 +141,7 @@ Lista los autos registrados, ordenados por marca, modelo e ID. Solo lectura.
 - Si se envían `query` y `auto_id`, se aplican ambos filtros.
 - `query` aparece en la salida solo cuando tiene texto.
 - `motor`, `chasis`, `vin`, `placa` y `fuel_type` aparecen solo cuando tienen valor.
+- `fuel_bars` aparece solo cuando el vehículo lo tiene configurado (entero 2..20); es la cantidad de barras del indicador de combustible (SPEC-192).
 - `vehicle_type` es `car`, `motorcycle`, `bicycle`, `e_scooter` u `other`; los autos anteriores a SPEC-191 quedan en `car` por el default de la migración.
 - `fuel_type` es `gasoline`, `diesel`, `electric` o vacío en autos legacy creados antes de SPEC-175. En tipos sin carga de combustible el backend no admite un `fuel_type` nuevo.
 - `count` es la cantidad de autos devueltos, no el total del sistema.
@@ -136,6 +161,7 @@ Crea un auto. No es idempotente: repetir la llamada con los mismos datos crea ot
 | `color` | string | Sí | Código canónico de la paleta |
 | `vehicle_type` | string | No | `car` (default), `motorcycle`, `bicycle`, `e_scooter` u `other` |
 | `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo deja sin tipo. Solo aplica a `car` y `motorcycle` |
+| `fuel_bars` | integer | No | Barras del indicador de combustible, entero 2 a 20; solo aplica a `car` y `motorcycle` con `fuel_type` distinto de `electric` |
 | `icon` | string | No | Ícono; el default depende de `vehicle_type` |
 | `motor` | string | No | Número de motor |
 | `chasis` | string | No | Número de chasis |
@@ -155,6 +181,7 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
   "color": "white",
   "vehicle_type": "motorcycle",
   "fuel_type": "diesel",
+  "fuel_bars": 8,
   "vin": "VIN0000000000000001",
   "placa": "DEMO-001",
   "dry_run": true
@@ -177,6 +204,7 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
     "fuel_type": "diesel",
+    "fuel_bars": 8,
     "vehicle_type": "motorcycle"
   }
 }
@@ -200,6 +228,7 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
     "fuel_type": "diesel",
+    "fuel_bars": 8,
     "vehicle_type": "motorcycle"
   }
 }
@@ -213,8 +242,9 @@ La paleta canónica de `color` es: `white`, `black`, `gray`, `silver`, `red`, `b
 - `vehicle_type` es opcional: si se omite, el vehículo se crea como `car`. Un valor fuera de `car`, `motorcycle`, `bicycle`, `e_scooter` u `other` devuelve `invalid_request`.
 - `icon` por defecto depende del tipo: `car` y `other` → `vehicle`, `motorcycle` → `moto`, `bicycle` → `bicycle`, `e_scooter` → `scooter`.
 - `fuel_type` acepta `gasoline`, `diesel` o `electric`; un valor distinto devuelve `invalid_request`. Vacío crea el auto sin tipo (útil para autos legacy). En un tipo sin carga de combustible (`bicycle`, `e_scooter`, `other`), un `fuel_type` no vacío devuelve `capability_not_applicable`.
+- `fuel_bars` es opcional (entero 2 a 20, default `NULL`) y solo aplica a `car` y `motorcycle` con `fuel_type` distinto de `electric`; en otro tipo o en un auto eléctrico devuelve `capability_not_applicable` (la tool lo detecta antes con `invalid_request`). Un valor fuera de 2..20 devuelve `invalid_request` en la tool o `fuel_bars_invalid` en el backend.
 - Un `year` fuera de rango, marca/modelo/color vacíos o un color fuera de la paleta devuelven `invalid_request`.
-- El preflight de `dry_run` valida forma, rango de año, `vehicle_type` y `fuel_type`, pero **no** la paleta de color: eso lo hace el backend al escribir.
+- El preflight de `dry_run` valida forma, rango de año, `vehicle_type`, `fuel_type` y `fuel_bars`, pero **no** la paleta de color: eso lo hace el backend al escribir.
 
 ## `autos_update`
 
@@ -231,6 +261,8 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
 | `color` | string | Sí | Código canónico de la paleta |
 | `vehicle_type` | string | No | `car`, `motorcycle`, `bicycle`, `e_scooter` u `other`; si se omite conserva el actual |
 | `fuel_type` | string | No | `gasoline`, `diesel` o `electric`; vacío lo limpia. Solo aplica a `car` y `motorcycle` |
+| `fuel_bars` | integer | No | Barras del indicador de combustible, entero 2 a 20; si se omite conserva la actual y `clear_fuel_bars` la limpia |
+| `clear_fuel_bars` | boolean | No | Si es `true` borra `fuel_bars` (`null`); no se puede combinar con `fuel_bars` |
 | `icon` | string | No | Ícono; si se omite conserva el actual |
 | `motor` | string | No | Número de motor; vacío lo limpia |
 | `chasis` | string | No | Número de chasis; vacío lo limpia |
@@ -249,6 +281,7 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
   "color": "black",
   "vehicle_type": "car",
   "fuel_type": "gasoline",
+  "fuel_bars": 8,
   "icon": "vehicle",
   "vin": "VIN0000000000000001",
   "placa": "DEMO-001",
@@ -272,6 +305,7 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
     "fuel_type": "gasoline",
+    "fuel_bars": 8,
     "vehicle_type": "car"
   }
 }
@@ -293,6 +327,7 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
     "vin": "VIN0000000000000001",
     "placa": "DEMO-001",
     "fuel_type": "gasoline",
+    "fuel_bars": 8,
     "vehicle_type": "car"
   }
 }
@@ -303,16 +338,20 @@ Actualiza un auto existente. El endpoint es un `PUT`: reemplaza el registro comp
 - Enviá siempre `year`, `brand`, `model` y `color`: el `PUT` reemplaza el registro.
 - Si omitís `vehicle_type`, la tool envía el campo vacío y el backend **conserva el tipo actual**.
 - Si omitís `icon`, la tool consulta el vehículo y **conserva el ícono actual** (aunque cambie `vehicle_type`).
+- Si omitís `fuel_bars`, la tool consulta el vehículo y **conserva la cantidad actual**; `clear_fuel_bars=true` la limpia (`null`). Enviar `fuel_bars` y `clear_fuel_bars=true` a la vez devuelve `invalid_request`.
 - Si omitís `motor`, `chasis`, `vin`, `placa` o `fuel_type`, se envían vacíos y **se limpian**. Para conservar un valor, reenvialo tal como está.
 - `vehicle_type` solo acepta `car`, `motorcycle`, `bicycle`, `e_scooter` u `other`; un valor distinto devuelve `invalid_request`.
 - `fuel_type` acepta `gasoline`, `diesel` o `electric`; un valor distinto devuelve `invalid_request`. Un auto con cargas registradas puede cambiar de tipo, pero cada carga conserva su propio `fuel_type`.
 - Si el tipo resultante no admite combustible (`bicycle`, `e_scooter`, `other`) y `fuel_type` no está vacío, devuelve `capability_not_applicable`: para dejarlo sin combustible, enviá `fuel_type` vacío en la misma edición.
+- `fuel_bars` solo aplica a `car` y `motorcycle` con `fuel_type` distinto de `electric`: en otro tipo o en un eléctrico, un `fuel_bars` resultante no nulo devuelve `capability_not_applicable`; al cambiar a otro tipo o a eléctrico, enviá `clear_fuel_bars=true` si había `fuel_bars`.
+- Un `fuel_bars` fuera de 2..20 devuelve `invalid_request` en la tool o `fuel_bars_invalid` en el backend.
+- Bajar `fuel_bars` por debajo del máximo `fuel_level` ya registrado en el historial de kilometraje devuelve `400 fuel_bars_below_recorded_level`; limpiarlo (`clear_fuel_bars=true` o `fuel_bars: null` en HTTP) con registros que tienen `fuel_level` devuelve `409 fuel_bars_in_use`.
 - En `dry_run`, la tool consulta el auto: un `auto_id` inexistente devuelve `not_found` sin escribir.
 - Es idempotente: repetir el mismo `PUT` deja el auto en el mismo estado.
 
 ## `autos_delete`
 
-Elimina un vehículo y **arrastra** su historial: mantenimientos, inspecciones mecánicas, cargas de combustible y reclamos de seguro (con sus eventos y evidencia). Tiene `dry_run=true` por defecto.
+Elimina un vehículo y **arrastra** su historial: mantenimientos, inspecciones mecánicas, cargas de combustible, registros de kilometraje y reclamos de seguro (con sus eventos y evidencia). Tiene `dry_run=true` por defecto.
 
 ### Entrada
 
@@ -350,7 +389,7 @@ La vista previa consulta el vehículo y advierte qué historial se arrastra; no 
     "vehicle_type": "car"
   },
   "warnings": [
-    "El borrado elimina también los mantenimientos, inspecciones, cargas de combustible y reclamos del vehículo.",
+    "El borrado elimina también los mantenimientos, inspecciones, cargas de combustible, registros de kilometraje y reclamos del vehículo.",
     "Si el vehículo tiene pólizas o alquileres, la API rechaza el borrado con auto_has_dependencies."
   ]
 }
@@ -372,7 +411,7 @@ La vista previa consulta el vehículo y advierte qué historial se arrastra; no 
 - El preflight de `dry_run` **no** verifica dependencias: las detecta el `DELETE` al escribir.
 - Con `dry_run=false` y la compuerta activa llama a `DELETE /api/autos/{id}` y devuelve `status: deleted`.
 - Si el vehículo tiene pólizas (`auto_services`), alquileres (`auto_rentals`) o es destino de un servicio `scope=auto`, la API responde `409 auto_has_dependencies` y no borra: eliminá o desasociá esos registros primero.
-- El borrado arrastra mantenimientos, inspecciones, cargas y reclamos; los reclamos eliminan en cascada sus eventos y su evidencia, y se limpia el directorio del vehículo en el volumen de datos.
+- El borrado arrastra mantenimientos, inspecciones, cargas, registros de kilometraje (`auto_mileage_logs` por `ON DELETE CASCADE`) y reclamos; los reclamos eliminan en cascada sus eventos y su evidencia, y se limpia el directorio del vehículo en el volumen de datos.
 - Con `P40LA_MCP_ALLOW_WRITES=false` y `dry_run=false` devuelve `writes_disabled` sin llamar a la API.
 - **No es idempotente**: un segundo `DELETE` del mismo `auto_id` devuelve `not_found`.
 
@@ -650,6 +689,253 @@ Elimina una carga de combustible. Tiene `dry_run=true` por defecto.
 - `dry_run=true` (default) no llama al `DELETE` y devuelve exactamente `auto_id` y `log_id`.
 - Con `dry_run=false` y la compuerta activa elimina la carga y devuelve `status: "deleted"`.
 - Un `auto_id` o un `log_id` inexistente, o una carga de otro auto, devuelve `not_found` sin escribir.
+- **No es idempotente**: repetir el borrado devuelve `not_found`.
+
+## `auto_mileage_logs_list`
+
+Lista los registros de kilometraje de un auto, del más reciente al más antiguo (`recorded_at DESC, id DESC`), con el nivel de combustible en barras y el porcentaje derivado. Solo lectura.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `log_id` | integer | No | Si se indica, devuelve solo ese registro de kilometraje |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1
+}
+```
+
+### Salida
+
+```json
+{
+  "auto_id": 1,
+  "count": 1,
+  "items": [
+    {
+      "id": 1,
+      "auto_id": 1,
+      "mileage": 15200,
+      "recorded_at": "2026-12-20T09:30",
+      "fuel_level": 4.5,
+      "fuel_percent": 56.25,
+      "created_at": "2026-12-20T09:31:00Z",
+      "updated_at": "2026-12-20T09:31:00Z"
+    }
+  ]
+}
+```
+
+`fuel_percent` es derivado: `round(fuel_level / fuel_bars * 100, 2)`; con el vehículo de ejemplo (`fuel_bars: 8`) y `fuel_level: 4.5` da `56.25`.
+
+### Reglas
+
+- Ordena por `recorded_at` descendente y desempata por `id` descendente; `count` es la cantidad de registros devueltos, no el total del sistema.
+- Cada registro incluye `fuel_level` (barras, medias barras) y `fuel_percent` derivado; ambos son `null` si el vehículo no tiene `fuel_bars` o el registro no tiene nivel.
+- `fuel_percent` no se persiste: se calcula con el `fuel_bars` vigente del vehículo; si se cambia `fuel_bars`, los porcentajes históricos se recalculan.
+- Sin registros devuelve `count: 0` e `items: []`.
+- `log_id` se filtra sobre los registros del auto: un ID de otro vehículo devuelve `count: 0`, no un error.
+- Un `auto_id` inexistente devuelve `not_found`.
+- No modifica datos y no depende de la compuerta de escritura.
+
+## `auto_mileage_logs_create`
+
+Registra el kilometraje de un vehículo y, si el vehículo tiene `fuel_bars` configurado, el nivel de combustible en barras. Es la tool de registro de kilometraje. **No es idempotente**: repetir la llamada con los mismos datos crea otro registro.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `mileage` | integer | Sí | Kilometraje en kilómetros; entero estrictamente mayor que `0` |
+| `recorded_at` | string `YYYY-MM-DDTHH:MM` | Sí | Fecha y hora local (compatible con `datetime-local`); no puede quedar vacía |
+| `fuel_level` | number | Condicional | Nivel de combustible en barras, de `1` a `fuel_bars` y múltiplo de `0.5` (por ejemplo `4.5`); obligatorio si el auto tiene `fuel_bars` |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "mileage": 15200,
+  "recorded_at": "2026-12-20T09:30",
+  "fuel_level": 4.5,
+  "dry_run": true
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "planned": {
+    "mileage": 15200,
+    "recorded_at": "2026-12-20T09:30",
+    "fuel_level": 4.5
+  }
+}
+```
+
+### Salida con escritura
+
+```json
+{
+  "status": "created",
+  "dry_run": false,
+  "mileage_log": {
+    "id": 1,
+    "auto_id": 1,
+    "mileage": 15200,
+    "recorded_at": "2026-12-20T09:30",
+    "fuel_level": 4.5,
+    "fuel_percent": 56.25,
+    "created_at": "2026-12-20T09:31:00Z",
+    "updated_at": "2026-12-20T09:31:00Z"
+  }
+}
+```
+
+### Reglas
+
+- `auto_id` debe ser mayor que `0`; `mileage` entero mayor que `0` (cero, negativos, decimales y texto devuelven `invalid_request`); `recorded_at` no vacía y con formato `YYYY-MM-DDTHH:MM` válido (inválida o vacía devuelve `invalid_request`).
+- **Orden no decreciente**: el nuevo `mileage` no puede ser inferior al de un registro anterior (`recorded_at` menor, desempatado por `id`) ni superior al de un registro posterior; la violación devuelve `mileage_out_of_order`. Valores iguales se aceptan.
+- Si el vehículo tiene `fuel_bars`, `fuel_level` es **obligatorio** (`fuel_level_required`), debe estar entre `1` y `fuel_bars` (`fuel_level_out_of_range`; el mínimo es `1`, nunca `0`) y ser múltiplo de `0.5` (`invalid_request` si no lo es o no es finito). El backend devuelve `fuel_percent` derivado.
+- Si el vehículo **no** tiene `fuel_bars` y se envía `fuel_level`, devuelve `fuel_bars_required`. En vehículos sin capacidad de combustible o eléctricos, `fuel_level` se omite y un valor no nulo devuelve `capability_not_applicable`.
+- `fuel_level` se valida en la tool con `fuel_level >= 1` y múltiplo de `0.5` (por ejemplo `4.5`); el resto de las reglas las valida el backend.
+- `dry_run=true` (default) no llama al `POST` y devuelve el cuerpo planificado; con `dry_run=false` y la compuerta activa (`P40LA_MCP_ALLOW_WRITES=true`) crea el registro.
+- Un `auto_id` inexistente devuelve `not_found`.
+- **No es idempotente**: repetir el alta crea otro registro; verificá con `auto_mileage_logs_list` antes de reintentar.
+
+## `auto_mileage_logs_update`
+
+Edita un registro de kilometraje existente con **merge parcial**: lo omitido conserva su valor actual. Requiere `auto_id` y `log_id`.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `log_id` | integer | Sí | ID del registro de kilometraje; debe ser mayor que `0` |
+| `mileage` | integer | No | Nuevo kilometraje; entero mayor que `0` |
+| `recorded_at` | string `YYYY-MM-DDTHH:MM` | No | Nueva fecha y hora local; no puede quedar vacía |
+| `fuel_level` | number | No | Nuevo nivel en barras, de `1` a `fuel_bars` en medias barras; si se omite conserva el actual |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+Al menos uno de `mileage`, `recorded_at` o `fuel_level` debe enviarse. `fuel_level` no se puede limpiar con `null`: si se omite conserva el valor actual.
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "log_id": 1,
+  "mileage": 15400,
+  "fuel_level": 5,
+  "dry_run": false
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "planned": {
+    "mileage": 15400,
+    "fuel_level": 5
+  }
+}
+```
+
+`dry_run` devuelve solo los campos del cuerpo que se enviarían, sin consultar el registro actual; el backend hace el merge al escribir.
+
+### Salida con escritura
+
+```json
+{
+  "status": "updated",
+  "dry_run": false,
+  "mileage_log": {
+    "id": 1,
+    "auto_id": 1,
+    "mileage": 15400,
+    "recorded_at": "2026-12-20T09:30",
+    "fuel_level": 5,
+    "fuel_percent": 62.5,
+    "created_at": "2026-12-20T09:31:00Z",
+    "updated_at": "2026-12-21T08:15:00Z"
+  }
+}
+```
+
+### Reglas
+
+- La tool exige `auto_id` y `log_id` mayores que `0` y al menos un campo editable; `mileage` debe ser mayor que `0`, `recorded_at` no puede quedar vacío y `fuel_level` debe ser `>= 1` y múltiplo de `0.5`.
+- El backend completa los campos omitidos con el registro actual y revalida el conjunto: formato de fecha, orden no decreciente (`mileage_out_of_order`, excluyendo el propio registro), rango y aplicabilidad de `fuel_level` (`fuel_level_out_of_range`, `fuel_bars_required`, `capability_not_applicable`) y múltiplo de `0.5` (`invalid_request`).
+- El `fuel_percent` devuelto se recalcula con el `fuel_bars` vigente del vehículo.
+- Con `dry_run=false`, un `auto_id` o `log_id` inexistente, o un registro de otro auto, devuelve `not_found` sin escribir.
+- Es idempotente: repetir la misma edición deja el registro en el mismo estado.
+
+## `auto_mileage_logs_delete`
+
+Elimina un registro de kilometraje. Tiene `dry_run=true` por defecto.
+
+### Entrada
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `auto_id` | integer | Sí | ID del auto; debe ser mayor que `0` |
+| `log_id` | integer | Sí | ID del registro de kilometraje; debe ser mayor que `0` |
+| `dry_run` | boolean | No | `true` por defecto: previsualiza sin escribir |
+
+### Ejemplo
+
+```json
+{
+  "auto_id": 1,
+  "log_id": 1
+}
+```
+
+### Salida con `dry_run`
+
+```json
+{
+  "status": "planned",
+  "dry_run": true,
+  "planned": {
+    "auto_id": 1,
+    "log_id": 1
+  }
+}
+```
+
+`dry_run` no consulta la API: no verifica que el registro exista. La baja real confirma la existencia.
+
+### Salida con escritura
+
+```json
+{
+  "status": "deleted",
+  "dry_run": false,
+  "auto_id": 1,
+  "log_id": 1
+}
+```
+
+### Reglas
+
+- `dry_run=true` (default) no llama al `DELETE` y devuelve exactamente `auto_id` y `log_id`.
+- Con `dry_run=false` y la compuerta activa (`P40LA_MCP_ALLOW_WRITES=true`) elimina el registro y devuelve `status: "deleted"`.
+- Un `auto_id` o un `log_id` inexistente, o un registro de otro auto, devuelve `not_found` sin escribir.
 - **No es idempotente**: repetir el borrado devuelve `not_found`.
 
 ## `auto_rentals_list`
@@ -2254,7 +2540,7 @@ Elimina una evidencia de un evento y su archivo. Tiene `dry_run=true` por defect
 
 ## Compuerta de escritura
 
-Las veinticinco tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
+Las veintiocho tools de escritura comparten la misma compuerta. `dry_run` viene activado por defecto y no requiere permisos de escritura.
 
 | Transporte | Lectura y `dry_run=true` | `dry_run=false` |
 |---|---|---|
@@ -2279,11 +2565,11 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 
 | Código | Cuándo |
 |---|---|
-| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id`/`log_id`/`institution_id`/`event_id`/`attachment_id` menores o iguales a `0`, `inspection_year` fuera del rango permitido, o un auto/moneda/institución inexistente que rechaza la API. En cargas de combustible también cubre `filled_on` mal formada, `quantity`/`amount` no positivos, `unit` fuera de `liters`/`gallons`, `fuel_type` fuera de `gasoline`/`diesel`, auto eléctrico y `institution_id` que no es una gasolinera. En eventos de reclamo cubre título vacío o de más de 120 caracteres, descripción de más de 2000, `data_base64` inválido o de más de 512 KiB decodificados |
+| `invalid_request` | Campos faltantes o fuera de rango: `year` fuera de 1900–2100, color fuera de la paleta, `mileage` negativo, más de 20 líneas, `item_type` inválido, cobertura inválida, póliza o aseguradora vacías, `auto_id`/`rental_id`/`currency_id`/`log_id`/`institution_id`/`event_id`/`attachment_id` menores o iguales a `0`, `inspection_year` fuera del rango permitido, o un auto/moneda/institución inexistente que rechaza la API. En cargas de combustible también cubre `filled_on` mal formada, `quantity`/`amount` no positivos, `unit` fuera de `liters`/`gallons`, `fuel_type` fuera de `gasoline`/`diesel`, auto eléctrico y `institution_id` que no es una gasolinera. En kilometraje cubre `mileage` no entero positivo, `recorded_at` vacía o con formato inválido, `fuel_level` no finito, menor que `1` o no múltiplo de `0.5`, `fuel_bars` fuera de 2..20, y `fuel_bars` combinado con `clear_fuel_bars=true`. En eventos de reclamo cubre título vacío o de más de 120 caracteres, descripción de más de 2000, `data_base64` inválido o de más de 512 KiB decodificados |
 | `invalid_date` | `performed_at` no tiene formato `YYYY-MM-DD` o es futura; en alquileres, `start_date`/`end_date` mal formadas o `end_date` anterior a `start_date`; en eventos de reclamo, `event_on` mal formada, futura o anterior al hecho del reclamo |
 | `invalid_value` | `daily_amount` negativo o `status` de alquiler fuera de `pending`/`paid` |
 | `invalid_period` | `year` fuera de `2000..2100` o `month` fuera de `1..12` en `autos_finance_summary` |
-| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto; en cargas de combustible, `log_id` no pertenece al auto; en eventos de reclamo, `event_id` no pertenece al reclamo; en `autos_delete`, el vehículo ya se borró |
+| `not_found` | El `auto_id` no existe o el registro referenciado no se encuentra; en alquileres, `rental_id` no pertenece al auto; en cargas de combustible o kilometraje, `log_id` no pertenece al auto; en eventos de reclamo, `event_id` no pertenece al reclamo; en `autos_delete`, el vehículo ya se borró |
 | `prerequisite_missing` | El `service_id` no está disponible para asociar al auto: no es un servicio `scope=auto` del mismo vehículo con institución visible para autos, o ya no está en la lista de disponibles |
 | `already_exists` | El auto ya tiene ese `service_id` como seguro |
 | `inspection_year_conflict` | El año de inspección ya tiene una inspección aprobada o un registro ignorado |
@@ -2295,8 +2581,15 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 | `auth_failed` | API key inválida, revocada o rotada |
 | `upstream_error` | La API no responde o hay un error de red |
 | `institution_category` | La institución no es un taller (mantenimiento) ni un centro de inspección mecánica (inspección) |
-| `capability_not_applicable` | La función no aplica al `vehicle_type`: cargas, póliza, reclamo o inspección en `bicycle`, `e_scooter` u `other`; o `fuel_type` no vacío en un tipo sin combustible. También lo devuelve `services_create`/`services_update` al mover un servicio `scope=auto` a un vehículo sin seguro |
+| `capability_not_applicable` | La función no aplica al `vehicle_type`: cargas, póliza, reclamo o inspección en `bicycle`, `e_scooter` u `other`; o `fuel_type` no vacío en un tipo sin combustible; o `fuel_bars`/`fuel_level` en un tipo sin `fuelLogs` o en un `fuel_type=electric`. También lo devuelve `services_create`/`services_update` al mover un servicio `scope=auto` a un vehículo sin seguro |
 | `vehicle_type_invalid` | La API rechaza un `vehicle_type` fuera de `car`, `motorcycle`, `bicycle`, `e_scooter` y `other`. La tool lo detecta antes con `invalid_request` |
+| `fuel_bars_invalid` | `fuel_bars` fuera de 2..20 o no entero |
+| `fuel_bars_in_use` | `autos_update` intenta limpiar `fuel_bars` (409) cuando el vehículo tiene registros de kilometraje con `fuel_level` |
+| `fuel_bars_below_recorded_level` | `autos_update` intenta bajar `fuel_bars` por debajo del máximo `fuel_level` ya registrado en el historial |
+| `fuel_level_required` | `auto_mileage_logs_create` omite `fuel_level` en un vehículo con `fuel_bars` configurado |
+| `fuel_bars_required` | Se envía `fuel_level` en un vehículo sin `fuel_bars` configurado |
+| `fuel_level_out_of_range` | `fuel_level` está fuera de `1..fuel_bars` (el mínimo es `1`, nunca `0`) |
+| `mileage_out_of_order` | El kilometraje nuevo o editado rompe la secuencia no decreciente por `(recorded_at, id)` |
 | `auto_has_dependencies` | `autos_delete` no borra el vehículo porque tiene pólizas, alquileres o es destino de un servicio `scope=auto` (409) |
 
 ## Validaciones de dominio
@@ -2304,7 +2597,9 @@ Los errores de negocio devuelven `isError=true` y un objeto `{error, message, hi
 Las tools son adaptadores delgados: validan forma y hacen el preflight de `dry_run`, pero **la fuente de verdad es el backend**. Un cambio en estas reglas se refleja en el MCP sin modificar las tools.
 
 - **Auto**: marca, modelo y color obligatorios; color de la paleta canónica; año entre 1900 y 2100; `fuel_type` opcional (`gasoline`, `diesel`, `electric` o vacío) y `vehicle_type` (`car` por defecto, `motorcycle`, `bicycle`, `e_scooter` u `other`). La matriz de capacidades limita cargas, seguro y inspección a `car` y `motorcycle`; las altas o movimientos no aplicables devuelven `capability_not_applicable`, mientras que las ediciones y bajas del historial siguen permitidas. `POST` sin `vehicle_type` usa `car`, `PUT` sin `vehicle_type` conserva el actual y `PUT` sin `icon` conserva el ícono actual. Un valor fuera del enum devuelve `vehicle_type_invalid`.
-- **Borrado de auto**: arrastra mantenimientos, inspecciones, cargas y reclamos; se rechaza con `auto_has_dependencies` si tiene pólizas (`auto_services`), alquileres (`auto_rentals`) o es destino de un servicio `scope=auto`, y repetir el `DELETE` devuelve `not_found`.
+- **`fuel_bars` del vehículo**: entero 2..20 o `NULL`; solo aplica a `car` y `motorcycle` con `fuel_type` distinto de `electric` (`capability_not_applicable` en el resto). `POST` sin el campo lo deja `NULL`. En el MCP, `autos_update` conserva el valor si se omite y lo limpia con `clear_fuel_bars=true`; combinar `fuel_bars` y `clear_fuel_bars=true` devuelve `invalid_request`. Bajar `fuel_bars` por debajo del máximo `fuel_level` registrado devuelve `fuel_bars_below_recorded_level`; limpiarlo con registros con `fuel_level` devuelve `fuel_bars_in_use` (409). Subirlo se permite y los porcentajes históricos se recalculan con el `fuel_bars` vigente.
+- **Borrado de auto**: arrastra mantenimientos, inspecciones, cargas, registros de kilometraje y reclamos; se rechaza con `auto_has_dependencies` si tiene pólizas (`auto_services`), alquileres (`auto_rentals`) o es destino de un servicio `scope=auto`, y repetir el `DELETE` devuelve `not_found`.
+- **Kilometraje y nivel de combustible**: `mileage` entero mayor que `0`; `recorded_at` en formato canónico `YYYY-MM-DDTHH:MM` (hora local, sin zona horaria); secuencia de `mileage` no decreciente al ordenar por `(recorded_at ASC, id ASC)` — un alta o edición fuera de orden devuelve `mileage_out_of_order`. Con `fuel_bars` configurado, el alta exige `fuel_level` (`fuel_level_required`) entre `1` y `fuel_bars` (`fuel_level_out_of_range`) y múltiplo de `0.5` (`invalid_request`); sin `fuel_bars`, enviar `fuel_level` devuelve `fuel_bars_required` y en tipos sin combustible o eléctricos `capability_not_applicable`. `fuel_percent = round(fuel_level / fuel_bars * 100, 2)` es derivado y no se persiste. En la edición (`PUT`) el omitido conserva el valor actual y `fuel_level` no se puede limpiar con `null`. Repetir un `DELETE` devuelve `not_found`.
 - **Carga de combustible**: fecha `YYYY-MM-DD`, `quantity` y `amount` mayores que `0`, `unit` `liters`/`gallons`, `fuel_type` `gasoline`/`diesel` (si se omite se toma el del auto), moneda existente y gasolinera con categoría `gas_station` y ámbito `auto`/`both`. Solo aplica a `car` y `motorcycle` (`capability_not_applicable` en el resto). Un auto `electric` no registra cargas; una carga histórica sigue siendo editable aunque la institución cambie de categoría, porque la categoría solo se revalida cuando cambia `institution_id`.
 - **Mantenimiento**: fecha no futura, kilometraje no negativo, moneda existente e institución de categoría taller.
 - **Inspección**: fecha no futura, resultado `approved`/`rejected`, año entre `auto.year + 2` y `performed_at.year + 1`, institución de categoría inspección mecánica. Solo aplica a `car` y `motorcycle` (`capability_not_applicable` en el resto). Un año se puede **ignorar** entre `auto.year + 2` y el año actual, siempre que no tenga una aprobada ni otro ignorado; una rechazada sí se puede ignorar. El registro ignorado no tiene fecha, centro, costo, moneda ni adjuntos, y su motivo se guarda en `notes`.
@@ -2371,14 +2666,15 @@ Es la forma más rápida de responder «¿qué autos tienen inspección pendient
 
 ## Flujo recomendado para un agente
 
-1. `autos_list` para ubicar el `auto_id` y su `vehicle_type`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección, `auto_fuel_logs_list` para las cargas de combustible y `autos_finance_summary` para el resumen del mes. Las cargas, el seguro y la inspección solo existen para `car` y `motorcycle`.
+1. `autos_list` para ubicar el `auto_id` y su `vehicle_type`; `auto_rentals_list` para ver sus alquileres, `auto_inspections_list` para revisar los años de inspección, `auto_fuel_logs_list` para las cargas de combustible, `auto_mileage_logs_list` para el kilometraje y el nivel de combustible y `autos_finance_summary` para el resumen del mes. Las cargas, el seguro y la inspección solo existen para `car` y `motorcycle`; `fuel_bars` solo aplica a `car` y `motorcycle` no eléctricos.
 2. Para el historial de un reclamo, ubicarlo con `auto_claims_list` y leerlo con `auto_claim_events_list`; creá el hecho con `auto_claim_events_create` y adjuntá evidencia pequeña con `auto_claim_event_attachment_add`. Los videos se suben desde la UI.
 3. Para una carga de combustible, verificar el `fuel_type` del auto con `autos_list` y resolver la gasolinera con `entities_search` (`entity: "institution"`, `scope: "auto"`).
-4. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
-5. Pedir confirmación explícita.
-6. Repetir con `dry_run=false` y la compuerta activa.
-7. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
-8. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list`, `auto_fuel_logs_list`, `auto_claim_events_list` o volviendo a consultar en la UI.
-9. Para borrar un vehículo, previsualizar con `autos_delete` (`auto` y `warnings`), confirmar y repetir con `dry_run=false`; si tiene pólizas o alquileres, resolver primero `auto_has_dependencies`.
+4. Para registrar kilometraje, verificar `fuel_bars` con `autos_list`; si el vehículo lo tiene, enviar `fuel_level` en barras (medias barras, por ejemplo `4.5`) y respetar el orden no decreciente del odómetro.
+5. Llamar la tool de escritura con `dry_run` (default) y mostrar el plan al usuario.
+6. Pedir confirmación explícita.
+7. Repetir con `dry_run=false` y la compuerta activa.
+8. En mantenimientos, revisar `partial` y `warnings` si alguna línea falló.
+9. Verificar el resultado con `autos_list`, `auto_rentals_list`, `auto_inspections_list`, `auto_fuel_logs_list`, `auto_mileage_logs_list`, `auto_claim_events_list` o volviendo a consultar en la UI.
+10. Para borrar un vehículo, previsualizar con `autos_delete` (`auto` y `warnings`), confirmar y repetir con `dry_run=false`; si tiene pólizas o alquileres, resolver primero `auto_has_dependencies`.
 
-`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create`, `auto_rentals_delete`, `auto_fuel_logs_create`, `auto_claim_events_create` y `autos_delete` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año; repetir `autos_delete`, `auto_rentals_delete`, `auto_fuel_logs_delete` o `auto_claim_events_delete` devuelve `not_found`; repetir `auto_claim_event_attachment_delete` devuelve `attachment_not_found`. `autos_update`, `auto_rentals_update`, `auto_fuel_logs_update` y `auto_claim_events_update` sí son idempotentes; `auto_claim_event_attachment_add` deduplica por `sha256` y devuelve `duplicate`.
+`autos_create`, `autos_maintenance_register`, `autos_inspection_register`, `auto_inspections_ignore`, `auto_rentals_create`, `auto_rentals_delete`, `auto_fuel_logs_create`, `auto_mileage_logs_create`, `auto_claim_events_create` y `autos_delete` no son idempotentes: no repitas a ciegas una escritura que no sabés si llegó a completarse. Repetir `auto_inspections_ignore` devuelve `inspection_year_conflict` y no duplica el año; repetir `autos_delete`, `auto_rentals_delete`, `auto_fuel_logs_delete`, `auto_mileage_logs_delete` o `auto_claim_events_delete` devuelve `not_found`; repetir `auto_claim_event_attachment_delete` devuelve `attachment_not_found`. `autos_update`, `auto_rentals_update`, `auto_fuel_logs_update`, `auto_mileage_logs_update` y `auto_claim_events_update` sí son idempotentes; `auto_claim_event_attachment_add` deduplica por `sha256` y devuelve `duplicate`.

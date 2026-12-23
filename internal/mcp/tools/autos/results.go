@@ -29,6 +29,7 @@ type AutoOutput struct {
 	VIN         string `json:"vin,omitempty"`
 	Placa       string `json:"placa,omitempty"`
 	FuelType    string `json:"fuel_type,omitempty"`
+	FuelBars    *int64 `json:"fuel_bars,omitempty"`
 	VehicleType string `json:"vehicle_type,omitempty"`
 }
 
@@ -46,6 +47,7 @@ type WriteOutput struct {
 	Schedule    *api.InspectionSchedule `json:"schedule,omitempty"`
 	Insurance   *api.Insurance          `json:"insurance,omitempty"`
 	FuelLog     *api.AutoFuelLog        `json:"fuel_log,omitempty"`
+	MileageLog  *api.AutoMileageLog     `json:"mileage_log,omitempty"`
 	Claim       *api.ClaimDetail        `json:"claim,omitempty"`
 }
 
@@ -65,6 +67,7 @@ func autoOutput(auto *api.Auto) *AutoOutput {
 		VIN:         auto.VIN,
 		Placa:       auto.Placa,
 		FuelType:    auto.FuelType,
+		FuelBars:    auto.FuelBars,
 		VehicleType: auto.VehicleType,
 	}
 }
@@ -110,6 +113,20 @@ func hintForCode(code string) string {
 		return "El vehículo tiene pólizas o alquileres asociados. Eliminá esos registros antes de borrarlo."
 	case "vehicle_type_invalid":
 		return "vehicle_type debe ser car, motorcycle, bicycle, e_scooter u other."
+	case "fuel_bars_invalid":
+		return "fuel_bars debe ser un entero entre 2 y 20; solo aplica a car y motorcycle no eléctricos."
+	case "fuel_bars_in_use":
+		return "El vehículo tiene registros de kilometraje con nivel de combustible; no se pueden quitar las barras."
+	case "fuel_bars_below_recorded_level":
+		return "El nuevo fuel_bars no puede ser menor que el máximo fuel_level ya registrado; revisá auto_mileage_logs_list."
+	case "fuel_level_required":
+		return "El vehículo tiene fuel_bars configurado: enviá fuel_level entre 1 y fuel_bars (en medios, por ejemplo 4.5)."
+	case "fuel_bars_required":
+		return "Configurá fuel_bars en el vehículo con autos_update antes de registrar fuel_level."
+	case "fuel_level_out_of_range":
+		return "fuel_level debe estar entre 1 y fuel_bars (en medios, por ejemplo 4.5)."
+	case "mileage_out_of_order":
+		return "El kilometraje debe ser no decreciente en el tiempo: revisá auto_mileage_logs_list."
 	default:
 		return ""
 	}

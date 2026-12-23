@@ -97,7 +97,8 @@
       "specs": [
         "SPEC-167",
         "SPEC-175",
-        "SPEC-191"
+        "SPEC-191",
+        "SPEC-192"
       ],
       "migrations": [
         "0067_entity_photos.up.sql",
@@ -105,7 +106,9 @@
         "0070_auto_fuel_logs.up.sql",
         "0070_auto_fuel_logs.down.sql",
         "0078_add_auto_vehicle_type.up.sql",
-        "0078_add_auto_vehicle_type.down.sql"
+        "0078_add_auto_vehicle_type.down.sql",
+        "0079_auto_mileage_logs.up.sql",
+        "0079_auto_mileage_logs.down.sql"
       ],
       "operations": {
         "create": "autos_create",
@@ -362,6 +365,24 @@
         "0077_auto_claim_events.up.sql",
         "0077_auto_claim_events.down.sql"
       ]
+    },
+    {
+      "entity": "auto_mileage_logs",
+      "kind": "crud",
+      "specs": [
+        "SPEC-192"
+      ],
+      "migrations": [
+        "0079_auto_mileage_logs.up.sql",
+        "0079_auto_mileage_logs.down.sql"
+      ],
+      "operations": {
+        "create": "auto_mileage_logs_create",
+        "read": "auto_mileage_logs_list",
+        "list": "auto_mileage_logs_list",
+        "update": "auto_mileage_logs_update",
+        "delete": "auto_mileage_logs_delete"
+      }
     }
   ]
 }

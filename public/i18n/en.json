@@ -1196,7 +1196,8 @@
       "inspections": "Inspections",
       "rentals": "Rentals",
       "finances": "Finances",
-      "fuel": "Fuel"
+      "fuel": "Fuel",
+      "mileage": "Mileage"
     },
     "form_tabs": {
       "information": "Information",
@@ -1641,7 +1642,48 @@
     "not_applicable_history": "Existing records are shown; new ones cannot be created.",
     "delete_title": "Delete vehicle",
     "delete_subtitle": "Delete \"{name}\"?",
-    "delete_dependencies": "The vehicle has policies or rentals. Remove them before deleting it."
+    "delete_dependencies": "The vehicle has policies or rentals. Remove them before deleting it.",
+    "fuel_bars": "Fuel bars",
+    "fuel_bars_placeholder": "e.g. 8",
+    "fuel_bars_hint": "Count the bars or lines on the dashboard fuel gauge (for example, 4, 6, or 8). They are used to record the fuel level at each mileage entry.",
+    "fuel_bars_invalid": "Enter a whole number between 2 and 20",
+    "mileage": {
+      "add": "Record mileage",
+      "edit": "Edit mileage entry",
+      "empty": "No mileage entries yet",
+      "empty_hint": "Record the odometer to track its progression.",
+      "mileage": "Mileage (km)",
+      "mileage_placeholder": "e.g. 15200",
+      "recorded_at": "Date and time",
+      "fuel_level": "Fuel level",
+      "fuel_level_hint": "Tap a bar for a whole level; use − / + for a half bar.",
+      "fuel_value_text": "{value} of {bars} bars ({percent}%)",
+      "fuel_unit_bars": "bars",
+      "fuel_decrease": "Decrease half a bar",
+      "fuel_increase": "Increase half a bar",
+      "fuel_missing_title": "Fuel bars not configured",
+      "fuel_missing_hint": "Set how many bars the vehicle gauge has to record the level.",
+      "fuel_missing_action": "Set fuel bars",
+      "saved": "Mileage recorded",
+      "updated": "Entry updated",
+      "deleted": "Entry deleted",
+      "delete_title": "Delete mileage entry",
+      "delete_subtitle": "Delete the {mileage} km entry from {date}?",
+      "load_error": "Could not load mileage",
+      "save_error": "Error saving mileage",
+      "delete_error": "Error deleting the entry",
+      "errors": {
+        "mileage_required": "Enter a whole mileage greater than zero",
+        "recorded_at_required": "Select the date and time",
+        "recorded_at_invalid": "The date and time is invalid",
+        "fuel_required": "Select the fuel level",
+        "fuel_out_of_range": "The level must be between 1 and {bars} bars, in halves",
+        "mileage_out_of_order": "Mileage cannot be lower than an earlier entry or higher than a later one",
+        "fuel_level_out_of_range": "The fuel level is outside the configured range (1 to {bars} bars)",
+        "invalid": "The entry data is invalid",
+        "not_found": "The vehicle or entry no longer exists"
+      }
+    }
   },
   "settings": {
     "mcp": {

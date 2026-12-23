@@ -21,12 +21,13 @@ type CreateInput struct {
 	VIN         *string `json:"vin,omitempty" jsonschema:"VIN (opcional)"`
 	Placa       *string `json:"placa,omitempty" jsonschema:"Placa (opcional)"`
 	FuelType    *string `json:"fuel_type,omitempty" jsonschema:"Tipo de combustible: gasoline, diesel o electric (opcional; solo aplica a car y motorcycle)"`
+	FuelBars    *int64  `json:"fuel_bars,omitempty" jsonschema:"Cantidad de barras del indicador de combustible (entero 2 a 20); solo aplica a car y motorcycle no eléctricos"`
 	VehicleType *string `json:"vehicle_type,omitempty" jsonschema:"Tipo de vehículo: car, motorcycle, bicycle, e_scooter u other; por defecto car"`
 	DryRun      *bool   `json:"dry_run,omitempty" jsonschema:"Si es true solo previsualiza; por defecto true"`
 }
 
 func (t *Toolset) create(ctx context.Context, _ *mcp.CallToolRequest, input CreateInput) (*mcp.CallToolResult, any, error) {
-	req := autoRequest(input.Year, input.Brand, input.Model, input.Color, input.Icon, input.Motor, input.Chasis, input.VIN, input.Placa, input.FuelType, input.VehicleType)
+	req := autoRequest(input.Year, input.Brand, input.Model, input.Color, input.Icon, input.Motor, input.Chasis, input.VIN, input.Placa, input.FuelType, input.VehicleType, input.FuelBars)
 	if err := validateAutoRequest(req); err != nil {
 		return toolError("invalid_request", err.Error(), autoValidationHint())
 	}
@@ -48,6 +49,7 @@ func (t *Toolset) create(ctx context.Context, _ *mcp.CallToolRequest, input Crea
 			VIN:         req.VIN,
 			Placa:       req.Placa,
 			FuelType:    req.FuelType,
+			FuelBars:    req.FuelBars,
 			VehicleType: req.VehicleType,
 		}
 		return jsonResult(WriteOutput{
@@ -68,7 +70,7 @@ func (t *Toolset) create(ctx context.Context, _ *mcp.CallToolRequest, input Crea
 	})
 }
 
-func autoRequest(year int64, brand, model, color string, icon, motor, chasis, vin, placa, fuelType, vehicleType *string) api.AutoRequest {
+func autoRequest(year int64, brand, model, color string, icon, motor, chasis, vin, placa, fuelType, vehicleType *string, fuelBars *int64) api.AutoRequest {
 	vehicle := strings.ToLower(stringValue(vehicleType, "car"))
 	return api.AutoRequest{
 		Year:        year,
@@ -81,6 +83,7 @@ func autoRequest(year int64, brand, model, color string, icon, motor, chasis, vi
 		VIN:         stringValue(vin, ""),
 		Placa:       stringValue(placa, ""),
 		FuelType:    strings.ToLower(stringValue(fuelType, "")),
+		FuelBars:    fuelBars,
 		VehicleType: vehicle,
 	}
 }
@@ -138,6 +141,14 @@ func validateAutoRequest(req api.AutoRequest) error {
 	}
 	if req.VehicleType != "" && !vehicleHasFuelLogs(req.VehicleType) && req.FuelType != "" {
 		return fmt.Errorf("el tipo de combustible no aplica a este tipo de vehículo")
+	}
+	if req.FuelBars != nil {
+		if *req.FuelBars < 2 || *req.FuelBars > 20 {
+			return fmt.Errorf("fuel_bars debe ser un entero entre 2 y 20")
+		}
+		if req.VehicleType != "" && (!vehicleHasFuelLogs(req.VehicleType) || req.FuelType == "electric") {
+			return fmt.Errorf("fuel_bars no aplica a este tipo de vehículo")
+		}
 	}
 	return nil
 }

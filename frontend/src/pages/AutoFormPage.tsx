@@ -6,6 +6,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { Icon } from '../components/Icons'
 import { useToast } from '../components/Toast'
 import Select from '../components/Select'
+import NumberInput from '../components/NumberInput'
 import PhotoField from '../components/PhotoField'
 import { AUTO_COLORS, isAutoColor } from '../constants/autoColors'
 import { VEHICLE_TYPES, defaultVehicleIcon, vehicleCapabilities } from '../constants/vehicleTypes'
@@ -36,6 +37,8 @@ export default function AutoFormPage() {
   const [typeError, setTypeError] = useState(false)
   const [fuelError, setFuelError] = useState(false)
   const [fuelType, setFuelType] = useState<AutoFuelType | ''>('')
+  const [fuelBars, setFuelBars] = useState<number | ''>('')
+  const [fuelBarsError, setFuelBarsError] = useState('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoRemoved, setPhotoRemoved] = useState(false)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
@@ -59,6 +62,7 @@ export default function AutoFormPage() {
           setPlaca(auto.placa)
           setVehicleType(auto.vehicle_type ?? 'car')
           setFuelType(auto.fuel_type ?? '')
+          setFuelBars(auto.fuel_bars ?? '')
           if (auto.photo_updated_at) {
             setPhotoPreview(api.autos.photoUrl(auto.id, auto.photo_updated_at))
           }
@@ -108,6 +112,8 @@ export default function AutoFormPage() {
     if (!vehicleCapabilities(next).fuelLogs) {
       setFuelType('')
       setFuelError(false)
+      setFuelBars('')
+      setFuelBarsError('')
     }
     if (defaultIcons.has(icon)) {
       setIcon(defaultVehicleIcon(next))
@@ -128,6 +134,13 @@ export default function AutoFormPage() {
       setFuelError(true)
       return
     }
+    const showFuelBars = capabilities.fuelLogs && fuelType !== 'electric'
+    if (showFuelBars && fuelBars !== '') {
+      if (!Number.isInteger(Number(fuelBars)) || Number(fuelBars) < 2 || Number(fuelBars) > 20) {
+        setFuelBarsError(t('autos.fuel_bars_invalid'))
+        return
+      }
+    }
     setLoading(true)
     try {
       const data: Partial<Auto> = {
@@ -141,6 +154,7 @@ export default function AutoFormPage() {
         vin,
         placa,
         fuel_type: capabilities.fuelLogs ? fuelType : '',
+        fuel_bars: showFuelBars && fuelBars !== '' ? Number(fuelBars) : null,
         vehicle_type: vehicleType,
       }
       let saved: Auto | null = null
@@ -329,8 +343,13 @@ export default function AutoFormPage() {
             ]}
             value={fuelType}
             onChange={(value) => {
-              setFuelType(String(value) as AutoFuelType)
+              const next = String(value) as AutoFuelType
+              setFuelType(next)
               setFuelError(false)
+              if (next === 'electric') {
+                setFuelBars('')
+                setFuelBarsError('')
+              }
             }}
             placeholder={t('autos.fuel_type_placeholder')}
             ariaRequired
@@ -338,6 +357,36 @@ export default function AutoFormPage() {
           />
           {fuelError && (
             <p role="alert" className="mt-1 text-sm text-danger">{t('autos.fuel_type_required')}</p>
+          )}
+        </div>
+        )}
+        {capabilities.fuelLogs && fuelType !== 'electric' && (
+        <div>
+          <label htmlFor="auto-fuel-bars" className="block text-sm font-medium mb-1">
+            {t('autos.fuel_bars')}{' '}
+            <span className="text-text-secondary font-normal">{t('autos.optional')}</span>
+          </label>
+          <NumberInput
+            id="auto-fuel-bars"
+            value={fuelBars}
+            onValueChange={(value) => {
+              setFuelBars(value)
+              if (fuelBarsError) setFuelBarsError('')
+            }}
+            inputMode="numeric"
+            placeholder={t('autos.fuel_bars_placeholder')}
+            min={2}
+            max={20}
+            aria-invalid={!!fuelBarsError}
+            aria-describedby={fuelBarsError ? 'auto-fuel-bars-hint auto-fuel-bars-error' : 'auto-fuel-bars-hint'}
+          />
+          <p id="auto-fuel-bars-hint" className="mt-1 text-xs text-text-secondary">
+            {t('autos.fuel_bars_hint')}
+          </p>
+          {fuelBarsError && (
+            <p id="auto-fuel-bars-error" role="alert" className="mt-1 text-sm text-danger">
+              {fuelBarsError}
+            </p>
           )}
         </div>
         )}

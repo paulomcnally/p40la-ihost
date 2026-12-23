@@ -20,6 +20,7 @@ type autoRequest struct {
 	VIN         string `json:"vin"`
 	Placa       string `json:"placa"`
 	FuelType    string `json:"fuel_type"`
+	FuelBars    *int64 `json:"fuel_bars"`
 	VehicleType string `json:"vehicle_type"`
 }
 
@@ -69,7 +70,7 @@ func (h *AutoHandlers) CreateAuto(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
 		return
 	}
-	auto, err := h.service.Create(r.Context(), req.Year, req.Model, req.Brand, req.Color, req.Icon, req.Motor, req.Chasis, req.VIN, req.Placa, req.FuelType, req.VehicleType)
+	auto, err := h.service.Create(r.Context(), req.Year, req.Model, req.Brand, req.Color, req.Icon, req.Motor, req.Chasis, req.VIN, req.Placa, req.FuelType, req.VehicleType, req.FuelBars)
 	if err != nil {
 		respondAutoError(w, err)
 		return
@@ -89,7 +90,7 @@ func (h *AutoHandlers) UpdateAuto(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid_request", "Cuerpo JSON inválido")
 		return
 	}
-	auto, err := h.service.Update(r.Context(), id, req.Year, req.Model, req.Brand, req.Color, req.Icon, req.Motor, req.Chasis, req.VIN, req.Placa, req.FuelType, req.VehicleType)
+	auto, err := h.service.Update(r.Context(), id, req.Year, req.Model, req.Brand, req.Color, req.Icon, req.Motor, req.Chasis, req.VIN, req.Placa, req.FuelType, req.VehicleType, req.FuelBars)
 	if err != nil {
 		respondAutoError(w, err)
 		return

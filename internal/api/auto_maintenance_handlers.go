@@ -212,6 +212,8 @@ func respondAutoRecordError(w http.ResponseWriter, err error) {
 		respondError(w, http.StatusNotFound, "not_found", err.Error())
 	case errors.Is(err, services.ErrFuelLogNotFound):
 		respondError(w, http.StatusNotFound, "not_found", err.Error())
+	case errors.Is(err, services.ErrMileageLogNotFound):
+		respondError(w, http.StatusNotFound, "not_found", err.Error())
 	case errors.Is(err, services.ErrFuelLogInstitution), errors.Is(err, services.ErrFuelLogElectricVehicle),
 		errors.Is(err, services.ErrFuelLogFuelTypeRequired), errors.Is(err, services.ErrFuelLogStationRequired),
 		errors.Is(err, services.ErrFuelLogCurrencyRequired), errors.Is(err, services.ErrFuelLogCurrencyNotFound),
