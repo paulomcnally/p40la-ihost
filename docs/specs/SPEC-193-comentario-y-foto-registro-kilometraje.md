@@ -1,7 +1,7 @@
 ---
 title: "Comentario y foto opcionales en el registro de kilometraje"
 id: "SPEC-193"
-status: "in_progress"
+status: "pending_release"
 author: "Arquitecto de Specs (opencode)"
 created: "2026-12-23"
 updated: "2026-12-23"
@@ -11,7 +11,7 @@ github_issue: 197
 # Comentario y foto opcionales en el registro de kilometraje
 
 **ID**: SPEC-193  
-**Estado**: in_progress  
+**Estado**: pending_release  
 **Autor**: Arquitecto de Specs (opencode)  
 **Creado**: 2026-12-23  
 **Actualizado**: 2026-12-23
@@ -439,3 +439,4 @@ No se agregan ni modifican operaciones CRUD de otras entidades. `migrations/0080
 |-------|-------|-------------|
 | 2026-12-23 | Arquitecto de Specs (opencode) | Creación inicial de la especificación |
 | 2026-12-23 | Developer (opencode) | Implementación en worktree `feature/SPEC-193`; estado `in_progress` |
+| 2026-12-23 | DevOps (opencode) | Validación del usuario satisfactoria; spec preparada para release |
