@@ -1653,6 +1653,7 @@
       "empty": "No mileage entries yet",
       "empty_hint": "Record the odometer to track its progression.",
       "mileage": "Mileage (km)",
+      "latest": "Latest mileage",
       "mileage_placeholder": "e.g. 15200",
       "recorded_at": "Date and time",
       "fuel_level": "Fuel level",

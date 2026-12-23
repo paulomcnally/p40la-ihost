@@ -1653,6 +1653,7 @@
       "empty": "Aún no hay registros de kilometraje",
       "empty_hint": "Registrá el odómetro para seguir su evolución.",
       "mileage": "Kilometraje (km)",
+      "latest": "Último kilometraje",
       "mileage_placeholder": "Ej: 15200",
       "recorded_at": "Fecha y hora",
       "fuel_level": "Nivel de combustible",
