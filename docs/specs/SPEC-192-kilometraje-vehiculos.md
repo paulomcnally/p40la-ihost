@@ -1,17 +1,19 @@
 ---
 title: "Kilometraje y nivel de combustible por vehículo"
 id: "SPEC-192"
-status: "pending_release"
+status: "released"
 author: "Arquitecto de Specs (Paperclip)"
 created: "2026-12-23"
 updated: "2026-12-23"
+release: "v0.5.46 / mcp-v0.6.20 — 2026-12-23 — commit e684095a"
 github_issue: 195
 ---
 
 # Kilometraje y nivel de combustible por vehículo
 
 **ID**: SPEC-192  
-**Estado**: pending_release  
+**Estado**: released  
+**Release**: app `v0.5.46` (workflow `51365384188`) y MCP `mcp-v0.6.20` (workflow `51365391176`) — 2026-12-23 — commit `e684095a`  
 **Autor**: Arquitecto de Specs (Paperclip)  
 **Creado**: 2026-12-23  
 **Actualizado**: 2026-12-23
@@ -647,3 +649,4 @@ Migraciones declaradas: `auto_mileage_logs` → `0079_auto_mileage_logs.up.sql`,
 | 2026-12-23 | Arquitecto de Specs (Paperclip) | Ampliación: `autos.fuel_bars`, nivel de combustible en barras (medias barras) al registrar kilometraje, `fuel_percent` derivado, tools MCP de configuración y registro; diseño con subagentes UI y MCP |
 | 2026-12-23 | Developer (OpenCode) | Implementación completa en `feature/SPEC-192` (migración 0079, API HTTP, MCP, UI, i18n, tests y docs MCP); estado `in_progress` |
 | 2026-12-23 | DevOps (OpenCode) | Preparación de release: estado `pending_release` |
+| 2026-12-23 | DevOps (OpenCode) | Release `v0.5.46` / `mcp-v0.6.20` — commit `e684095a`; merge `220f1051`; workflows app `51365384188` y MCP `51365391176`; estado `released` |
